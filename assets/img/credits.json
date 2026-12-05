@@ -1,0 +1,116 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f151039911-960.jpg",
+   "files": [
+    "photo-f151039911-500.jpg",
+    "photo-f151039911-960.jpg"
+   ],
+   "id": "f151039911",
+   "alt": "Granite-1",
+   "by": "JojoYaeger",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Granite-1.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f179021855-500.jpg",
+   "files": [
+    "photo-f179021855-500.jpg"
+   ],
+   "id": "f179021855",
+   "alt": "Basalt from Mount Zion Church Basalt",
+   "by": "Boomersooner6553",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Basalt_from_Mount_Zion_Church_Basalt.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f105398633-960.jpg",
+   "files": [
+    "photo-f105398633-500.jpg",
+    "photo-f105398633-960.jpg"
+   ],
+   "id": "f105398633",
+   "alt": "Sandstone Culpepper Basin Maryland",
+   "by": "Jstuby",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Sandstone_Culpepper_Basin_Maryland.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f120250036-960.jpg",
+   "files": [
+    "photo-f120250036-500.jpg",
+    "photo-f120250036-960.jpg"
+   ],
+   "id": "f120250036",
+   "alt": "Black-banded gray slate from Phoenix Quarry dtn00270",
+   "by": "USGS",
+   "licence": "Public domain",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:Black-banded_gray_slate_from_Phoenix_Quarry_dtn00270.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f153219333-500.jpg",
+   "files": [
+    "photo-f153219333-500.jpg"
+   ],
+   "id": "f153219333",
+   "alt": "Silver sheen obsidian 3",
+   "by": "James St. John",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Silver_sheen_obsidian_3.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f185600619.jpg",
+   "files": [
+    "photo-f185600619-500.jpg",
+    "photo-f185600619-960.jpg",
+    "photo-f185600619.jpg"
+   ],
+   "id": "f185600619",
+   "alt": "Dacitic pumice (Holocene, Mt. St Helens)",
+   "by": "ScoriaPumice",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Dacitic_pumice_(Holocene,_Mt._St_Helens).jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f163489211-960.jpg",
+   "files": [
+    "photo-f163489211-500.jpg",
+    "photo-f163489211-960.jpg"
+   ],
+   "id": "f163489211",
+   "alt": "Graphic granite - Graphic granite",
+   "by": "Shannon Heinle",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Graphic_granite_(GeoDIL_number_-_2919).jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f165968671-960.jpg",
+   "files": [
+    "photo-f165968671-500.jpg",
+    "photo-f165968671-960.jpg"
+   ],
+   "id": "f165968671",
+   "alt": "Obsidian 44",
+   "by": "James St. John",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Obsidian_44.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}
