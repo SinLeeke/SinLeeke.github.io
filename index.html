@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juan José Gómez Vergara · Portafolio</title>
-<meta name="description" content="SNLK · Juan José Gómez Vergara. Estudiante de Ingeniería en Computación e Informática (UCN). Full-stack con React, TypeScript y .NET; datos con Python y XGBoost.">
+<meta name="description" content="Juan José Gómez Vergara. Estudiante de Ingeniería en Computación e Informática (UCN). Full-stack con React, TypeScript y .NET; datos con Python y XGBoost.">
 <meta name="theme-color" content="#050505">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,9 +40,10 @@ main,nav,footer{position:relative;z-index:1}
 body.intro{overflow:hidden}
 #intro{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;grid-template-rows:auto 1fr auto;padding:28px 32px}
 #intro .i-top{display:flex;justify-content:space-between;align-items:center}
-#intro .i-word{align-self:center;justify-self:center;display:flex;font-weight:900;font-stretch:125%;font-size:clamp(96px,24vw,380px);line-height:.85;letter-spacing:-.04em;overflow:hidden;padding-bottom:.04em}
+#intro .i-word{align-self:center;justify-self:center;display:flex;flex-direction:column;align-items:center;font-weight:900;font-stretch:125%;font-size:clamp(46px,15vw,210px);line-height:.88;letter-spacing:-.04em}
+#intro .i-ln{display:flex;gap:.24em;overflow:hidden;padding-bottom:.05em}
 #intro .i-word span{display:block}
-#intro .i-word span:last-child{color:var(--accent-hi)}
+#intro .i-ln:last-child span{color:var(--accent-hi)}
 #intro .i-foot{display:grid;gap:16px}
 #intro .i-row{display:flex;justify-content:space-between;align-items:end;gap:16px}
 #intro .count{font-weight:850;font-stretch:125%;font-size:clamp(40px,5vw,72px);line-height:.9;font-variant-numeric:tabular-nums}
@@ -56,7 +57,7 @@ body.intro{overflow:hidden}
 nav{position:fixed!important;top:0;left:0;right:0;z-index:20!important;border-bottom:1px solid transparent;transition:background .3s,border-color .3s}
 nav.solid{background:rgba(5,5,5,.8);backdrop-filter:blur(10px);border-color:var(--line)}
 nav .wrap{display:flex;align-items:center;gap:32px;height:68px}
-.mark{font-weight:900;font-stretch:125%;font-size:20px;text-decoration:none;letter-spacing:.02em}
+.mark{font-weight:900;font-stretch:112%;font-size:19px;text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
 .mark span{color:var(--accent)}
 nav ul{display:flex;gap:28px;list-style:none;padding:0;margin-left:auto}
 nav ul a{text-decoration:none;font-size:15px;color:var(--mute);transition:color .2s}
@@ -76,7 +77,7 @@ nav ul a:hover{color:var(--text)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 
 /* hero */
-.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:120px 0 40px}
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:120px 0 72px}
 .eyebrow{display:flex;gap:14px;align-items:center;margin-bottom:28px;flex-wrap:wrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(232,32,42,.22)}
 h1{font-weight:900;font-stretch:125%;font-size:clamp(46px,8.6vw,150px);line-height:.86;letter-spacing:-.045em}
@@ -87,10 +88,6 @@ h1 .out{color:transparent;-webkit-text-stroke:1.5px var(--text)}
 .hero-foot{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:end;margin-top:48px}
 .lede{font-size:20px;line-height:1.55;max-width:32em;color:#CFC9C4}
 .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}
-.hero-meta{display:flex;justify-content:space-between;gap:16px;margin-top:56px;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}
-.hint{display:flex;gap:10px;align-items:center}
-.hint i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.6s infinite}
-@keyframes blink{50%{opacity:.2}}
 
 /* marquee */
 .marquee{border-block:1px solid var(--line);overflow:hidden;background:rgba(5,5,5,.6);backdrop-filter:blur(4px)}
@@ -438,7 +435,8 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
 
 /* contacto */
 .contact{padding:160px 0 48px;overflow:hidden}
-.contact h2{font-size:clamp(48px,14.5vw,240px);line-height:.85}
+.contact h2{font-size:clamp(40px,7.4vw,132px);line-height:.92;letter-spacing:-.035em;max-width:11em}
+.contact h2 .acc{color:var(--accent-hi)}
 .mail{display:inline-block;max-width:100%;overflow-wrap:anywhere;margin-top:40px;font-size:clamp(18px,3vw,40px);font-weight:700;font-stretch:110%;text-decoration:none;letter-spacing:-.01em}
 .mail:hover{color:var(--accent-hi)}
 .contact .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
@@ -470,6 +468,8 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
 }
 @media (max-width:560px){
   body{font-size:16px}
+  .nav-cta .ghost{display:none}
+  .mark{font-size:17px}
   .hero{padding-top:100px}
   .lede{font-size:17px}
   .seats{gap:4px}
@@ -493,10 +493,10 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
 <div class="grain" aria-hidden="true"></div>
 
 <div id="intro" aria-hidden="true">
-  <div class="i-top"><span class="mono mute i-meta">SNLK · Portafolio 2026</span><button type="button" id="skip" tabindex="-1">Saltar intro</button></div>
-  <div class="i-word"><span>S</span><span>N</span><span>L</span><span>K</span></div>
+  <div class="i-top"><span class="mono mute i-meta">Portafolio 2026</span><button type="button" id="skip" tabindex="-1">Saltar intro</button></div>
+  <div class="i-word"><div class="i-ln"><span>Juan</span><span>José</span></div><div class="i-ln"><span>Gómez</span></div></div>
   <div class="i-foot">
-    <div class="i-row"><span class="count" id="count">000</span><span class="mono mute i-meta" style="text-align:right">Juan José Gómez Vergara<br>Ingeniería en Computación · UCN</span></div>
+    <div class="i-row"><span class="count" id="count">000</span><span class="mono mute i-meta" style="text-align:right">Ingeniería en Computación<br>UCN · Antofagasta, Chile</span></div>
     <div class="i-bar"><u></u></div>
   </div>
   <div class="i-curtain"></div>
@@ -504,7 +504,7 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
 
 <nav aria-label="Principal">
   <div class="wrap">
-    <a class="mark" href="#top">SNLK<span>.</span></a>
+    <a class="mark" href="#top">Juan José Gómez<span>.</span></a>
     <ul>
       <li><a href="#proyectos">Proyectos</a></li>
       <li><a href="#experiencia">Experiencia</a></li>
@@ -525,16 +525,12 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
       <span class="ln" aria-hidden="true"><span class="split">Gómez <span class="out">Vergara</span></span></span>
     </h1>
     <div class="hero-foot">
-      <p class="lede h-in">Estudiante de Ingeniería en Computación e Informática en la UCN. Construyo aplicaciones web y móviles de punta a punta, y modelos de datos cuyo acierto se mide con datos que no vieron al entrenar.</p>
+      <p class="lede h-in">Hago apps web y móviles completas. Mi proyecto favorito es un <a class="ulink" href="#ufc">predictor de UFC</a> que acierta 2 de cada 3 peleas.</p>
       <div class="cta h-in">
         <a class="btn accent" href="#proyectos">Ver proyectos ↓</a>
         <a class="btn ghost" href="assets/CV_JuanGomez_Practica_Desarrollo.pdf" target="_blank" rel="noopener" download>CV · Desarrollo</a>
         <a class="btn ghost" href="assets/CV_JuanGomez_Practica_Datos_IA.pdf" target="_blank" rel="noopener" download>CV · Datos e IA</a>
       </div>
-    </div>
-    <div class="hero-meta mono mute h-in">
-      <span class="hint"><i aria-hidden="true"></i><span id="hint-t">Mueve el mouse sobre la red · haz clic para disparar una señal</span>
-      <span>Full-stack · Datos · Móvil</span>
     </div>
   </div>
 </header>
@@ -555,7 +551,7 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
 
     <div class="pstack">
     <!-- UFC -->
-    <article class="project wide">
+    <article class="project wide" id="ufc">
       <div class="copy">
         <div class="copy-a">
           <div class="tagrow"><span class="mono pnum">01 / 05</span><span class="mono badge">Machine learning</span><span class="mono mute">Proyecto personal · 2026</span></div>
@@ -804,7 +800,7 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
         </a>
         <div class="fm-obra">
           <button type="button" id="clawd" aria-label="Clawd, la mascota de Claude Code con casco de obra: saluda y sigue el puntero"><canvas width="192" height="112"></canvas></button>
-          <span class="mono mute">Pasa el puntero por la obra. Prueba a dejarlo bien arriba.</span>
+          <span class="mono mute">Tócalo: saluda y te sigue por la obra.</span>
         </div>
       </div>
     </div>
@@ -870,8 +866,7 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
 
 <footer class="contact" id="contacto">
   <div class="wrap">
-    <p class="mono mute">Contacto · busco práctica en desarrollo o datos</p>
-    <h2 class="words">Hablemos</h2>
+    <h2 class="words">¿Tienes una práctica? <span class="acc">Escríbeme</span></h2>
     <a class="mail" href="mailto:juanjose.gomezvergara@gmail.com">juanjose.gomezvergara@gmail.com ↗</a>
     <div class="row">
       <a class="btn accent" href="mailto:juanjose.gomezvergara@gmail.com">Escribirme</a>
@@ -879,8 +874,8 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
       <a class="btn ghost" href="https://github.com/SinLeeke">GitHub</a>
       <a class="btn ghost" href="https://www.linkedin.com/in/juan-jos%C3%A9-g%C3%B3mez-vergara">LinkedIn</a>
     </div>
-    <div class="foot mono"><span>SNLK · Juan José Gómez Vergara · Antofagasta, Chile</span><span>2026</span></div>
-    <p class="mono mute" style="font-size:11px;margin-top:16px;text-transform:none;letter-spacing:.02em">Fotos de rocas vía Wikimedia Commons: Shannon Heinle, Boomersooner6553, Jstuby y ScoriaPumice (CC0); James St. John (<a class="ulink" href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>). Clawd es la mascota de Claude Code, de Anthropic.</p>
+    <div class="foot mono"><span>Juan José Gómez Vergara · Antofagasta, Chile</span><span>2026</span></div>
+    <p class="mono mute" style="font-size:11px;margin-top:16px;text-transform:none;letter-spacing:.02em">Fotos de rocas vía Wikimedia Commons: Shannon Heinle, Boomersooner6553, Jstuby y ScoriaPumice (CC0); James St. John (<a class="ulink" href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>). Clawd, el de foreman, es la mascota de Claude Code, de Anthropic.</p>
   </div>
 </footer>
 
@@ -893,7 +888,6 @@ history.scrollRestoration = "manual"; scrollTo(0, 0);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(pointer: fine)').matches;
 const G = window.gsap && !reduce ? window.gsap : null;
-if (!fine) document.getElementById('hint-t').textContent = 'Toca la red para disparar una señal';
 const $ = s => document.querySelector(s);
 
 /* ---------- partir texto en letras y palabras (para las entradas) ---------- */
@@ -1052,7 +1046,7 @@ const net = (() => {
   return { start() { reduce ? frame(0) : requestAnimationFrame(frame); } };
 })();
 
-/* ---------- pantalla de carga: SNLK, barra roja y cortina ---------- */
+/* ---------- pantalla de carga: el nombre, barra roja y cortina ---------- */
 function revealSite() {
   document.body.classList.remove('intro');
   if (!G) return;
@@ -1107,7 +1101,7 @@ function initScroll() {
   // la red se atenúa al dejar la portada
   G.to('#net', { opacity: .35, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'center top', end: 'bottom top', scrub: true } });
   // portada: se desenfoca y se aleja al salir
-  G.fromTo('.hero .hero-foot, .hero .hero-meta, .hero .eyebrow', { opacity: 1, y: 0, filter: 'blur(0px)' }, { opacity: 0, y: -60, filter: 'blur(8px)', ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.hero', start: 'top top', end: '80% top', scrub: true } });
+  G.fromTo('.hero .hero-foot, .hero .eyebrow', { opacity: 1, y: 0, filter: 'blur(0px)' }, { opacity: 0, y: -60, filter: 'blur(8px)', ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.hero', start: 'top top', end: '80% top', scrub: true } });
   // portada: las dos líneas del nombre se separan al salir
   G.to('h1 .ln:nth-child(1)', { xPercent: -8, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   G.to('h1 .ln:nth-child(2)', { xPercent: 6, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
