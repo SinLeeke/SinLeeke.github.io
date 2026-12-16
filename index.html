@@ -81,13 +81,22 @@ nav ul a:hover{color:var(--text)}
 .eyebrow{display:flex;gap:14px;align-items:center;margin-bottom:28px;flex-wrap:wrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(232,32,42,.22)}
 h1{font-weight:900;font-stretch:125%;font-size:clamp(46px,8.6vw,150px);line-height:.86;letter-spacing:-.045em}
-h1 .ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+h1 .ln{display:block;overflow:hidden;padding-bottom:.22em;margin-bottom:-.22em} /* cabe el trazo bajo de la g */
 h1 .ln>span{display:block}
 h1 .ch{display:inline-block}
 h1 .out{color:transparent;-webkit-text-stroke:1.5px var(--text)}
 .hero-foot{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:end;margin-top:48px}
 .lede{font-size:20px;line-height:1.55;max-width:32em;color:#CFC9C4}
 .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}
+
+/* sobre mí */
+.about{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:72px;align-items:center}
+.about figure{margin:0;aspect-ratio:1;overflow:hidden;border:1px solid var(--line-2);background:var(--surface)}
+.about img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05);transition:filter .6s,transform .6s var(--ease)}
+.about figure:hover img{filter:none;transform:scale(1.03)}
+.about p{font-size:clamp(19px,2vw,26px);line-height:1.5;max-width:31em;color:#CFC9C4}
+.about p+p{margin-top:1em}
+.about .mono{display:block;margin-top:32px}
 
 /* marquee */
 .marquee{border-block:1px solid var(--line);overflow:hidden;background:rgba(5,5,5,.6);backdrop-filter:blur(4px)}
@@ -461,6 +470,7 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
   .xp article{padding-bottom:36px}
   .xp article::before,.xp article+article::before{display:none}
   .tl-line{display:none}
+  .about{grid-template-columns:1fr;gap:40px}.about figure{max-width:280px}
   .timeline{padding-top:0}
   nav ul{display:none}
   .nav-cta{margin-left:auto}
@@ -506,6 +516,7 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
   <div class="wrap">
     <a class="mark" href="#top">Juan José Gómez<span>.</span></a>
     <ul>
+      <li><a href="#sobre-mi">Sobre mí</a></li>
       <li><a href="#proyectos">Proyectos</a></li>
       <li><a href="#experiencia">Experiencia</a></li>
       <li><a href="#habilidades">Habilidades</a></li>
@@ -541,6 +552,20 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
     <span>Python</span><span>React</span><span>TypeScript</span><span>XGBoost</span><span>ASP.NET Core</span><span>React Native</span><span>PostgreSQL</span><span>FastAPI</span><span>Docker</span><span>Expo</span><span>Java</span><span>C++</span>
   </div>
 </div>
+
+<section id="sobre-mi">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="words">Sobre mí</h2></div>
+    <div class="about">
+      <figure><img src="assets/img/juan.jpg" alt="Juan José Gómez Vergara" width="400" height="400" loading="lazy"></figure>
+      <div>
+        <p>Estudio Ingeniería en Computación e Informática en la UCN y me gusta desarrollar soluciones: por pequeñas que sean, siempre le sirven a alguien.</p>
+        <p>Varios de mis proyectos empiezan como una idea chica y terminan creciendo hasta ser plataformas integradoras que cualquiera puede instalar y usar en su propio computador. Me interesan las tecnologías nuevas, la ciencia de datos y seguir aprendiendo de inteligencia artificial.</p>
+        <span class="mono mute">UCN · Egreso 2027 · Antofagasta, Chile</span>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="proyectos">
   <div class="wrap">
@@ -1052,7 +1077,7 @@ function revealSite() {
   if (!G) return;
   G.timeline({ defaults: { ease: 'expo.out' } })
     .from('nav', { yPercent: -100, duration: 1 })
-    .from('h1 .ch', { yPercent: 115, duration: 1.2, stagger: .025 }, 0)
+    .from('h1 .ch', { yPercent: 140, duration: 1.2, stagger: .025 }, 0)
     .from('.h-in', { y: 24, opacity: 0, duration: 1, stagger: .1 }, .4)
     .from('.marquee', { opacity: 0, duration: 1 }, .7);
   initScroll();
