@@ -89,14 +89,28 @@ h1 .out{color:transparent;-webkit-text-stroke:1.5px var(--text)}
 .lede{font-size:20px;line-height:1.55;max-width:32em;color:#CFC9C4}
 .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}
 
-/* sobre mí */
-.about{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:72px;align-items:center}
-.about figure{margin:0;aspect-ratio:1;overflow:hidden;border:1px solid var(--line-2);background:var(--surface)}
-.about img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05);transition:filter .6s,transform .6s var(--ease)}
-.about figure:hover img{filter:none;transform:scale(1.03)}
-.about p{font-size:clamp(19px,2vw,26px);line-height:1.5;max-width:31em;color:#CFC9C4}
+/* sobre mí: caja roja que se va a negro, luz que sigue al puntero y foto con anillo girando */
+.about{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:auto 1fr;gap:72px;align-items:center;padding:64px;border:1px solid rgba(255,59,68,.28);border-radius:24px;
+  background:linear-gradient(125deg,#7a0b12 0%,#3a0609 30%,#120606 62%,#050505 100%);background-size:220% 220%;animation:about-bg 12s ease-in-out infinite alternate}
+@keyframes about-bg{from{background-position:0% 0%}to{background-position:100% 100%}}
+.about::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(460px circle at var(--mx,25%) var(--my,30%),rgba(255,59,68,.30),transparent 62%);opacity:.55;transition:opacity .4s}
+.about:hover::before{opacity:1}
+.about::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/34px 34px;-webkit-mask:radial-gradient(at 0 0,#000,transparent 65%);mask:radial-gradient(at 0 0,#000,transparent 65%)}
+.avatar{position:relative;width:clamp(200px,22vw,290px);aspect-ratio:1;margin:18px}
+.avatar .ring{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(var(--accent-hi),transparent 28%,#fff 50%,transparent 72%,var(--accent-hi));animation:spin 5s linear infinite;filter:drop-shadow(0 0 18px rgba(255,59,68,.55))}
+.avatar .orbit{position:absolute;inset:-22px;border-radius:50%;border:1px dashed rgba(255,255,255,.2);animation:spin 16s linear infinite reverse}
+.avatar .orbit::after{content:"";position:absolute;top:50%;left:-5px;width:9px;height:9px;border-radius:50%;background:var(--accent-hi);box-shadow:0 0 12px 3px rgba(255,59,68,.7)}
+.avatar .pic{position:absolute;inset:0;border-radius:50%;overflow:hidden;border:5px solid #120606;background:#120606}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02);transition:transform .7s var(--ease),filter .7s}
+.avatar:hover img{transform:scale(1.1);filter:saturate(1.15) contrast(1.05)}
+.avatar:hover .ring{animation-duration:1.6s}
+@keyframes spin{to{transform:rotate(1turn)}}
+.about .lead{font-size:clamp(24px,2.6vw,36px);font-weight:700;line-height:1.2;letter-spacing:-.02em;color:#fff;max-width:20em}
+.about p{font-size:clamp(17px,1.4vw,19px);line-height:1.65;max-width:36em;color:#EDE4DF}
 .about p+p{margin-top:1em}
-.about .mono{display:block;margin-top:32px}
+.about .lead+p{margin-top:24px}
+.about .facts-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
+.about .facts-row span{padding:7px 12px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(0,0,0,.25);font-size:12px;color:#F3F0EC}
 
 /* marquee */
 .marquee{border-block:1px solid var(--line);overflow:hidden;background:rgba(5,5,5,.6);backdrop-filter:blur(4px)}
@@ -470,7 +484,7 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
   .xp article{padding-bottom:36px}
   .xp article::before,.xp article+article::before{display:none}
   .tl-line{display:none}
-  .about{grid-template-columns:1fr;gap:40px}.about figure{max-width:280px}
+  .about{grid-template-columns:1fr;gap:40px;padding:40px 28px}
   .timeline{padding-top:0}
   nav ul{display:none}
   .nav-cta{margin-left:auto}
@@ -557,11 +571,12 @@ h3{font-weight:850;font-stretch:115%;font-size:clamp(34px,4vw,60px);line-height:
   <div class="wrap">
     <div class="sec-head"><h2 class="words">Sobre mí</h2></div>
     <div class="about">
-      <figure><img src="assets/img/juan.jpg" alt="Juan José Gómez Vergara" width="400" height="400" loading="lazy"></figure>
+      <div class="avatar"><span class="orbit" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span><span class="pic"><img src="assets/img/juan.jpg" alt="Juan José Gómez Vergara" width="400" height="400" loading="lazy"></span></div>
       <div>
-        <p>Estudio Ingeniería en Computación e Informática en la UCN y me gusta desarrollar soluciones: por pequeñas que sean, siempre le sirven a alguien.</p>
-        <p>Varios de mis proyectos empiezan como una idea chica y terminan creciendo hasta ser plataformas integradoras que cualquiera puede instalar y usar en su propio computador. Me interesan las tecnologías nuevas, la ciencia de datos y seguir aprendiendo de inteligencia artificial.</p>
-        <span class="mono mute">UCN · Egreso 2027 · Antofagasta, Chile</span>
+        <p class="lead">Me gusta construir cosas que alguien use al día siguiente. Una solución chica, si resuelve un problema real, ya vale la pena.</p>
+        <p>Estudio Ingeniería en Computación e Informática en la UCN, en Antofagasta. Muchos de mis proyectos parten como un script para una sola tarea y terminan siendo plataformas completas que cualquiera puede instalar y correr en su propio computador.</p>
+        <p>Lo que más me atrae ahora es la ciencia de datos y la inteligencia artificial: entrenar modelos, medir si de verdad aciertan y trabajar con agentes que programan conmigo. También soy ayudante de programación, y enseñar me obliga a entender bien lo que hago.</p>
+        <div class="facts-row mono"><span>UCN · egreso 2027</span><span>Ayudante de Python</span><span>Datos e IA</span><span>Antofagasta, Chile</span></div>
       </div>
     </div>
   </div>
@@ -1141,6 +1156,11 @@ function initScroll() {
   document.querySelectorAll('.project').forEach(pr => {
     G.from(pr.querySelectorAll('.tagrow, .copy p, .copy li, .stack, .links'), { y: 30, opacity: 0, duration: .9, ease: 'power3.out', stagger: .06, scrollTrigger: { trigger: pr, start: 'top 75%' } });
   });
+  // sobre mí: la caja entra y la luz sigue al puntero
+  G.from('.about', { y: 60, opacity: 0, scale: .96, duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: '.about', start: 'top 85%' } });
+  G.from('.about .avatar, .about p, .about .facts-row span', { y: 24, opacity: 0, duration: .8, ease: 'power3.out', stagger: .07, scrollTrigger: { trigger: '.about', start: 'top 75%' } });
+  const ab = $('.about');
+  ab.addEventListener('pointermove', e => { const r = ab.getBoundingClientRect(); ab.style.setProperty('--mx', e.clientX - r.left + 'px'); ab.style.setProperty('--my', e.clientY - r.top + 'px'); });
   document.querySelectorAll('.reveal').forEach(el => {
     // crece desde el centro siguiendo el scroll
     G.fromTo(el, { clipPath: 'inset(16% 16% 16% 16% round 28px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { trigger: el, start: 'top 95%', end: 'top 40%', scrub: .6 } });
