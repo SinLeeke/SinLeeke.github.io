@@ -1225,7 +1225,7 @@ const net = (() => {
   }
 
   /* oscuro: red viva con auroras que cambian de color, pulsos con estela, ondas visibles y cursor luminoso */
-  function placeBH() { BH.r = Math.min(W, H) * (W < 700 ? .17 : .13); BH.x = W * (W < 700 ? .5 : .74); BH.y = H * (W < 700 ? .27 : .36) - scrollY; } // la deriva la hace CSS (.bhd); aquí sólo el scroll
+  function placeBH() { BH.r = Math.min(W, H) * (W < 700 ? .17 : .13); BH.x = W * (W < 700 ? .5 : .74); BH.y = H * (W < 700 ? .27 : .52) - scrollY; } // la deriva la hace CSS (.bhd); aquí sólo el scroll
   function bhState() {
     const ty = mouse.on ? mouse.y / H - .5 : 0, tx = mouse.on ? mouse.x / W - .5 : 0;
     BH.sq += ((.055 + Math.abs(ty) * .5) - BH.sq) * .05; BH.tilt += ((-.04 + tx * .32) - BH.tilt) * .05; BH.flash *= .93;
