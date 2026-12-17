@@ -44,7 +44,7 @@ d.classList.add('mo-js');setTimeout(function(){d.classList.add('mo-safe')},2500)
   --display:"Archivo",system-ui,sans-serif; --serif:var(--display); --mono:var(--display);
   --ease:cubic-bezier(.23,1,.32,1); --ts:1; --r-lg:10px; --s-sec:clamp(72px,10vw,144px);
 }
-[data-theme="dark"],.mc,.demo,.rock,.win,.vb,.pov{
+[data-theme="dark"]{
   --bg:#0A0708; --surface:#160E11; --surface-2:#21141A; --text:#F3F0EC; --ink-soft:#D3C9CB; --mute:#AB9FA3;
   --line:#3A2229; --line-2:#85686F; --accent:#FF4A52; --accent-hi:#FF4A52; --accent-dk:#FF7A7E; --on-accent:#0A0A0B; --ok:#4CC38A; --btn:#D81B24; --on-btn:#FFFFFF;
   color-scheme:dark;color:var(--text);
@@ -133,6 +133,7 @@ nav ul a[aria-current]{color:var(--text)}
 :is(.tbtn,.seg2 button,.seg button,.mc button,.a11y .sw,.seat,.fm-obra button,.ufc>summary):active{transform:scale(.97)}
 :is(.seg2,.seg) button:focus-visible{outline-offset:-3px}
 .ufc>summary:focus-visible{outline-offset:-3px}
+[data-theme="light"] .ufc{--u-bg:#F6F2F1;--u-sup:#FFFDFC;--u-sup2:#F1E6E6;--u-linea:#DDC9CB;--u-txt:#17191C;--u-txt2:#3A3236;--u-tenue:#5E565A;--u-roja:#C01527;--u-azul:#1F5FBF;--u-ok:#1B7A3C;--u-hilo:rgba(23,25,28,.14);--u-reja:#D5C8C8;--u-metal:linear-gradient(125deg,#E4DADA 0%,#F8F3F3 35%,#E0D6D6 56%,#F5EFEF 100%)}
 [data-theme="light"]{color-scheme:light}
 
 /* objetivos táctiles de 44 px */
@@ -219,6 +220,8 @@ h1 .ln>span{display:block}
 
 /* secciones */
 section{padding:var(--s-sec) 0;position:relative}
+/* al ir a una sección, el título queda justo bajo la barra y no 144 px más abajo */
+section[id],footer[id]{scroll-margin-top:calc(24px - var(--s-sec))}
 .sec-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(40px,6vw,72px)}
 h2{font:900 clamp(38px,8vw,128px)/.92 var(--display);font-stretch:122%;letter-spacing:-.045em;overflow-wrap:break-word}
 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em;margin-bottom:-.06em}
@@ -519,6 +522,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 
 /* experiencia: sección roja (se abre con el iris) */
 #experiencia.red{background:var(--surface-2);color:var(--text)}
+[data-theme="light"] #experiencia.red{background:color-mix(in srgb,var(--surface-2) 62%,transparent)}
 
 .timeline{position:relative;padding-top:40px}
 .tl-line{position:absolute;top:0;left:0;right:0;height:1px;background:var(--line)}
@@ -823,7 +827,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
           <p class="stage-l mono">Escenario</p>
           <div class="seats" id="seats" role="group" aria-label="Mapa de asientos"></div>
           <div class="legend mono">
-            <span><i></i>Libre</span><span><i style="background:#F3F0EC;border-color:#F3F0EC"></i>Tu selección</span><span><i style="background:#2A2625;border-color:#2A2625"></i>Ocupado</span><span><i style="background:#D81B24;border-color:#D81B24"></i>Bloqueado en pago</span>
+            <span><i></i>Libre</span><span><i style="background:var(--text);border-color:var(--text)"></i>Tu selección</span><span><i style="background:#2A2625;border-color:#2A2625"></i>Ocupado</span><span><i style="background:#D81B24;border-color:#D81B24"></i>Bloqueado en pago</span>
           </div>
           <div class="panel">
             <div><div class="timer" id="timer">10:00</div><p class="msg" id="seatmsg" aria-live="polite">Elige asientos y pasa al pago.</p></div>
@@ -948,11 +952,11 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="tl-line"><u></u></div>
       <div class="xp">
         <article>
-          <span class="mono acc" data-en="Sep 2026 – Dec 2026">Sep 2026 – Dic 2026</span>
-          <h3 data-en="Programming Teaching Assistant (Python)">Ayudante de Programación (Python)</h3>
+          <span class="mono acc" data-en="2022 – Present">2022 – Presente</span>
+          <h3 data-en="Computer Engineering and Informatics">Ingeniería en Computación e Informática</h3>
           <ul>
-            <li data-en="I run in-person tutorials for a section of about 30 students and answer their questions in class.">Dicto ayudantías presenciales a una sección de unos 30 estudiantes y resuelvo sus dudas en clase.</li>
-            <li data-en="With the professor and the teaching assistant team, I prepare the exercises and their solutions for each session.">Preparo con el profesor y el equipo de ayudantes los ejercicios y sus soluciones para cada sesión.</li>
+            <li data-en="Universidad Católica del Norte, Antofagasta.">Universidad Católica del Norte, Antofagasta.</li>
+            <li data-en="Expected graduation: 2027.">Egreso estimado: 2027.</li>
           </ul>
         </article>
         <article>
@@ -964,11 +968,11 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
           </ul>
         </article>
         <article>
-          <span class="mono acc" data-en="2022 – Present">2022 – Presente</span>
-          <h3 data-en="Computer Engineering and Informatics">Ingeniería en Computación e Informática</h3>
+          <span class="mono acc" data-en="Sep 2026 – Dec 2026">Sep 2026 – Dic 2026</span>
+          <h3 data-en="Programming Teaching Assistant (Python)">Ayudante de Programación (Python)</h3>
           <ul>
-            <li data-en="Universidad Católica del Norte, Antofagasta.">Universidad Católica del Norte, Antofagasta.</li>
-            <li data-en="Expected graduation: 2027.">Egreso estimado: 2027.</li>
+            <li data-en="I run in-person tutorials for a section of about 30 students and answer their questions in class.">Dicto ayudantías presenciales a una sección de unos 30 estudiantes y resuelvo sus dudas en clase.</li>
+            <li data-en="With the professor and the teaching assistant team, I prepare the exercises and their solutions for each session.">Preparo con el profesor y el equipo de ayudantes los ejercicios y sus soluciones para cada sesión.</li>
           </ul>
         </article>
       </div>
@@ -1484,7 +1488,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R, M; uniform float T, V; uniform vec3 K;
+uniform vec2 R, M; uniform float T, V, S; uniform vec3 K;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
@@ -1498,9 +1502,9 @@ void main(){
   float f=fbm(p+3.*r);
   vec3 paper=vec3(.953,.953,.94);
   float side=smoothstep(-.5*asp,.5*asp,uv.x)*.6+.4; // más suave a la izquierda, donde está el texto
-  float tint=smoothstep(.2-.12*g,.65-.1*g,f)*(.5+.22*g)*side;
+  float tint=smoothstep(.2-.12*g,.65-.1*g,f)*(.5+.22*g)*side*S;
   vec3 col=paper*mix(vec3(1.),pal(f*1.3+r.x*.8)*.9+.1,tint);
-  float d=abs(fract(f*6.)-.5); col=mix(col,vec3(.09,.1,.13),smoothstep(.47,.5,d)*(.13+.08*g)*side);
+  float d=abs(fract(f*6.)-.5); col=mix(col,vec3(.09,.1,.13),smoothstep(.47,.5,d)*(.13+.08*g)*side*S);
   float gr=h(gl_FragCoord.xy+T); col-=(gr-.5)*.012;
   gl_FragColor=vec4(clamp(col,0.,1.),1.);
 }`));
@@ -1509,14 +1513,14 @@ void main(){
   gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const uR = gl.getUniformLocation(pr, 'R'), uM = gl.getUniformLocation(pr, 'M'), uT = gl.getUniformLocation(pr, 'T'), uK = gl.getUniformLocation(pr, 'K'), uV = gl.getUniformLocation(pr, 'V');
+  const uR = gl.getUniformLocation(pr, 'R'), uM = gl.getUniformLocation(pr, 'M'), uT = gl.getUniformLocation(pr, 'T'), uK = gl.getUniformLocation(pr, 'K'), uV = gl.getUniformLocation(pr, 'V'), uS = gl.getUniformLocation(pr, 'S');
   const root = document.documentElement; let on = false, raf = 0, mx = 9, my = 9, sx = 9, sy = 9, lx = 9, ly = 9, sp = 0, kx = 0, ky = 0, kt = -99;
   const t0 = performance.now(), reduced = () => root.dataset.motion === 'reduce';
   const size = () => { const sc = Math.min(devicePixelRatio || 1, 1.25); cv.width = Math.round(innerWidth * sc); cv.height = Math.round(innerHeight * sc); gl.viewport(0, 0, cv.width, cv.height); };
   const draw = () => {
     const t = reduced() ? 7 : (performance.now() - t0) / 1000 * .35; // tiempo lento: deriva calmada
     sx += (mx - sx) * .04; sy += (my - sy) * .04; sp += (Math.min(1, Math.hypot(sx - lx, sy - ly) * 14) - sp) * .03; lx = sx; ly = sy;
-    gl.uniform2f(uR, cv.width, cv.height); gl.uniform2f(uM, sx, sy); gl.uniform1f(uT, t); gl.uniform1f(uV, sp); gl.uniform3f(uK, kx, ky, kt);
+    gl.uniform2f(uR, cv.width, cv.height); gl.uniform2f(uM, sx, sy); gl.uniform1f(uT, t); gl.uniform1f(uV, sp); gl.uniform1f(uS, Math.max(.2, Math.min(1, 1.25 - scrollY / innerHeight * 1.1))); // el mármol se calma al bajar, para que las tarjetas no choquen con él gl.uniform3f(uK, kx, ky, kt);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const loop = () => { if (!on) return; if (!document.hidden) draw(); if (!reduced()) raf = requestAnimationFrame(loop); };
@@ -1529,6 +1533,7 @@ void main(){
   addEventListener('pointermove', e => { mx = (e.clientX - innerWidth / 2) / innerHeight; my = (innerHeight / 2 - e.clientY) / innerHeight; });
   addEventListener('pointerdown', e => { if (!e.target.closest('a,button,input,.demo,.rock,.mc,.win,.vb,.ufc,#intro')) { kx = (e.clientX - innerWidth / 2) / innerHeight; ky = (innerHeight / 2 - e.clientY) / innerHeight; kt = reduced() ? -99 : (performance.now() - t0) / 1000 * .4; } });
   addEventListener('resize', () => { if (on) { size(); draw(); } });
+  addEventListener('scroll', () => { if (on && reduced()) draw(); }, { passive: true });
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-motion'] });
   sync();
   return { ok: true };
