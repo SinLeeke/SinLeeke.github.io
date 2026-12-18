@@ -170,16 +170,16 @@ main,footer{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){.track{animation:none}}
 
 /* pantalla de carga: se ve una vez por sesión, se salta con cualquier tecla y no corre con movimiento reducido */
-#intro{display:none;position:fixed;inset:0;z-index:60;background:var(--bg);grid-template-rows:auto 1fr auto;padding:28px 32px}
+#intro{display:none;position:fixed;inset:0;z-index:60;background:var(--bg);grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);padding:28px 32px} /* la columna no crece más que la pantalla */
 .has-intro #intro{display:grid}.has-intro{overflow:hidden}
 #intro .i-top{display:flex;justify-content:space-between;align-items:center}
 #intro .i-meta{font-size:14px;color:var(--mute)}
-#intro .i-word{align-self:center;justify-self:center;display:flex;flex-direction:column;align-items:center;font:900 clamp(46px,15vw,210px)/.88 var(--display);font-stretch:125%;letter-spacing:-.04em}
+#intro .i-word{align-self:center;justify-self:center;display:flex;flex-direction:column;align-items:center;font:900 clamp(40px,13vw,210px)/.88 var(--display);font-stretch:125%;letter-spacing:-.04em;max-width:100%}
 #intro .i-ln{display:flex;gap:.24em;overflow:hidden;padding-bottom:.05em}
 #intro .i-word span{display:block}
 #intro .i-ln:last-child span{color:var(--accent)}
 #intro .i-foot{display:grid;gap:16px}
-#intro .i-row{display:flex;justify-content:space-between;align-items:end;gap:16px}
+#intro .i-row{display:flex;justify-content:space-between;align-items:end;gap:16px;min-width:0}
 #intro .count{font:850 clamp(40px,5vw,72px)/.9 var(--display);font-stretch:125%;font-variant-numeric:tabular-nums}
 #intro .i-bar{height:2px;background:var(--line-2)}
 #intro .i-bar u{display:block;height:100%;background:var(--btn);transform:scaleX(0);transform-origin:left}
@@ -1048,6 +1048,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 <script>
 const root = document.documentElement;
+const LOW = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4; // celulares y equipos modestos: menos resolución y menos pasos en los shaders
 const reduce = root.dataset.motion === 'reduce';
 const fine = matchMedia('(pointer: fine)').matches;
 const G = window.gsap && !reduce ? window.gsap : null;
@@ -1216,7 +1217,7 @@ function bhMorph(fn) {
   const spOf = p => 16 * Math.pow(seg(p, 0, END + .06), 1.5), wkOf = p => -(2.6 + 4.4 * seg(p, 0, END)), gsOf = p => .08 + .92 * oCub(seg(p, .02, END + .12)), rhOf = p => R0 * gsOf(p), thOf = p => oCub(seg(p, 0, .16)), sw = !toLight && swirlOK; // giro, enrollado y afinado de los brazos; gsOf: el agujero nace chico y crece con lo que se traga // END: la vista clara termina de caer; lo que sigue es el asentamiento
   const rOf = toLight ? p => p < BOOM ? 0 : rad * oExp(seg(p, BOOM, 1))
                       : p => p < END ? R0 + (rad - R0) * (1 - Math.pow(seg(p, .04, END), sw ? 1.15 : 1.7)) : R0 * (1 - seg(p, END, .64));
-  const dpr = Math.min(devicePixelRatio || 1, 1.5), cv = document.createElement('canvas'), g = cv.getContext('2d');
+  const dpr = LOW ? 1 : Math.min(devicePixelRatio || 1, 1.5), cv = document.createElement('canvas'), g = cv.getContext('2d');
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + H + 'px;pointer-events:none;z-index:2147483647;view-transition-name:bhfx';
   root.style.setProperty('--bx', x + 'px'); root.style.setProperty('--by', y + 'px');
@@ -1407,7 +1408,7 @@ const net = (() => {
   const still = () => root.dataset.motion === 'reduce';
 
   function size() {
-    D = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
+    D = LOW ? 1 : Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
     cv.width = W * D; cv.height = H * D; ctx.setTransform(D, 0, 0, D, 0, 0);
     LINK = W < 700 ? 92 : 118;
     mouse.sx = W / 2; mouse.sy = H / 2;
@@ -1745,7 +1746,7 @@ void main(){
   vec3 v=normalize(fw+(rt*q.x+up*q.y)*(2.598/DC));
   vec3 L=cross(p,v); float h2=dot(L,L);
   vec4 acc=vec4(0.); float haze=0., ring=0., ig=smoothstep(0.,1.,IG); bool hole=false;
-  for(int i=0;i<150;i++){
+  for(int i=0;i<${LOW ? 96 : 150};i++){
     float r=length(p);
     if(r<1.){hole=true;break;}
     if(r>DC*1.2&&dot(p,v)>0.) break;
@@ -1790,7 +1791,7 @@ void main(){
   const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = {}; ['R', 'C', 'S', 'T', 'EL', 'ROLL', 'IG', 'WH', 'FL'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
   document.getElementById('net').after(cv); // sobre las estrellas: la sombra (o el núcleo blanco) es opaca y las tapa
-  let cw = 0, ch = 0, sc = Math.min(devicePixelRatio || 1, 2), lastT = 0, slow = 0; // resolución real de la pantalla (hasta 2x): los aros finos salen nítidos
+  let cw = 0, ch = 0, sc = LOW ? .6 : Math.min(devicePixelRatio || 1, 2), lastT = 0, slow = 0; // resolución real de la pantalla (hasta 2x): los aros finos salen nítidos
   const api = {
     ig: 1, gs: 1, // gs: tamaño del agujero (crece durante la absorción)
     draw(bh, now) {
@@ -1803,13 +1804,14 @@ void main(){
       const gap = now - lastT;
       if (now && lastT && !red && gap < 150) { // calidad adaptable: si el equipo no da abasto, baja la resolución interna (pausas largas = pestaña en segundo plano, no cuentan)
         slow = slow * .95 + (gap > 28 ? 1 : 0) * .05; // bajo ~35 cuadros por segundo sostenidos, baja la resolución interna
-        if (slow > .6 && sc > .5) { sc *= .85; slow = 0; cw = 0; }
+        if (slow > .6 && sc > (LOW ? .3 : .5)) { sc *= .85; slow = 0; cw = 0; }
       }
       lastT = now || 0;
-      if (w !== cw || h !== ch) { cw = w; ch = h; cv.width = Math.round(w * sc); cv.height = Math.round(h * sc); cv.style.width = w + 'px'; cv.style.height = h + 'px'; gl.viewport(0, 0, cv.width, cv.height); }
-      cv.style.transform = 'translate3d(' + (bh.x - w / 2) + 'px,' + (bh.y - h / 2) + 'px,0)';
+      const x0 = Math.max(0, Math.round(bh.x - w / 2)), vw = Math.max(1, Math.min(innerWidth, Math.round(bh.x + w / 2)) - x0); // sólo la parte que cabe en pantalla
+      if (vw !== cw || h !== ch) { cw = vw; ch = h; cv.width = Math.round(vw * sc); cv.height = Math.round(h * sc); cv.style.width = vw + 'px'; cv.style.height = h + 'px'; gl.viewport(0, 0, cv.width, cv.height); }
+      cv.style.transform = 'translate3d(' + x0 + 'px,' + (bh.y - h / 2) + 'px,0)';
       const t = red ? 40 : (now || performance.now()) / 1000;
-      gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2f(U.C, cv.width / 2, cv.height / 2); gl.uniform1f(U.S, bh.r * sc * api.gs);
+      gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2f(U.C, (bh.x - x0) * cv.width / vw, cv.height / 2); gl.uniform1f(U.S, bh.r * sc * api.gs);
       gl.uniform1f(U.T, t); gl.uniform1f(U.EL, .05 + (bh.sq || .075) * .9); gl.uniform1f(U.ROLL, bh.tilt || 0); gl.uniform1f(U.IG, api.ig); gl.uniform1f(U.WH, wh); gl.uniform1f(U.FL, Math.min(1, bh.flash || 0));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return true;
@@ -1862,7 +1864,8 @@ void main(){
   const uR = gl.getUniformLocation(pr, 'R'), uM = gl.getUniformLocation(pr, 'M'), uT = gl.getUniformLocation(pr, 'T'), uK = gl.getUniformLocation(pr, 'K'), uV = gl.getUniformLocation(pr, 'V'), uS = gl.getUniformLocation(pr, 'S');
   const root = document.documentElement; let on = false, raf = 0, sraf = 0, mx = 9, my = 9, sx = 9, sy = 9, lx = 9, ly = 9, sp = 0, kx = 0, ky = 0, kt = -99;
   const t0 = performance.now(), reduced = () => root.dataset.motion === 'reduce';
-  const size = () => { const sc = Math.min(devicePixelRatio || 1, 1.25); cv.width = Math.round(innerWidth * sc); cv.height = Math.round(innerHeight * sc); gl.viewport(0, 0, cv.width, cv.height); };
+  // mármol suave: en equipos modestos va a .6 de resolución y no se nota
+  const size = () => { const sc = LOW ? .6 : Math.min(devicePixelRatio || 1, 1.25); cv.width = Math.round(innerWidth * sc); cv.height = Math.round(innerHeight * sc); gl.viewport(0, 0, cv.width, cv.height); };
   const draw = () => {
     const t = reduced() ? 7 : (performance.now() - t0) / 1000 * .35; // tiempo lento: deriva calmada
     sx += (mx - sx) * .04; sy += (my - sy) * .04; sp += (Math.min(1, Math.hypot(sx - lx, sy - ly) * 14) - sp) * .03; lx = sx; ly = sy;
