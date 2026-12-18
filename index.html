@@ -193,16 +193,11 @@ html[data-vt="lang"]::view-transition-new(root){animation:vt-in .34s .06s ease b
 @keyframes vt-out{to{opacity:0;filter:blur(5px)}}@keyframes vt-in{from{opacity:0;filter:blur(5px)}}
 /* botón de tema: el agujero negro explota (a claro) o se traga la vista clara (a oscuro); las animaciones las pone bhMorph */
 @property --r{syntax:'<length>';inherits:false;initial-value:0px}
-@property --sp{syntax:'<number>';inherits:false;initial-value:0}
-@property --wk{syntax:'<number>';inherits:false;initial-value:0}
-@property --th{syntax:'<number>';inherits:false;initial-value:0}
-@property --hr{syntax:'<number>';inherits:false;initial-value:0}
 html[data-vt^="bh-in"]::view-transition-old(root){z-index:1}
 html[data-vt^="bh-out"]::view-transition-new(root),html[data-vt^="bh-in"]::view-transition-old(root){
   -webkit-mask:radial-gradient(circle at var(--bx) var(--by),#000 max(var(--r) - 90px,var(--r) * .6),transparent var(--r));
   mask:radial-gradient(circle at var(--bx) var(--by),#000 max(var(--r) - 90px,var(--r) * .6),transparent var(--r))}
-html[data-swirl][data-vt^="bh-in"]::view-transition-old(root){-webkit-mask:paint(bhswirl);mask:paint(bhswirl)}
-html[data-swm][data-vt^="bh-in"]::view-transition-old(root){-webkit-mask:var(--swm) 0 0/100% 100% no-repeat;mask:var(--swm) 0 0/100% 100% no-repeat} /* misma espiral sin paint worklet (Firefox, Safari): SVG rehecho en cada cuadro */ /* absorción en espiral (Chrome/Edge); sin paint worklet queda el círculo */
+html[data-swc][data-vt^="bh-in"]::view-transition-old(root){-webkit-mask:none;mask:none;clip-path:var(--swc)} /* absorción en espiral: recorte síncrono, sin imágenes que cargar (todos los navegadores) */
 ::view-transition-group(bhfx){z-index:2;animation:none}
 ::view-transition-old(bhfx),::view-transition-new(bhfx){animation:none}
 
@@ -1199,21 +1194,15 @@ function morph(fn, ev, kind) {
 /* absorción en espiral: la vista clara se parte en 3 brazos que giran y se enrollan hacia el agujero.
    swirlHW: medio ancho angular de cada brazo a la distancia r (F = radio del frente, th = cuánto se afinan los brazos) */
 const swirlRMax = F => F * 1.8 + 40;
-const swirlHW = (r, F, th) => { const Rt = F * 1.8 + 40, t = Math.min(1, Math.max(0, (Rt - r) / (Rt - .2 * F))); return Math.PI / 3 * (1 - th + th * Math.pow(t, 1.8)) * 1.02; }; // núcleo entero sólo hasta .2F, brazos finos que se afinan hasta la punta
-if (window.CSS && CSS.paintWorklet) {
-  const src = `const swirlHW=${swirlHW};const swirlRMax=${swirlRMax};
-registerPaint('bhswirl',class{static get inputProperties(){return['--bx','--by','--r','--sp','--wk','--th','--hr']}
-paint(g,s,P){const n=k=>parseFloat(String(P.get(k)))||0,x=n('--bx'),y=n('--by'),F=n('--r'),sp=n('--sp'),k=n('--wk'),th=n('--th');if(F<.5)return;
-const R=swirlRMax(F),r0=Math.max(.5,F*.04),S=56,pt=(b,j,sd)=>{const r=r0*Math.pow(R/r0,j/S),a=b+k*Math.log(r/F)+sd*swirlHW(r,F,th);return[x+Math.cos(a)*r,y+Math.sin(a)*r]};
-g.fillStyle='#000';g.beginPath();g.arc(x,y,r0*1.6,0,7);g.fill();
-for(let i=0;i<3;i++){const b=sp+i*2.0944;g.beginPath();g.moveTo(...pt(b,0,1));for(let j=1;j<=S;j++)g.lineTo(...pt(b,j,1));for(let j=S;j>=0;j--)g.lineTo(...pt(b,j,-1));g.closePath();g.fill()}const hr=n('--hr');if(hr>.5){g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,hr,0,7);g.fill()}}})`;
-  CSS.paintWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))).then(() => { root.dataset.swirl = ''; }, () => {});
-}
-function swirlSVG(W, H, x, y, F, sp, k, th, hr) { // la espiral como imagen SVG para la máscara
-  const R = swirlRMax(F), r0 = Math.max(.5, F * .04), S = 56, pt = (b, j, sd) => { const r = r0 * Math.pow(R / r0, j / S), a = b + k * Math.log(r / F) + sd * swirlHW(r, F, th); return (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + Math.sin(a) * r).toFixed(1); };
-  let d = 'M' + (x + r0 * 1.6) + ' ' + y + 'a' + r0 * 1.6 + ' ' + r0 * 1.6 + ' 0 1 0 .01 0Z';
-  for (let i = 0; i < 3; i++) { const b = sp + i * 2.0944; d += 'M' + pt(b, 0, 1); for (let j = 1; j <= S; j++) d += 'L' + pt(b, j, 1); for (let j = S; j >= 0; j--) d += 'L' + pt(b, j, -1); d += 'Z'; }
-  return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><mask id="h"><rect width="100%" height="100%" fill="#fff"/><circle cx="' + x + '" cy="' + y + '" r="' + Math.max(0, hr) + '"/></mask><path mask="url(#h)" d="' + d + '"/></svg>') + '")';
+const swirlHW = (r, F, th) => { const Rt = F * 1.8 + 40, t = Math.min(1, Math.max(0, (Rt - r) / (Rt - .2 * F))); return Math.PI / 3 * (1 - th + th * Math.pow(t, 1.8)); }; // sin solapar: los brazos llenan justo su tercio // núcleo entero sólo hasta .2F, brazos finos que se afinan hasta la punta
+const swirlOK = !!(window.CSS && CSS.supports('clip-path', 'path("M0 0")'));
+function swirlPath(x, y, F, sp, k, th, hr) { // 3 brazos como un solo path; empiezan en el borde del agujero, así el centro queda abierto
+  const r0 = Math.max(hr, 2), R = swirlRMax(F); if (R <= r0) return 'path("M0 0")';
+  const S = Math.min(420, Math.max(40, Math.ceil(Math.abs(k) * Math.log(R / r0) / .05))); // tramos según cuánto gira el brazo: sin facetas
+  const pt = (b, j, sd) => { const r = r0 * Math.pow(R / r0, j / S), a = b + k * Math.log(r / F) + sd * swirlHW(r, F, th); return (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + Math.sin(a) * r).toFixed(1); };
+  let d = '';
+  for (let i = 0; i < 3; i++) { const b = sp + i * 2.0944; d += 'M' + pt(b, 0, 1); for (let j = 1; j <= S; j++) d += 'L' + pt(b, j, 1); for (let j = S; j >= 0; j--) d += 'L' + pt(b, j, -1); d += 'A' + r0.toFixed(1) + ' ' + r0.toFixed(1) + ' 0 0 1 ' + pt(b, 0, 1) + 'Z'; } // extremo interior en arco: el hueco del centro es un círculo
+  return 'path("' + d + '")';
 }
 function bhMorph(fn) {
   if (!document.startViewTransition || root.dataset.motion === 'reduce') { fn(); return; }
@@ -1224,7 +1213,7 @@ function bhMorph(fn) {
   const q = Math.min(1, W * H / 1.3e6) * .7 + .3; // menos partículas en pantallas chicas
   const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, seg = (p, a, z) => cl((p - a) / (z - a)), oExp = u => u >= 1 ? 1 : 1 - Math.pow(2, -10 * u), oCub = u => 1 - Math.pow(1 - u, 3);
   const BOOM = .2, END = .58;
-  const spOf = p => 16 * Math.pow(seg(p, 0, END + .06), 1.5), wkOf = p => -(2.6 + 4.4 * seg(p, 0, END)), gsOf = p => .08 + .92 * oCub(seg(p, .02, END + .12)), rhOf = p => R0 * gsOf(p), thOf = p => oCub(seg(p, 0, .16)), sw = !toLight, svgSw = sw && !('swirl' in root.dataset); // giro, enrollado y afinado de los brazos; gsOf: el agujero nace chico y crece con lo que se traga // END: la vista clara termina de caer; lo que sigue es el asentamiento
+  const spOf = p => 16 * Math.pow(seg(p, 0, END + .06), 1.5), wkOf = p => -(2.6 + 4.4 * seg(p, 0, END)), gsOf = p => .08 + .92 * oCub(seg(p, .02, END + .12)), rhOf = p => R0 * gsOf(p), thOf = p => oCub(seg(p, 0, .16)), sw = !toLight && swirlOK; // giro, enrollado y afinado de los brazos; gsOf: el agujero nace chico y crece con lo que se traga // END: la vista clara termina de caer; lo que sigue es el asentamiento
   const rOf = toLight ? p => p < BOOM ? 0 : rad * oExp(seg(p, BOOM, 1))
                       : p => p < END ? R0 + (rad - R0) * (1 - Math.pow(seg(p, .04, END), sw ? 1.15 : 1.7)) : R0 * (1 - seg(p, END, .64));
   const dpr = Math.min(devicePixelRatio || 1, 1.5), cv = document.createElement('canvas'), g = cv.getContext('2d');
@@ -1234,11 +1223,11 @@ function bhMorph(fn) {
   const id = root.dataset.vt = (toLight ? 'bh-out' : 'bh-in') + '-' + performance.now(); // con id: si otra transición la interrumpe, ésta no le borra las marcas a la nueva
   const rnd = (a, z) => a + Math.random() * (z - a), pick = l => l[Math.random() * l.length | 0];
   const bh = window.__bh; // agujero del shader: en la absorción su disco parte apagado y lo enciende la materia que cae
-  if (svgSw) { root.style.setProperty('--swm', swirlSVG(W, H, x, y, rOf(0), 0, wkOf(0), 0, 0)); root.dataset.swm = ''; }
+  if (sw) { root.style.setProperty('--swc', swirlPath(x, y, rOf(0), 0, wkOf(0), 0, rhOf(0))); root.dataset.swc = ''; } // listo antes de la captura: el primer cuadro ya va recortado
   const t = document.startViewTransition(() => { if (bh) { bh.ig = 0; if (!toLight) bh.gs = gsOf(0); } fn(); document.body.append(cv); });
   t.ready.then(() => {
     const A = (pe, k, d, e) => root.animate(k, { duration: d, easing: e || 'linear', fill: 'both', pseudoElement: '::view-transition-' + pe });
-    const clock = A(toLight ? 'new(root)' : 'old(root)', Array.from({ length: 61 }, (_, i) => Object.assign({ '--r': rOf(i / 60) + 'px' }, sw ? { '--sp': spOf(i / 60).toFixed(4), '--wk': wkOf(i / 60).toFixed(4), '--th': thOf(i / 60).toFixed(4), '--hr': rhOf(i / 60).toFixed(2) } : {})), D);
+    const clock = A(toLight ? 'new(root)' : 'old(root)', Array.from({ length: 61 }, (_, i) => ({ '--r': rOf(i / 60) + 'px' })), D);
     let draw;
     if (toLight) {
       A('old(root)', { transformOrigin: [o, o, o, o, o, o, o], transform: ['scale(1)', 'scale(1.015)', 'scale(1.02) translate(-6px,4px)', 'scale(1.025) translate(6px,-5px)', 'scale(1.03) translate(-3px,2px)', 'scale(1.035)', 'scale(1.1)'],
@@ -1291,7 +1280,7 @@ function bhMorph(fn) {
         const dt = Math.min(.05, (p - last) * D / 1000); last = p;
         const rh = rhOf(p), L = rOf(p), spin = 7 * p * p;
         if (bh) bh.gs = gsOf(p);
-        if (svgSw) root.style.setProperty('--swm', swirlSVG(W, H, x, y, L, spOf(p), wkOf(p), thOf(p), rh));
+        if (sw && root.dataset.vt === id) root.style.setProperty('--swc', swirlPath(x, y, L, spOf(p), wkOf(p), thOf(p), rh));
         const edge = cl((L - rh * 1.25) / (R0 * 2.5)); // cuánto borde queda: la materia y los hilos se apagan de a poco, sin cortar
         if (edge > 0 && p < END - .1) { // deja de soltar materia antes del final para que todo alcance a caer // la materia se desprende del borde de la vista clara
           acc += 1100 * q * dt * edge;
@@ -1311,10 +1300,10 @@ function bhMorph(fn) {
           g.beginPath(); g.moveTo(x + Math.cos(tt) * tr, y + Math.sin(tt) * tr); g.lineTo(x + Math.cos(m.t) * m.r, y + Math.sin(m.t) * m.r); g.stroke();
         }
         if (sw && edge > 0) { // bordes de los brazos encendidos, como luz que se desgarra
-          const th = thOf(p), Rm = swirlRMax(L), r0 = Math.max(rh, 4);
+          const th = thOf(p), Rm = swirlRMax(L), r0 = Math.max(rh, 4), Se = Math.min(420, Math.max(40, Math.ceil(Math.abs(wkOf(p)) * Math.log(Rm / r0) / .05)));
           g.strokeStyle = 'rgba(244,132,107,' + .55 * edge * th + ')'; g.lineWidth = 1.6;
           for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) { g.beginPath();
-            for (let j = 0; j <= 40; j++) { const r = r0 * Math.pow(Rm / r0, j / 40), a = spOf(p) + i * 2.0944 + wkOf(p) * Math.log(r / L) + sd * swirlHW(r, L, th); j ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+            for (let j = 0; j <= Se; j++) { const r = r0 * Math.pow(Rm / r0, j / Se), a = spOf(p) + i * 2.0944 + wkOf(p) * Math.log(r / L) + sd * swirlHW(r, L, th); j ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
             g.stroke(); }
         }
         if (!sw && L > rh * 1.25) arcs.forEach(c => { // el borde de la vista se deshilacha y gira
@@ -1350,7 +1339,7 @@ function bhMorph(fn) {
     };
     loop();
   }).catch(() => {});
-  t.finished.finally(() => { cv.remove(); if (root.dataset.vt !== id) return; if (bh) { bh.ig = 1; bh.gs = 1; } delete root.dataset.vt; delete root.dataset.swm; root.style.removeProperty('--swm'); root.style.removeProperty('--bx'); root.style.removeProperty('--by'); });
+  t.finished.finally(() => { cv.remove(); if (root.dataset.vt !== id) return; if (bh) { bh.ig = 1; bh.gs = 1; } delete root.dataset.vt; delete root.dataset.swc; root.style.removeProperty('--swc'); root.style.removeProperty('--bx'); root.style.removeProperty('--by'); });
 }
 $('#lang-btn').onclick = ev => morph(() => { prefs.lang = root.dataset.lang === 'en' ? 'es' : 'en'; save(); applyLang(prefs.lang); syncPrefs(); }, ev, 'lang');
 $('#theme-btn').onclick = () => { if (body.classList.contains('open')) { body.classList.remove('open'); mbtn.setAttribute('aria-expanded', 'false'); } bhMorph(() => {
@@ -1497,7 +1486,7 @@ const net = (() => {
         if (gd < RG) { const k = (1 - gd / RG) ** 2; p.vx += gx / gd * k * .16 * p.z - gy / gd * k * .06; p.vy += gy / gd * k * .16 * p.z + gx / gd * k * .06; p.glow = Math.max(p.glow, k * .45);
           p.sg = gd < BH.r * 3 ? 1 - gd / (BH.r * 3) : 0; // marea: cerca del horizonte la estrella se estira
           if (gd < BH.r * .9) { // tragada: destello del anillo y sus restos dan media vuelta por el disco; renace en un borde
-            if (T - lastFeed > 380) { lastFeed = T; BH.flash = 1; feeds.push({ a: Math.atan2(p.y - BH.y, p.x - BH.x), t0: T, z: p.z }); } // como mucho un destello cada 380 ms, para que cada uno se note
+            if (T - lastFeed > 380 && !root.dataset.vt) { lastFeed = T; BH.flash = 1; feeds.push({ a: Math.atan2(p.y - BH.y, p.x - BH.x), t0: T, z: p.z }); } // como mucho un destello cada 380 ms, para que cada uno se note
             const e = Math.random(); p.x = e < .5 ? -30 : W + 30; p.y = rnd(0, H); p.vx = p.vy = 0; p.glow = 0; p.sg = 0; } } else p.sg = 0; }
       else { p.sg = 0; const gx = p.x - BH.x, gy = p.y - BH.y, gd = Math.hypot(gx, gy) || 1, RR = BH.r * 3.2; // agujero blanco: nada entra, empuja hacia afuera
         if (gd < RR) { const k = (1 - gd / RR) ** 2; p.vx += gx / gd * k * .5; p.vy += gy / gd * k * .5; } }
