@@ -1,3 +1,8 @@
 .impeccable/
 .taste-skill/
 .claude/
+.orquestar/logs/
+.orquestar/medicion/
+.orquestar/reglas/
+propuestas/*/capturas/
+node_modules/
