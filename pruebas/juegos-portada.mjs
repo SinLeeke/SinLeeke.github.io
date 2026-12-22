@@ -45,7 +45,7 @@ await Promise.all([
   })(),
   (async () => { // movimiento reducido
     const p = await abre('quieto', 1280, 800, { theme: 'light', lang: 'en', motion: 'reduce' }); await baja(p); await p.waitForTimeout(1500);
-    chk('Con movimiento reducido quedan las imágenes', !(await videos(p)).length && await p.evaluate(() => [...document.querySelectorAll('.vista .v-light')].every(i => i.complete && i.naturalWidth && getComputedStyle(i).opacity === '1')));
+    chk('Con movimiento reducido quedan las imágenes', !(await videos(p)).length && await p.evaluate(() => [...document.querySelectorAll('[data-vista] .v-light')].every(i => i.complete && i.naturalWidth && getComputedStyle(i).opacity === '1')));
     await p.goto(srv.url + 'juegos/cuota-al-limite/'); await p.waitForFunction(() => window.Juego); chk('El juego hereda el movimiento reducido', await p.evaluate(() => document.documentElement.dataset.motion) === 'reduce');
     // celulares bajos: todo lo que se lee y se toca queda dentro de la pantalla. Va al final para no quitarle la tarjeta de video a la medición de los bucles
     await listo;
