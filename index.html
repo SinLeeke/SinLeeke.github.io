@@ -267,6 +267,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 .badge{display:inline-block;padding:4px 9px;border:1px solid var(--line-2)}
 .badge.wip{border-color:var(--accent);color:var(--accent-hi)}
 .copy p{margin-top:18px;max-width:34em;color:var(--ink-soft)}
+/* un número real junto a cada proyecto, con su fuente cuando es pública */
+.cifra{display:flex;align-items:center;gap:18px;margin-top:20px}
+.cifra b{flex:none;font:800 clamp(42px,3.7vw,58px)/1 var(--display);font-stretch:118%;letter-spacing:-.035em;color:var(--accent-hi)}
+.copy .cifra p{margin:0;max-width:19em;font-size:16px;line-height:1.4;color:var(--text)}
+.cifra .ulink{display:inline-block;font-weight:500;font-size:15px;color:var(--ink-soft)}
+@media (max-width:480px){.cifra{flex-direction:column;align-items:flex-start;gap:8px}.copy .cifra p{max-width:none}}
 .copy ul{margin-top:22px;padding:0;list-style:none}
 .copy li{position:relative;padding-left:24px;margin-top:12px;color:var(--ink-soft)}
 .copy li::before{content:"";position:absolute;left:0;top:.72em;width:12px;height:1px;background:var(--accent)}
@@ -725,10 +731,11 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <div class="copy-a">
           <div class="tagrow"><span class="mono pnum">01 / 05</span><span class="mono badge">Machine learning</span><span class="mono mute" data-en="Personal project · 2026">Proyecto personal · 2026</span></div>
           <h3 data-en="UFC fight predictor">Predictor de peleas de UFC</h3>
+          <div class="cifra"><b data-en="66%">66 %</b><p><span data-en="correct on 628 fights it had never seen.">de acierto en 628 peleas que nunca había visto.</span> <a class="ulink" href="https://github.com/SinLeeke/ufcpredictionmodel#readme" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
           <p data-en="Predicts the winner and the method of each fight, and compares it with the real result.">Predice el ganador y el método de cada pelea, y lo compara con el resultado real.</p>
         </div>
         <div class="copy-b">
-          <ul><li data-en="Custom scraper and a SQLite database with the fight history.">Scraper propio y base SQLite con el historial de peleas.</li><li data-en="XGBoost: picks the winner in 66% of 628 out-of-sample fights.">XGBoost: acierta el ganador en el 66 % de 628 peleas fuera de muestra.</li><li data-en="Monte Carlo with 10,000 simulations and a FastAPI interface.">Monte Carlo de 10.000 simulaciones e interfaz en FastAPI.</li></ul>
+          <ul><li data-en="Custom scraper and a SQLite database with the fight history.">Scraper propio y base SQLite con el historial de peleas.</li><li data-en="XGBoost picks the winner, tested on fights kept out of training.">XGBoost elige al ganador, probado con peleas que quedaron fuera del entrenamiento.</li><li data-en="Monte Carlo with 10,000 simulations and a FastAPI interface.">Monte Carlo de 10.000 simulaciones e interfaz en FastAPI.</li></ul>
           <div class="stack"><span>Python</span><span>XGBoost</span><span>SQLite</span><span>FastAPI</span><span>Monte Carlo</span></div>
           <div class="links"><a class="ulink" href="https://github.com/SinLeeke/ufcpredictionmodel" data-en="View repository ↗" target="_blank" rel="noopener noreferrer">Ver repositorio ↗</a><span class="mono mute" data-en="Public · MIT">Público · MIT</span></div>
         </div>
@@ -810,14 +817,15 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="copy">
         <div class="tagrow"><span class="mono pnum">02 / 05</span><span class="mono badge" data-en="Desktop · Rust">Escritorio · Rust</span><span class="mono mute" data-en="Personal project · 2026">Proyecto personal · 2026</span></div>
         <h3>Velo</h3>
-        <p data-en="Desktop client for Spotify in Rust and Qt Quick. Version 0.9.1 with a Windows installer.">Cliente de escritorio para Spotify en Rust y Qt Quick. Versión 0.9.1 con instalador para Windows.</p>
+        <div class="cifra"><b data-en="1,097">1.097</b><p><span data-en="automated tests, none failing.">pruebas automáticas y ninguna falla.</span> <a class="ulink" href="https://github.com/SinLeeke/velo#pruebas" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
+        <p data-en="Desktop client for Spotify in Rust and Qt Quick. Version 0.10.1 with a Windows installer.">Cliente de escritorio para Spotify en Rust y Qt Quick. Versión 0.10.1 con instalador para Windows.</p>
         <ul><li data-en="Synced lyrics, queue and Spotify Connect.">Letras sincronizadas, cola y Spotify Connect.</li><li data-en="Bar or wave visualizer and a 10-band equalizer.">Visualizador en barras u ondas y ecualizador de 10 bandas.</li><li data-en="Updates verified with SHA-256.">Actualizaciones verificadas con SHA-256.</li></ul>
         <div class="stack"><span>Rust</span><span>Qt 6</span><span>QML</span><span>librespot</span><span>Spotify Web API</span></div>
         <div class="links"><a class="ulink" href="https://github.com/SinLeeke/velo" data-en="View repository ↗" target="_blank" rel="noopener noreferrer">Ver repositorio ↗</a><span class="mono mute" data-en="Public · MIT">Público · MIT</span></div>
       </div>
       <div class="media" data-prueba="velo">
         <div class="win reveal">
-          <div class="win-bar"><i></i><i></i><i></i><span class="mono">Velo 0.9.1</span>
+          <div class="win-bar"><i></i><i></i><i></i><span class="mono">Velo 0.10.1</span>
             <div class="seg" role="group" aria-label="Pantalla de Velo"><button type="button" data-shot="0" aria-pressed="true">Playlist</button><button type="button" data-shot="1" aria-pressed="false">Inicio</button></div>
           </div>
           <div class="win-shots" id="veloshots">
@@ -847,6 +855,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="copy">
         <div class="tagrow"><span class="mono pnum">03 / 05</span><span class="mono badge">Full-stack</span><span class="mono mute" data-en="Software Engineering · UCN · 2026">Ingeniería de Software · UCN · 2026</span></div>
         <h3>Teatro La Divine</h3>
+        <div class="cifra"><b>447</b><p><span data-en="seats across 5 areas, each one selectable.">butacas en 5 zonas, y cada una se puede elegir.</span></p></div>
         <p data-en="Ticket booking for a real client, in a team of 4. I was the full-stack developer.">Reserva de entradas para un cliente real, en un equipo de 4. Fui desarrollador full-stack.</p>
         <ul><li data-en="Seats are locked during payment and released after 10 minutes.">Bloqueo de asientos durante el pago, liberados a los 10 minutos.</li><li data-en="3D view from the seat with React Three Fiber.">Vista 3D desde el asiento con React Three Fiber.</li><li data-en="Test payments and JWT with role-based permissions.">Pagos de prueba y JWT con permisos por rol.</li></ul>
         <div class="stack"><span>React</span><span>TypeScript</span><span>ASP.NET Core</span><span>PostgreSQL</span><span>Three.js</span><span>Docker</span></div>
@@ -883,6 +892,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="copy">
         <div class="tagrow"><span class="mono pnum">04 / 05</span><span class="mono badge" data-en="Mobile + API">Móvil + API</span><span class="mono mute" data-en="Mobile Solutions Development · UCN · 2026">Desarrollo de Soluciones Móviles · UCN · 2026</span></div>
         <h3 data-en="Rocks">Rocas</h3>
+        <div class="cifra"><b>484</b><p><span data-en="automated tests, all passing.">pruebas automáticas y todas pasan.</span></p></div>
         <p data-en="Mobile app to recognize rocks with the camera. I built the backend and the app.">App móvil para reconocer rocas con la cámara. Hice el backend y la app.</p>
         <ul><li data-en="Express API with collection, achievements and recognition via GeoDex.">API en Express con colección, logros y reconocimiento vía GeoDex.</li><li data-en="Guest mode with 10 uses; signing up keeps the progress.">Modo invitado con 10 usos; al registrarse conserva el progreso.</li><li data-en="Expo with TanStack Query, SecureStore and Jest tests.">Expo con TanStack Query, SecureStore y pruebas en Jest.</li></ul>
         <div class="stack"><span>React Native</span><span>Expo</span><span>TypeScript</span><span>Express</span><span>SQLite</span><span>Jest</span></div>
@@ -920,6 +930,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="copy">
         <div class="tagrow"><span class="mono pnum">05 / 05</span><span class="mono badge wip" data-en="In development">En desarrollo</span><span class="mono mute" data-en="Team project · UCN · 2026">Proyecto en equipo · UCN · 2026</span></div>
         <h3>VoyBus</h3>
+        <div class="cifra"><b>746</b><p><span data-en="stops and 13 official lines in Antofagasta.">paraderos y 13 líneas oficiales de Antofagasta.</span> <a class="ulink" href="https://github.com/Hunter-G23/VoyBusProyect/blob/main/backend/src/database/data/antofagasta.json" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
         <p data-en="Bus app for Antofagasta: the passenger requests a stop and the driver receives it.">App de buses para Antofagasta: el pasajero solicita su parada y el conductor la recibe.</p>
         <ul><li data-en="Passenger, driver and administrator roles.">Roles de pasajero, conductor y administrador.</li><li data-en="GTFS data; simulated positions while there is no GPS.">Datos GTFS; posiciones simuladas mientras no hay GPS.</li><li data-en="Google sign-in, SMS with Twilio and e2e tests with Playwright.">Ingreso con Google, SMS con Twilio y pruebas e2e con Playwright.</li></ul>
         <div class="stack"><span>React Native</span><span>Expo</span><span>Express 5</span><span>SQLite</span><span>GTFS</span><span>Playwright</span></div>
@@ -1950,7 +1961,7 @@ function initScroll() {
   });
   // cada proyecto: lo de adentro entra escalonado, con tiempos distintos
   $$('.project').forEach(pr => {
-    const q = pr.querySelectorAll('.tagrow, .copy p, .copy li, .stack, .links'); q.forEach(e => e.setAttribute('data-enter', ''));
+    const q = pr.querySelectorAll('.tagrow, .cifra, .copy > p, .copy-a > p, .copy li, .stack, .links'); q.forEach(e => e.setAttribute('data-enter', ''));
     G.from(q, { y: 26, opacity: 0, duration: .8, ease: 'power3.out', stagger: { each: .06, ease: 'power2.out' }, scrollTrigger: { trigger: pr, start: 'top 78%', once: true } });
   });
   $$('.reveal').forEach(el => {
