@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>El muro de la obra</title>
+  <title>El muro de visitas</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,13 +30,13 @@
   <main class="obra-shell" id="muro-obra">
     <header class="obra-head">
       <div class="obra-title-wrap">
-        <h1 class="obra-title" id="t-titulo">El muro de la obra</h1>
+        <h1 class="obra-title" id="t-titulo">El muro de visitas</h1>
         <p class="obra-lead" id="t-subtitulo">Deja un mensaje corto o un dibujo en 12 por 12. Clawd lo lleva a su lugar y lo clava.</p>
       </div>
       <div class="obra-head-actions">
-        <span class="obra-count" id="muro-contador" aria-live="polite">14 ladrillos</span>
+        <span class="obra-count" id="muro-contador" aria-live="polite">14 tarjetas</span>
         <button type="button" class="btn accent btn-mobile-toggle" id="btn-abrir-banco" aria-expanded="false" aria-controls="banco-obra">
-          Poner un ladrillo
+          Dejar una tarjeta
         </button>
       </div>
     </header>
@@ -46,7 +46,7 @@
     <div class="obra-layout">
       <section class="obra-zona-muro" aria-labelledby="t-titulo">
         <div class="clawd-bar">
-          <canvas id="clawd-canvas" aria-label="Clawd con casco en la hilada activa del muro"></canvas>
+          <canvas id="clawd-canvas" aria-label="Clawd con casco sobre el muro"></canvas>
         </div>
         <div class="muro-marco" id="muro-marco">
           <div class="muro-hiladas" id="muro-hiladas"></div>
@@ -59,7 +59,7 @@
 
       <aside class="obra-banco cerrado-movil" id="banco-obra" aria-labelledby="t-banco">
         <div class="banco-head">
-          <h2 class="banco-title" id="t-banco">Tu ladrillo</h2>
+          <h2 class="banco-title" id="t-banco">Tu tarjeta</h2>
           <span class="banco-hint" id="t-tiempo">Sin cuenta, en segundos</span>
         </div>
 

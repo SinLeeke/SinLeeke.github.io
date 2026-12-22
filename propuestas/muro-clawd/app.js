@@ -1,4 +1,4 @@
-/* Vista e interacción de El muro de la obra */
+/* Vista e interacción del muro de visitas con Clawd */
 (function () {
   'use strict';
 
@@ -7,46 +7,46 @@
 
   const I18N = {
     es: {
-      pageTitle: 'El muro de la obra', tituloA: 'El muro de la ', tituloB: 'obra',
+      pageTitle: 'El muro de visitas', tituloA: 'El muro de ', tituloB: 'visitas',
       subtitulo: 'Deja un mensaje corto o un dibujo en 12 por 12. Clawd lo lleva a su lugar y lo clava.',
-      abrirBanco: 'Poner un ladrillo', cerrarBanco: 'Cerrar editor', banco: 'Tu ladrillo', tiempo: 'Sin cuenta, en segundos',
+      abrirBanco: 'Dejar una tarjeta', cerrarBanco: 'Cerrar editor', banco: 'Tu tarjeta', tiempo: 'Sin cuenta, en segundos',
       lblDibujo: 'Dibujo pixel art (opcional)', lblMensaje: 'Mensaje (opcional)', lblAutor: 'Firma (opcional)',
       phMensaje: 'Una línea corta para el muro...', phAutor: 'Anónimo si lo dejas vacío',
-      goma: 'Goma', deshacer: 'Deshacer', borrar: 'Borrar', clavar: 'Clavar en el muro', clavando: 'Clavando ladrillo...',
+      goma: 'Goma', deshacer: 'Deshacer', borrar: 'Borrar', clavar: 'Clavar en el muro', clavando: 'Clavando tu tarjeta...',
       ejemplosNota: 'Las tarjetas iniciales son de ejemplo para mostrar el muro.', soloPropiasNota: 'Muro sin tarjetas de ejemplo.',
-      verVacio: 'Ver muro vacío', restaurarEjemplos: 'Mostrar ejemplos', siguiente: 'Siguiente ladrillo', ponElTuyo: 'Toca aquí para poner el tuyo',
-      vacioMarca: 'Hilada 01', vacioTitulo: 'La primera hilada espera tu ladrillo',
-      vacioTexto: 'Todavía no hay tarjetas en el muro. Dibuja algo en la grilla o deja una línea corta y Clawd la clava aquí.', vacioCta: 'Hacer el primer ladrillo',
-      errorVacio: 'Escribe un mensaje o dibuja algo en la grilla antes de clavar tu ladrillo.', errorGrande: 'La tarjeta excede el límite de tamaño.',
+      verVacio: 'Ver muro vacío', restaurarEjemplos: 'Mostrar ejemplos', siguiente: 'Siguiente tarjeta', ponElTuyo: 'Toca aquí para poner la tuya',
+      vacioMarca: 'Muro vacío', vacioTitulo: 'La primera tarjeta puede ser la tuya',
+      vacioTexto: 'Todavía no hay tarjetas en el muro. Dibuja algo en la grilla o deja una línea corta y Clawd la clava aquí.', vacioCta: 'Hacer la primera tarjeta',
+      errorVacio: 'Escribe un mensaje o dibuja algo en la grilla antes de clavar tu tarjeta.', errorGrande: 'La tarjeta excede el límite de tamaño.',
       pendienteTag: 'En revisión', pendienteNota: 'Los demás la verán cuando Juan la apruebe.',
-      confirmacionTitulo: 'Ladrillo puesto en el muro.', confirmacionDetalle: 'Ya lo ves en su lugar; los demás lo verán cuando Juan lo apruebe.',
-      clawdAria: 'Clawd con casco en la hilada activa del muro. Toca para saludarlo.', paletaAria: 'Seis colores del sitio',
+      confirmacionTitulo: 'Tarjeta puesta en el muro.', confirmacionDetalle: 'Ya la ves en su lugar; los demás la verán cuando Juan la apruebe.',
+      clawdAria: 'Clawd con casco sobre el muro. Toca para saludarlo.', paletaAria: 'Seis colores del sitio',
       editorAria: 'Grilla de dibujo pixel art de 12 por 12',
       editorAyuda: 'Usa flechas para moverte por la grilla de 12 por 12, espacio o enter para pintar o borrar, teclas 1 a 6 para cambiar de color y Z para deshacer.',
       conDibujo: 'con dibujo pixel art', sinTexto: 'solo dibujo pixel art', anonimo: 'sin firma',
-      ladrilloUno: '1 ladrillo', ladrillos: (n) => `${n} ladrillos`, hiladaAria: (n) => `Hilada ${n} del muro`,
+      ladrilloUno: '1 tarjeta', ladrillos: (n) => `${n} tarjetas`, hiladaAria: (n) => `Fila ${n} del muro`,
       celdaAnuncio: (x, y, col) => col ? `Celda ${x + 1}, ${y + 1}, ${col}` : `Celda ${x + 1}, ${y + 1}, vacía`,
       limpioAnuncio: 'Grilla borrada', deshechoAnuncio: 'Último trazo deshecho'
     },
     en: {
-      pageTitle: 'The site wall', tituloA: 'The site ', tituloB: 'wall',
+      pageTitle: 'The visitor wall', tituloA: 'The visitor ', tituloB: 'wall',
       subtitulo: 'Leave a short line or a 12 by 12 pixel doodle. Clawd carries it over and hammers it in.',
-      abrirBanco: 'Lay a brick', cerrarBanco: 'Close editor', banco: 'Your brick', tiempo: 'No account, under 20s',
+      abrirBanco: 'Leave a card', cerrarBanco: 'Close editor', banco: 'Your card', tiempo: 'No account, under 20s',
       lblDibujo: 'Pixel art drawing (optional)', lblMensaje: 'Message (optional)', lblAutor: 'Name (optional)',
       phMensaje: 'A short line for the wall...', phAutor: 'Leave blank to stay anonymous',
-      goma: 'Eraser', deshacer: 'Undo', borrar: 'Clear', clavar: 'Hammer into wall', clavando: 'Laying brick...',
+      goma: 'Eraser', deshacer: 'Undo', borrar: 'Clear', clavar: 'Hammer into wall', clavando: 'Hammering your card...',
       ejemplosNota: 'Starter cards are examples to show how the wall builds up.', soloPropiasNota: 'Showing the wall without example cards.',
-      verVacio: 'Preview empty wall', restaurarEjemplos: 'Show examples', siguiente: 'Next brick', ponElTuyo: 'Tap here to lay yours',
-      vacioMarca: 'Course 01', vacioTitulo: 'The first course awaits your brick',
-      vacioTexto: 'There are no cards on the wall yet. Draw on the grid or leave a short note and Clawd will hammer it right in.', vacioCta: 'Make the first brick',
-      errorVacio: 'Write a message or draw on the grid before laying your brick.', errorGrande: 'This card exceeds the size limit.',
+      verVacio: 'Preview empty wall', restaurarEjemplos: 'Show examples', siguiente: 'Next card', ponElTuyo: 'Tap here to leave yours',
+      vacioMarca: 'Empty wall', vacioTitulo: 'The first card could be yours',
+      vacioTexto: 'There are no cards on the wall yet. Draw on the grid or leave a short note and Clawd will hammer it right in.', vacioCta: 'Make the first card',
+      errorVacio: 'Write a message or draw on the grid before leaving your card.', errorGrande: 'This card exceeds the size limit.',
       pendienteTag: 'Pending review', pendienteNota: 'Others will see it once Juan approves it.',
-      confirmacionTitulo: 'Brick laid on the wall.', confirmacionDetalle: 'You can see it in place now; others will see it once Juan approves it.',
-      clawdAria: 'Clawd in a hard hat standing on the active course. Tap to say hello.', paletaAria: 'Six site colors',
+      confirmacionTitulo: 'Your card is on the wall.', confirmacionDetalle: 'You can see it in place now; others will see it once Juan approves it.',
+      clawdAria: 'Clawd in a hard hat standing on the wall. Tap to say hello.', paletaAria: 'Six site colors',
       editorAria: '12 by 12 pixel art drawing grid',
       editorAyuda: 'Use arrow keys to move on the 12 by 12 grid, space or enter to paint or erase, keys 1 to 6 to pick a color, and Z to undo.',
       conDibujo: 'with pixel art drawing', sinTexto: 'pixel art drawing only', anonimo: 'unsigned',
-      ladrilloUno: '1 brick', ladrillos: (n) => `${n} bricks`, hiladaAria: (n) => `Wall course ${n}`,
+      ladrilloUno: '1 card', ladrillos: (n) => `${n} cards`, hiladaAria: (n) => `Wall row ${n}`,
       celdaAnuncio: (x, y, col) => col ? `Cell ${x + 1}, ${y + 1}, ${col}` : `Cell ${x + 1}, ${y + 1}, empty`,
       limpioAnuncio: 'Grid cleared', deshechoAnuncio: 'Last stroke undone'
     }

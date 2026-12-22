@@ -25,15 +25,9 @@ const PREGUNTAS = [
   ['gusto', '¿Algún juego o sitio que te haya dado ganas de repetir? Me sirve para afinar el tuyo.'],
   ['otro', '¿Algo más que quieras cambiar?'],
 ];
-const PIDE = [
-  ['Una foto de frente, grande.', 'Mínimo 2.000 px, con luz pareja, fondo liso y el pelo completo dentro del cuadro. Sirve el celular en modo normal, sin filtro ni modo retrato.'],
-  ['La misma foto con luz de un solo lado.', 'Una lámpara a la izquierda y otra toma con la lámpara a la derecha, sin moverte. Es lo que más mejora el Eclipse: la luz recorrería tu cara con sombras reales.'],
-  ['Un video de 10 segundos, si te animas.', 'Gira la cabeza lento de un hombro al otro, con el celular fijo a la altura de los ojos. Con eso tu cara puede seguir el puntero con movimiento real tuyo.'],
-  ['Cómo quieres salir.', 'Hoy estás de traje. Si prefieres algo más tú, mándala así.'],
-];
 
 let guardado = {}; try { guardado = JSON.parse(localStorage.getItem('jj-propuestas') || '{}'); } catch (e) {}
-const E = Object.assign({ frase: null, lugar: '', sinlugar: false, juegos: [], sinCifra: [], muro: null, guardar: null, defensa: null, retrato: null, resp: {} }, guardado);
+const E = Object.assign({ frase: null, lugar: '', sinlugar: false, juegos: [], sinCifra: [], muro: null, guardar: null, defensa: null, resp: {} }, guardado);
 const guarda = () => { try { localStorage.setItem('jj-propuestas', JSON.stringify(E)); } catch (e) {} pinta(); };
 let IDEAS = [];
 
@@ -124,7 +118,7 @@ $('#cifras').replaceChildren(...CIFRAS.map(c => {
   return el('div', { className: 'cifra' }, el('div', {}, el('p', { className: 'p', textContent: c.p }), el('p', { className: 'num', textContent: c.es })), de, el('label', { className: 'chk' }, k, ' Usarlo'));
 }));
 
-/* ---------- muro y retrato ---------- */
+/* ---------- muro ---------- */
 $$('.opciones').forEach(g => $$('article', g).forEach(a => {
   const id = $('.marco', a).dataset.id, r = el('input', { type: 'radio', name: g.dataset.grupo, checked: E[g.dataset.grupo] === id });
   r.onchange = () => { E[g.dataset.grupo] = id; guarda(); }; $('.cab', a).append(el('label', { className: 'chk' }, r, ' Quiero este'));
@@ -133,24 +127,23 @@ $$('.opciones').forEach(g => $$('article', g).forEach(a => {
 $$('[name=guardar]').forEach(r => { r.checked = E.guardar === r.value; r.onchange = () => { E.guardar = r.value; guarda(); }; });
 $$('[name=defensa]').forEach(r => { if (E.defensa) r.checked = E.defensa.includes(r.value); r.onchange = () => { E.defensa = $$('[name=defensa]:checked').map(x => x.value); guarda(); }; });
 
-$('#pide').replaceChildren(...PIDE.map(([t, d]) => el('li', {}, el('strong', { textContent: t }), ' ' + d)));
 $('#lista-preguntas').replaceChildren(...PREGUNTAS.map(([id, t]) => {
   const a = el('textarea', { id: 'q-' + id, value: E.resp[id] || '' }); a.oninput = () => { E.resp[id] = a.value; guarda(); };
   return el('div', {}, el('label', { htmlFor: a.id, textContent: t }), a);
 }));
 
 /* ---------- resumen ---------- */
-const TIT = { 'muro-cielo': 'El cielo', 'muro-obra': 'La obra', 'retrato-orbitas': 'Órbitas', 'retrato-estrellas': 'Constelación', 'retrato-eclipse': 'Eclipse' };
+const TIT = { 'muro-cielo': 'El cielo', 'muro-clawd': 'El muro de Clawd' };
 function resumen() {
   const f = FRASES.find(x => x.id === E.frase), j = E.juegos.map(id => { const i = IDEAS.find(x => x.id === id); return i ? `${i.t} (${i.modelo})` : id; });
   const si = CIFRAS.filter(c => !E.sinCifra.includes(c.p)).map(c => c.p), no = 'sin elegir', resp = PREGUNTAS.filter(([id]) => (E.resp[id] || '').trim()).map(([id, t]) => `- ${t}\n  ${E.resp[id].trim()}`);
   return ['Mis elecciones', `Frase: ${f ? frase(f, 'es').textContent : no}`, `Juegos para prototipar: ${j.join(' y ') || no}`, `Con número: ${si.join(', ') || 'ninguno'}`,
-    `Muro: ${TIT[E.muro] || no}`, `Dónde se guarda: ${E.guardar || no}`, `Defensas: ${(E.defensa || $$('[name=defensa]:checked').map(x => x.value)).join(', ') || 'ninguna'}`, `Retrato: ${TIT[E.retrato] || no}`,
+    `Muro: ${TIT[E.muro] || no}`, `Dónde se guarda: ${E.guardar || no}`, `Defensas: ${(E.defensa || $$('[name=defensa]:checked').map(x => x.value)).join(', ') || 'ninguna'}`,
     ...(resp.length ? ['', 'Respuestas', ...resp] : [])].join('\n');
 }
 function pinta() {
   $('#resumen').textContent = resumen();
-  const n = [E.frase, E.juegos.length === 2, E.muro, E.guardar, E.retrato].filter(Boolean).length; $('#cuenta').textContent = `${n} de 5 elegidas`;
+  const n = [E.frase, E.juegos.length === 2, E.muro, E.guardar].filter(Boolean).length; $('#cuenta').textContent = `${n} de 4 elegidas`;
 }
 $('#copiar').onclick = async () => {
   try { await navigator.clipboard.writeText(resumen()); $('#aviso').textContent = 'Copiado. Pégalo en el chat.'; }

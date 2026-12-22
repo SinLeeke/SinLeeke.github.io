@@ -13,6 +13,8 @@ Solo lo que no se deduce del código.
 - Cifras: solo las que salen de un repo o de una corrida de pruebas, con su fuente. Si no hay, va sin número.
 
 ## Gusto de Juan (dicho por él)
+- 2026-12-21: su foto queda normal en Sobre mí, como estaba. Nada de efectos sobre su cara. La idea 5 (Solo yo) se cierra.
+- 2026-12-21: no llamar "la obra" a sus proyectos ni a nada del sitio; le suena raro.
 - Nada de girar, inclinar ni sacudir la página o las tarjetas como láminas: "parece transición de PowerPoint".
 - Lo que se mueve es la materia o la luz. Ambición alta; los retoques tímidos no le sirven.
 

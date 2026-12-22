@@ -19,19 +19,19 @@ d.dataset.lang='es';try{sessionStorage.setItem('jj-intro','1')}catch(e){}})()
 <body>
 <a class="salta" href="#frase">Saltar a las propuestas</a>
 <header class="barra">
-  <nav aria-label="Ideas"><a href="#frase">Frase</a><a href="#juego">Juego</a><a href="#numeros">Números</a><a href="#muro">Muro</a><a href="#retrato">Retrato</a><a href="#preguntas">Preguntas</a></nav>
+  <nav aria-label="Ideas"><a href="#frase">Frase</a><a href="#juego">Juego</a><a href="#numeros">Números</a><a href="#muro">Muro</a><a href="#preguntas">Preguntas</a></nav>
   <div class="mandos">
     <button type="button" id="tema">Claro</button>
     <button type="button" id="idioma" aria-pressed="false">Inglés</button>
     <button type="button" id="mov" aria-pressed="false">Sin movimiento</button>
-    <a class="btn" href="#elecciones" id="cuenta">0 de 5 elegidas</a>
+    <a class="btn" href="#elecciones" id="cuenta">0 de 4 elegidas</a>
   </div>
 </header>
 
 <main>
 <section class="abre">
-  <h1>Cinco ideas para elegir</h1>
-  <p>Todo lo que se mueve aquí está vivo: tócalo. Marca lo que te gusta y al final copias tus elecciones con un botón. No he cambiado nada de tu sitio.</p>
+  <h1>Cuatro ideas para elegir</h1>
+  <p>Todo lo que se mueve aquí está vivo: tócalo. Marca lo que te gusta y al final copias tus elecciones con un botón. No he cambiado nada de tu sitio, y tu foto se queda como está en Sobre mí.</p>
 </section>
 
 <section id="frase">
@@ -81,8 +81,8 @@ d.dataset.lang='es';try{sessionStorage.setItem('jj-intro','1')}catch(e){}})()
   <div class="opciones" data-grupo="muro">
     <article><div class="cab"><h3>El cielo</h3><p>Dibujas con luz dentro del agujero negro. Al enviarla, el agujero la expulsa y queda en el cielo, unida a las demás.</p></div>
       <div class="marco" data-id="muro-cielo" data-src="muro-cielo/index.html" data-h="860" data-titulo="Muro: el cielo"></div></article>
-    <article><div class="cab"><h3>La obra</h3><p>Dibujas en pixel art. Clawd toma tu tarjeta y la clava en un muro que crece fila por fila.</p></div>
-      <div class="marco" data-id="muro-obra" data-src="muro-obra/index.html" data-h="860" data-titulo="Muro: la obra"></div></article>
+    <article><div class="cab"><h3>El muro de Clawd</h3><p>Dibujas en pixel art. Clawd toma tu tarjeta y la clava en un muro que crece fila por fila.</p></div>
+      <div class="marco" data-id="muro-clawd" data-src="muro-clawd/index.html" data-h="860" data-titulo="El muro de Clawd"></div></article>
   </div>
 
   <h3>Dónde se guardan</h3>
@@ -102,21 +102,6 @@ d.dataset.lang='es';try{sessionStorage.setItem('jj-intro','1')}catch(e){}})()
       <tr><th scope="row">Filtro automático <small>más adelante</small></th><td>Menos de US$1 cada 1.000 tarjetas (estimación mía con Claude Haiku 5.5)</td><td>Una IA mira el dibujo y el texto y esconde lo feo antes de que lo veas tú. No es perfecto, así que ayuda pero no reemplaza tu aprobación. Vale la pena solo si llegan muchas.</td><td><label class="chk"><input type="checkbox" name="defensa" value="Filtro automático"> Sí</label></td></tr>
     </tbody></table></div>
   <p class="fuentes">Precios vistos el 21-12-2026 en <a href="https://developers.cloudflare.com/workers/platform/limits/">Workers</a>, <a href="https://developers.cloudflare.com/d1/platform/limits/">D1</a>, <a href="https://developers.cloudflare.com/turnstile/plans/">Turnstile</a>, <a href="https://supabase.com/pricing">Supabase</a> y <a href="https://platform.claude.com/docs/en/models/haiku-5-5/overview">Claude Haiku 5.5</a>.</p>
-</section>
-
-<section id="retrato">
-  <h2>Solo tú</h2>
-  <p class="porque">Los tres salen de tu foto actual, que mide 400 × 400: tus rasgos no se tocaron. Con una foto más grande se verán mejor.</p>
-  <div class="opciones" data-grupo="retrato">
-    <article><div class="cab"><h3>Órbitas</h3><p>Tu cara está hecha de la misma luz que gira alrededor del agujero. De lado es un disco; de frente apareces tú.</p></div>
-      <div class="marco" data-id="retrato-orbitas" data-src="retrato-orbitas/index.html" data-h="720" data-titulo="Retrato: órbitas"></div></article>
-    <article><div class="cab"><h3>Constelación</h3><p>Las estrellas del fondo se juntan y te forman. El puntero las atrae con la gravedad del sitio.</p></div>
-      <div class="marco" data-id="retrato-estrellas" data-src="retrato-estrellas/index.html" data-h="720" data-titulo="Retrato: constelación"></div></article>
-    <article><div class="cab"><h3>Eclipse</h3><p>Tu foto de verdad, iluminada por el agujero que tienes detrás. El puntero mueve la luz.</p></div>
-      <div class="marco" data-id="retrato-eclipse" data-src="retrato-eclipse/index.html" data-h="720" data-titulo="Retrato: eclipse"></div></article>
-  </div>
-  <h3>Qué necesito de ti</h3>
-  <ul class="pide" id="pide"></ul>
 </section>
 
 <section id="preguntas">

@@ -17,7 +17,5 @@ window.VOTOS = {
   'opus-2': 'Deja un dibujo de tu ciudad y un porcentaje que dan ganas de mejorar.',
 };
 window.NOTAS = {
-  'retrato-orbitas': 'La hizo Claude Opus. Lo más débil: con la foto actual, los ojos tienen poco detalle bajo el flequillo.',
-  'retrato-eclipse': 'Mi voto. La empezó Gemini 4 Carbon y yo rehíce la composición. Lo más débil: es el más pesado para un celular modesto.',
-  'muro-obra': 'La hizo Gemini 4 Neon. Lo más débil: 12 × 12 cuadritos dan dibujos simpáticos, pero nadie puede escribir ni dibujar algo fino.',
+  'muro-clawd': 'La hizo Gemini 4 Neon. Lo más débil: 12 × 12 cuadritos dan dibujos simpáticos, pero nadie puede escribir ni dibujar algo fino.',
 };

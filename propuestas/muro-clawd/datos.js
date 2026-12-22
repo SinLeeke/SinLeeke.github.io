@@ -1,4 +1,4 @@
-/* Capa de datos en memoria para El muro de la obra.
+/* Capa de datos en memoria para el muro de visitas.
    Separa crearTarjeta(datos) y leerTarjetas() para conectar un servidor después sin tocar la vista. */
 (function (global) {
   'use strict';
@@ -283,8 +283,8 @@
     },
     {
       id: 'ej-14',
-      mensaje: { es: 'Dejo mi ladrillo en la obra', en: 'Leaving my brick on the wall' },
-      autor: { es: 'obrero anónimo', en: 'anonymous builder' },
+      mensaje: { es: 'Hola, dejo esto por aquí', en: 'Hi, leaving this here' },
+      autor: { es: 'un anónimo con martillo', en: 'anonymous with a hammer' },
       dibujo: DIBUJOS_MUESTRA.martillo,
       estado: 'aprobada',
       ejemplo: true
