@@ -46,9 +46,9 @@ await Promise.all([['mouse', 1100, 860, 'dark', 'es'], ['dedo', 390, 780, 'light
     if (modo === 'dedo') await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); // un celular modesto
     await p.evaluate(() => { const d = window.__d = []; let u = performance.now(); (function f(n) { d.push(n - u); u = n; requestAnimationFrame(f); })(u); });
     const t0 = Date.now(); await J.partida(p, modo, cdp, e); await p.waitForTimeout(700); await p.screenshot({ path: path.join(cap, `partida-${modo}-3-vuelo.png`) });
-    await p.waitForFunction(() => Juego.estado().fase === 'fin', null, { timeout: TOPE }).catch(() => mal('la partida no termina en 60 s'));
-    const d = (await p.evaluate(() => __d)).slice(5).sort((a, b) => a - b), dur = (Date.now() - t0) / 1000, s = await e();
-    if (s.fase !== 'fin') return;
+    // el estado se lee en el mismo cuadro en que termina: el final puede durar medio segundo
+    const s = await p.waitForFunction(() => { const x = Juego.estado(); return x.fase === 'fin' && x; }, null, { timeout: TOPE, polling: 'raf' }).then(h => h.jsonValue()).catch(() => null); if (!s) return mal('la partida no termina en 60 s');
+    const d = (await p.evaluate(() => __d)).slice(5).sort((a, b) => a - b), dur = (Date.now() - t0) / 1000;
     if (!(s.puntos > 0)) mal(`terminó con puntos = ${s.puntos}`); if (!(s.record >= s.puntos)) mal(`el récord (${s.record}) quedó bajo los puntos (${s.puntos})`);
     const p95 = d[Math.floor(d.length * .95)]; if (p95 > (modo === 'dedo' ? 34 : 18)) mal(`se traba: p95 ${p95.toFixed(1)} ms por cuadro`);
     await p.waitForTimeout(700); await p.screenshot({ path: path.join(cap, `partida-${modo}-4-fin.png`) });

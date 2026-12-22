@@ -16,6 +16,7 @@ html,body{height:100%;background:var(--fondo);color:var(--texto);font-family:Arc
 #escena{position:relative;height:100vh;height:100dvh;min-height:420px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #escena canvas{position:absolute;left:0;top:0;pointer-events:none}
 #fantasma{opacity:.3}
+#hoyo{transition:opacity .35s var(--curva)}
 .trazo{transition:opacity .4s var(--curva)}
 #tablero{position:absolute;touch-action:none;cursor:crosshair;outline:none;-webkit-tap-highlight-color:transparent}
 #tablero:focus-visible{box-shadow:inset 0 0 0 2px var(--acento);border-radius:10px}
@@ -39,6 +40,7 @@ h1{font-size:clamp(40px,min(5.6vw,9vh),84px);max-width:5em}
 <body>
 <main id="escena">
   <canvas id="fondo" aria-hidden="true"></canvas>
+  <canvas id="red" aria-hidden="true"></canvas>
   <canvas id="hoyo" aria-hidden="true"></canvas>
   <canvas id="fantasma" aria-hidden="true"></canvas>
   <canvas class="trazo" aria-hidden="true"></canvas>
