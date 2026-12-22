@@ -17,5 +17,6 @@ window.VOTOS = {
   'opus-2': 'Deja un dibujo de tu ciudad y un porcentaje que dan ganas de mejorar.',
 };
 window.NOTAS = {
+  'muro-cielo': 'Mi voto. Lo hizo Claude Opus. Lo más débil: ya hay un agujero en la portada, así que este tendría que ir lejos de ella, cerca del cierre.',
   'muro-clawd': 'La hizo Gemini 4 Neon. Lo más débil: 12 × 12 cuadritos dan dibujos simpáticos, pero nadie puede escribir ni dibujar algo fino.',
 };

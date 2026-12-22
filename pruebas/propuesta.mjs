@@ -29,6 +29,10 @@ await Promise.all([0, 1, 2].map(async k => { for (let i = k; i < casos.length; i
   if (img.length < 9000) falla.push(`${n}: la pantalla sale casi vacía`);
   if (m) { const a = await p.screenshot(); await p.waitForTimeout(500); if (!a.equals(await p.screenshot())) falla.push(`${n}: se sigue moviendo con movimiento reducido`); }
   if (!m && w > 700 && t === 'dark') { await p.evaluate(() => postMessage({ theme: 'light', lang: 'en' }, '*')); await p.waitForTimeout(700); const d = await p.evaluate(() => ({ ...document.documentElement.dataset })); if (d.theme !== 'light' || d.lang !== 'en') falla.push('postMessage no cambia tema e idioma'); }
+  // los muros tienen que enviar de verdad: escribir, mandar y ver una tarjeta más
+  if (!m && id.startsWith('muro-')) { const q = '#lista .tarjeta, #muro-hiladas .ladrillo', antes = await p.locator(q).count(), abrir = p.locator('#btn-abrir-banco'); if (w < 700 && await abrir.count()) { await abrir.click(); await p.waitForTimeout(500); }
+    await p.locator('#mensaje, #campo-mensaje').fill('hola', { timeout: 4000 }); await p.locator('form button[type=submit]').click({ timeout: 4000 }); await p.waitForTimeout(5000);
+    const desp = await p.locator(q).count(), txt = await p.evaluate(() => document.body.innerText); if (desp !== antes + 1) falla.push(`${n}: enviar no agregó la tarjeta (${antes} -> ${desp})`); if (!/Juan (la apruebe|approves)/.test(txt)) falla.push(`${n}: no avisa que falta la aprobación`); }
   await cx.close();
 } }));
 await b.close(); srv.cerrar();
