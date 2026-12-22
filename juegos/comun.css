@@ -1,0 +1,13 @@
+/* la barra de los juegos: volver al sitio y pasar al otro juego */
+body{display:flex;flex-direction:column}
+.barra{flex:none;display:flex;justify-content:space-between;align-items:center;gap:16px;height:52px;padding:0 clamp(8px,3vw,44px);border-bottom:1px solid #3A2229;background:var(--fondo);position:relative;z-index:5}
+[data-theme=light] .barra{border-color:#DDC9CB}
+.barra a{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 8px;color:var(--texto);text-decoration:none;font:600 15px/1 Archivo,system-ui,sans-serif;white-space:nowrap;border-radius:6px}
+.barra .sitio{font-weight:850;font-stretch:120%;letter-spacing:-.03em}
+.barra .sitio i{color:var(--acento);font-style:normal;margin-left:-9px}
+.barra svg{flex:none;transition:transform .2s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.barra .otro:hover{text-decoration:underline;text-underline-offset:4px}.barra .sitio:hover svg{transform:translateX(-3px)}}
+.barra a:focus-visible{outline:3px solid var(--texto);outline-offset:-2px}
+[data-motion=reduce] .barra svg{transition:none}
+#escena{flex:1;height:auto!important;min-height:0!important}
+@media (max-width:359px){.barra{gap:4px;padding:0 6px}.barra a{padding:0 6px;font-size:13px;gap:7px}}

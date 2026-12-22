@@ -1,5 +1,5 @@
-// Comprueba el equilibrio con 3.000 tiros: node propuestas/juego-vuelta/balance.mjs. Termina con código 1 si un número queda fuera de rango.
-import './reglas.js';
+// Comprueba el equilibrio con 3.000 tiros: node pruebas/balance-ultima-vuelta.mjs. Termina con código 1 si un número queda fuera de rango.
+import '../juegos/ultima-vuelta/reglas.js';
 const { K, tirar, vueltas, azar } = globalThis.Reglas;
 const N = 3000, rnd = azar(7), falla = [];
 const juega = o => { const s = tirar(o); return { angulo: o.angulo, fuerza: o.fuerza, v: vueltas(s), t: s.n * K.PASO, fin: s.fin }; };

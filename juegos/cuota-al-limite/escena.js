@@ -9,7 +9,7 @@
   /* ---------- opciones ---------- */
   const mq = matchMedia('(prefers-reduced-motion: reduce)');
   const pone = o => { if (o.theme === 'dark' || o.theme === 'light') root.dataset.theme = o.theme; if (o.lang === 'es' || o.lang === 'en') root.dataset.lang = root.lang = o.lang; if ('motion' in o) { if (o.motion === 'reduce' || (o.motion !== 'normal' && mq.matches)) root.dataset.motion = 'reduce'; else delete root.dataset.motion; } };
-  pone({ theme: q.get('theme'), lang: q.get('lang'), motion: q.get('motion') });
+  pone(Opciones);
   const claro = () => root.dataset.theme === 'light', quieto = () => root.dataset.motion === 'reduce', idi = () => root.dataset.lang;
 
   /* ---------- estado ---------- */
@@ -21,8 +21,8 @@
   let W = 0, H = 0, D = 1, alto = false, cx = 0, xC = 0, yC = 0, k = 6, ag = [], paso = 60, uR = 3;
   function mide() {
     W = escena.clientWidth; H = escena.clientHeight; D = Math.min(devicePixelRatio || 1, 2); alto = W < 760; cx = W / 2; for (const c of [cF, cV]) { c.width = W * D; c.height = H * D; }
-    const b = alto ? Math.min(W * .15, H * .074) : Math.min(W * .066, H * .105, 104); yC = H * (alto ? .375 : .44); k = alto ? (H < 700 ? 4 : lim(Math.round(W / 66), 5, 6)) : lim(Math.round(H / 118), 5, 8); uR = k * .62; paso = alto ? 60 : 92;
-    ag = (alto ? [[.25, .575, .92], [.75, .575, 1], [.5, .82, 1.04]] : [[-1, .69, .88], [0, .69, .98], [1, .69, 1.04]]).map(([u, v, f]) => ({ x: alto ? W * u : cx + u * Math.min(W * .27, 410), y: H * v, r: b * f })); // en el celular van en triángulo: caben más grandes
+    const b = alto ? Math.min(W * .15, H * .074) : Math.min(W * .066, H * .105, 104); yC = H * (alto ? .355 : .44); k = alto ? (H < 700 ? 4 : lim(Math.round(W / 66), 5, 6)) : lim(Math.round(H / 118), 5, 8); uR = k * .62; paso = alto ? 60 : 92;
+    ag = (alto ? [[.25, H < 700 ? .525 : .55, .92], [.75, H < 700 ? .525 : .55, 1], [.5, .825, 1.04]] : [[-1, .69, .88], [0, .69, .98], [1, .69, 1.04]]).map(([u, v, f]) => ({ x: alto ? W * u : cx + u * Math.min(W * .27, 410), y: Math.min(H * v, H - b * f - 78), r: b * f })); // en el celular van en triángulo: caben más grandes
     ag.forEach((a, i) => { const m = a.r + (alto ? 14 : 24), l = Math.max(2 * m, alto ? W * .42 : 190); bot[i].style.cssText = `left:${a.x - l / 2}px;top:${a.y - m}px;width:${l}px;height:${2 * m + 58}px`; });
     fondo();
   }
@@ -120,7 +120,7 @@
   /* ---------- textos ---------- */
   const escribe = (n0, s) => { if (n0.textContent !== s) n0.textContent = s; };
   function textos() {
-    const l = T[idi()], f = E.fase, ini = f === 'inicio'; document.title = l.titulo; escribe($('#titulo'), l.titulo); $('#titulo').hidden = !ini; $('#cuenta').hidden = ini; escribe($('#numero'), String(vistos)); escribe($('#unidad'), f === 'fin' ? l.de(E.totales) : l.unidad(vistos)); $('#otra').hidden = f !== 'fin'; escribe($('#otra'), l.otra);
+    const l = T[idi()], f = E.fase, ini = f === 'inicio'; document.title = l.titulo + ' · Juan José Gómez'; escribe($('#titulo'), l.titulo); $('#titulo').hidden = !ini; $('#cuenta').hidden = ini; escribe($('#numero'), String(vistos)); escribe($('#unidad'), f === 'fin' ? l.de(E.totales) : l.unidad(vistos)); $('#otra').hidden = f !== 'fin'; escribe($('#otra'), l.otra);
     escribe($('#frase'), ini ? l.inicio[modo] : f === 'fin' ? `${frase({ puntos: E.puntos, totales: E.totales, cuota: Math.round(E.cuota), fundidos: E.recalentamientos, antes }, idi())} ${l.foreman}` : performance.now() < dichoHasta ? dicho : '');
     const s = Math.ceil(E.duracion - E.tiempo); escribe($('#lTiempo'), l.tiempo); escribe($('#tiempo'), String(s)); $('#dTiempo').classList.toggle('apura', f === 'jugando' && s <= 8); $('#dTiempo').hidden = f === 'fin'; $('#dRecord').hidden = !rec; escribe($('#lRecord'), l.record); escribe($('#record'), String(rec));
     bot.forEach((b, i) => { const A = E.agentes[i], p = E.cruce && f !== 'fin' ? R.predecir(E, i + 1, E.cruce.peso) : null, mal = i < 2 ? !!(p && p.recalienta) : !!(p && !p.puede), e = i === 2 ? (mal ? l.seco : l.cuota(Math.round(E.cuota))) : A.fuera > 0 ? l.ceniza(Math.ceil(A.fuera)) : mal ? l.funde : A.calor < 4 ? l.frio : l.calor(Math.round(A.calor)); escribe(b.querySelector('.nombre span'), l.agentes[i]); escribe(b.querySelector('.estado'), e); b.querySelector('.estado').classList.toggle('mal', mal); const v = l.aria(l.agentes[i], i + 1, e); if (b.getAttribute('aria-label') !== v) b.setAttribute('aria-label', v); });
@@ -165,7 +165,7 @@
   addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !'123'.includes(e.key)) return; e.preventDefault(); manda(+e.key); });
 
   const cambia = o => { pone(o); fondo(); textos(); despierta(); };
-  addEventListener('message', e => { if (e.data && typeof e.data === 'object') cambia(e.data); }); mq.addEventListener('change', () => cambia({ motion: q.get('motion') })); addEventListener('resize', () => { mide(); despierta(); });
+  addEventListener('message', e => { if (e.data && typeof e.data === 'object') cambia(e.data); }); mq.addEventListener('change', () => cambia({ motion: Opciones.motion })); addEventListener('resize', () => { mide(); despierta(); });
   window.Juego = { estado: () => ({ fase: E.fase, puntos: E.puntos, record: rec, recordCuota: recCuota, cuota: Math.round(E.cuota), quedan: +(E.duracion - E.tiempo).toFixed(1), tarea: E.cruce ? { peso: E.cruce.peso } : null, totales: E.totales }) };
   mide(); textos(); despierta(); document.fonts.ready.then(despierta);
 })();

@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Última vuelta</title>
-<link rel="icon" href="data:,">
+<title>Última vuelta · Juan José Gómez</title>
+<meta name="description" content="Tira una estrella alrededor del agujero negro y cuenta las vueltas antes de que caiga.">
+<meta property="og:title" content="Última vuelta">
+<meta property="og:description" content="Tira una estrella alrededor del agujero negro y cuenta las vueltas antes de que caiga.">
+<meta property="og:image" content="https://sinleeke.github.io/juegos/ultima-vuelta/vista.jpg">
+<meta property="og:url" content="https://sinleeke.github.io/juegos/ultima-vuelta/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script src="../comun.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
@@ -36,8 +44,13 @@ h1{font-size:clamp(40px,min(5.6vw,9vh),84px);max-width:5em}
 .alto #frase{max-width:none;margin-right:16px;margin-top:10px}
 .alto #record{left:auto;right:16px;top:clamp(14px,4.4vh,44px);bottom:auto;text-align:right}
 </style>
+<link rel="stylesheet" href="../comun.css">
 </head>
 <body>
+<header class="barra">
+  <a class="sitio" href="../../" aria-label="Volver al sitio de Juan José Gómez" data-en-aria="Back to Juan José Gómez's site"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 9H3M8 4 3 9l5 5"/></svg>Juan José Gómez<i>.</i></a>
+  <a class="otro" href="../cuota-al-limite/" data-en="Quota at the limit">Cuota al límite</a>
+</header>
 <main id="escena">
   <canvas id="fondo" aria-hidden="true"></canvas>
   <canvas id="red" aria-hidden="true"></canvas>

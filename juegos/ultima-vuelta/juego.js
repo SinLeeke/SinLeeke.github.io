@@ -12,9 +12,9 @@
   const pone = o => {
     if (o.theme === 'dark' || o.theme === 'light') root.dataset.theme = o.theme;
     if (o.lang === 'es' || o.lang === 'en') { root.dataset.lang = root.lang = o.lang; }
-    if ('motion' in o) { if (o.motion === 'reduce' || mq.matches) root.dataset.motion = 'reduce'; else delete root.dataset.motion; }
+    if ('motion' in o) { if (o.motion === 'reduce' || (o.motion !== 'normal' && mq.matches)) root.dataset.motion = 'reduce'; else delete root.dataset.motion; }
   };
-  pone({ theme: q.get('theme'), lang: q.get('lang'), motion: q.get('motion') });
+  pone(Opciones);
   const claro = () => root.dataset.theme === 'light', quieto = () => root.dataset.motion === 'reduce', idioma = () => root.dataset.lang;
 
   /* ---------- estado ---------- */
@@ -105,7 +105,7 @@
   function termina() {
     const s = E.s, p = puntos(), antes = recordPuntos(), t = { ...E.tiro, nImpulso: s.nImpulso };
     E.ultimo = { puntos: p, fin: s.fin, fuerza: t.fuerza, impulso: s.impulso, antes, sin: s.impulso ? p : R.puntos(R.vueltas(R.tirar(E.tiro))) };
-    if (p > antes) { E.record = { ...t, puntos: p, pts: E.pts }; limpia(cFant); try { localStorage.setItem(CLAVE, JSON.stringify(t)); } catch (e) { /* sigue en memoria */ } }
+    if (p > antes) { E.record = { ...t, puntos: p, pts: E.pts }; limpia(cFant); try { localStorage.setItem(CLAVE, JSON.stringify({ ...t, puntos: p })); } catch (e) { /* sigue en memoria */ } }
     if (s.fin === 'cae' && !quieto()) { // lo que falta de la caída, ya sin reglas: un hilo que se enrolla en el anillo del agujero
       const a = Math.atan2(s.y, s.x), g = Math.sign(s.giro) || 1, hilo = E.pts.slice(-26).map(v => [v[0], v[1]]);
       for (let i = 1; i <= 64; i++) { const r = 1.035 - .05 * i / 64; hilo.push([Math.cos(a + g * i * .125) * r, Math.sin(a + g * i * .125) * r]); }
@@ -119,7 +119,7 @@
   let escrito = '';
   function cuenta() { const n = num(puntos(), idioma()); if (n !== escrito) $('#numero').textContent = escrito = n; $('#cuenta').classList.toggle('marca', E.tiros > 0 && puntos() > 0 && (E.fase === 'jugando' ? !!E.record && puntos() > recordPuntos() : !!E.ultimo && E.ultimo.puntos > E.ultimo.antes)); }
   function textos() {
-    const l = idioma(), t = T[l], p = recordPuntos(); document.title = t.titulo; $('#titulo').textContent = t.titulo; $('#titulo').classList.toggle('oculto', E.tiros > 0); $('#cuenta').hidden = !E.tiros; $('#unidad').textContent = t.unidad;
+    const l = idioma(), t = T[l], p = recordPuntos(); document.title = t.titulo + ' · Juan José Gómez'; $('#titulo').textContent = t.titulo; $('#titulo').classList.toggle('oculto', E.tiros > 0); $('#cuenta').hidden = !E.tiros; $('#unidad').textContent = t.unidad;
     $('#frase').textContent = !E.tiros ? t.inicio : E.fase === 'jugando' ? (E.s.impulso && E.tiros < 4 ? t.vuelo[E.modo] : '') : frase(E.ultimo, l);
     $('#record').hidden = !p; $('#recordTexto').textContent = t.record; $('#recordNumero').textContent = num(p, l); tablero.setAttribute('aria-label', t.tablero); escrito = ''; cuenta(); sucio = true;
   }
@@ -261,7 +261,7 @@
   document.addEventListener('visibilitychange', pausa); new IntersectionObserver(v => { visible = v.at(-1).isIntersecting; pausa(); }).observe(escena);
 
   const cambia = o => { const antes = claro(); pone(o); if (antes !== claro()) { repinta(); if (E.nudo) nudo(); } textos(); hoyoClave = ''; despierta(); };
-  addEventListener('message', e => { if (e.data && typeof e.data === 'object') cambia(e.data); }); mq.addEventListener('change', () => cambia({ motion: q.get('motion') }));
+  addEventListener('message', e => { if (e.data && typeof e.data === 'object') cambia(e.data); }); mq.addEventListener('change', () => cambia({ motion: Opciones.motion }));
   addEventListener('resize', () => { if (escena.clientWidth !== W || escena.clientHeight !== H) { mide(); if (E.nudo) nudo(); hoyoClave = ''; despierta(); } });
 
   window.Juego = { estado() { const b = escena.getBoundingClientRect(), [x, y] = px(K.ESTRELLA.x, K.ESTRELLA.y); return { fase: E.fase, puntos: puntos(), record: recordPuntos(), estrella: { x: b.left + x, y: b.top + y }, vueltas: Math.round(E.vueltas * 1000) / 1000, impulso: E.fase === 'jugando' ? E.s.impulso : true, tiro: { ...E.tiro } }; } };

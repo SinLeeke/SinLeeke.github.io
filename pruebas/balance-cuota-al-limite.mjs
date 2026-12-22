@@ -1,5 +1,5 @@
 // Verifica el balance de "Cuota al límite" con 500 semillas por estrategia.
-import './reglas.js';
+import '../juegos/cuota-al-limite/reglas.js';
 
 const { Reglas } = globalThis;
 const SEMILLAS = 500;

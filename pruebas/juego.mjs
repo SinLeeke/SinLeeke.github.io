@@ -1,10 +1,10 @@
-// Juega de verdad: node pruebas/juego.mjs <juego-vuelta|juego-cuota>. Tres partidas a la vez (mouse, dedo y teclado) y revisa puntos, récord, fluidez y repetir.
+// Juega de verdad: node pruebas/juego.mjs <ultima-vuelta|cuota-al-limite>. Tres partidas a la vez (mouse, dedo y teclado) y revisa puntos, récord, fluidez y repetir.
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
 import fs from 'fs';
 import path from 'path';
 import { servir } from './servidor.mjs';
-const id = process.argv[2], raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), cap = path.join(raiz, 'propuestas', id, 'capturas');
+const id = process.argv[2], raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), cap = path.join(raiz, 'pruebas', 'capturas', id);
 const { chromium } = createRequire(pathToFileURL((process.env.PW || 'C:/Users/Juan/.agents/skills/diseno-pasadas/scripts') + '/'))('playwright-core');
 fs.mkdirSync(cap, { recursive: true });
 const falla = [], notas = [], srv = await servir(raiz), b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
@@ -12,7 +12,7 @@ const TOPE = 60000;
 
 /* cada juego sabe jugarse con tres entradas; `e` lee window.Juego.estado() */
 const JUEGOS = {
-  'juego-vuelta': {
+  'ultima-vuelta': {
     // tira hacia atrás y suelta; en vuelo gasta su único impulso
     async partida(p, modo, cdp, e) {
       const s = await e(), { x, y } = s.estrella || {};
@@ -24,7 +24,7 @@ const JUEGOS = {
       await p.waitForTimeout(1300); if ((await e()).fase === 'jugando') { if (modo === 'teclado') await p.keyboard.press(' '); else if (modo === 'dedo') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); }
     },
   },
-  'juego-cuota': {
+  'cuota-al-limite': {
     // reparte según el peso: chico al 1, mediano al 2, grande al 3
     async partida(p, modo, cdp, e) {
       const manda = async n => { if (modo === 'teclado') return p.keyboard.press(String(n)); const c = p.locator(`[data-agente="${n}"]`); return modo === 'dedo' ? c.tap({ timeout: 2000 }) : c.click({ timeout: 2000 }); };
@@ -39,7 +39,7 @@ await Promise.all([['mouse', 1100, 860, 'dark', 'es'], ['dedo', 390, 780, 'light
   const mal = x => falla.push(`${modo}: ${x}`), cx = await b.newContext({ viewport: { width: w, height: h }, isMobile: modo === 'dedo', hasTouch: modo === 'dedo' }), p = await cx.newPage(), cdp = await cx.newCDPSession(p);
   try {
     p.setDefaultTimeout(8000); p.on('console', x => x.type() === 'error' && mal('consola: ' + x.text().slice(0, 160))); p.on('pageerror', x => mal(x.message));
-    const url = `${srv.url}propuestas/${id}/index.html?theme=${t}&lang=${l}&semilla=7`, e = () => p.evaluate(() => Juego.estado());
+    const url = `${srv.url}juegos/${id}/index.html?theme=${t}&lang=${l}&semilla=7`, e = () => p.evaluate(() => Juego.estado());
     await p.goto(url, { waitUntil: 'load' }); await p.waitForTimeout(900);
     const alto = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (alto > 4) mal(`el juego no cabe: sobran ${alto} px de alto`);
     if ((await e()).fase !== 'inicio') mal('al abrir debe estar en fase "inicio"');
