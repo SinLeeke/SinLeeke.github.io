@@ -2082,9 +2082,14 @@ initScroll();
 (() => {
   const tabs = [...document.querySelectorAll('[data-ut]')], panes = [...document.querySelectorAll('.ufc-pane')];
   tabs.forEach(t => t.onclick = () => {
-    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.setAttribute('aria-pressed', on); });
+    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; });
     panes.forEach((p, i) => p.hidden = i != t.dataset.ut);
     window.ScrollTrigger && ScrollTrigger.refresh();
+  });
+  tabs[0].parentNode.addEventListener('keydown', e => {
+    const n = tabs.length, i = tabs.indexOf(e.target), j = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
+    if (i < 0 || j === undefined) return;
+    e.preventDefault(); tabs[j].click(); tabs[j].focus();
   });
 })();
 
