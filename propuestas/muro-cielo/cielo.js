@@ -1,8 +1,8 @@
-/* El cielo: un solo eje. Las nuevas quedan junto al agujero y las antiguas se alejan, así que arrastrar es ir y volver en el tiempo.
+/* El cielo: un solo eje. Las nuevas quedan junto a Clawd y las antiguas se alejan, así que arrastrar es ir y volver en el tiempo.
    La más antigua tiene x = 0 y todo crece hacia la izquierda: una tarjeta nueva nunca cambia de lugar a las demás. */
 window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover }) => {
   const x = red.getContext('2d'), mx = mini.getContext('2d'), NS = 'http://www.w3.org/2000/svg';
-  let W = 0, H = 0, D = 1, ox = 0, oy = 0, vw = 0, vh = 0, grande = true, T = [], enlaces = [], cam = 0, vel = 0, meta = null, min = 0, max = 0, ancho = 0, arrastre = null, onda = null, activa = -1, pulsos = [], sigPulso = 0, foco = null;
+  let W = 0, H = 0, D = 1, ox = 0, oy = 0, vw = 0, vh = 0, grande = true, guia = null, T = [], enlaces = [], cam = 0, vel = 0, meta = null, min = 0, max = 0, ancho = 0, arrastre = null, onda = null, activa = -1, pulsos = [], sigPulso = 0, foco = null;
   const azar = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return k => { h = Math.imul(h ^ (h >>> 15), 2246822507) + k | 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; }; };
   const r0 = azar('polvo'), polvo = Array.from({ length: 170 }, (_, i) => ({ x: r0(i), y: r0(i + 7), z: .1 + r0(i + 3) * .5, r: .5 + r0(i + 5) * .9 }));
   const tr = v => typeof v === 'string' ? v : v ? v[estado().lang] || v.es || '' : '';
@@ -10,11 +10,10 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
   /* ---------- tarjetas ---------- */
   function figura(d, tam, eti) {
     const t = CieloDatos.decodificar(d); let a = 1e9, b = 1e9, c = -1e9, e = -1e9;
-    t.flat().forEach(([p, q]) => { a = Math.min(a, p); b = Math.min(b, q); c = Math.max(c, p); e = Math.max(e, q); });
-    const an = Math.max(c - a, 1), al = Math.max(e - b, 1), k = Math.min(tam / Math.max(an, al), tam / 120), m = 7 / k, s = document.createElementNS(NS, 'svg');
-    s.setAttribute('viewBox', `${a - m} ${b - m} ${an + 2 * m} ${al + 2 * m}`); s.setAttribute('width', Math.round(an * k + 14)); s.setAttribute('height', Math.round(al * k + 14)); s.setAttribute('role', 'img'); s.setAttribute('aria-label', eti);
-    const ds = t.map(Luz.camino);
-    ['halo', 'cuerpo', 'centro'].forEach(n => { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', n); ds.forEach(v => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', v); p.setAttribute('pathLength', 1); g.append(p); }); s.append(g); });
+    t.forEach(q => { const r = Luz.GROSOR[q.g] / 2; q.p.forEach(([u, v]) => { a = Math.min(a, u - r); b = Math.min(b, v - r); c = Math.max(c, u + r); e = Math.max(e, v + r); }); });
+    const an = Math.max(c - a, 1), al = Math.max(e - b, 1), k = Math.min(tam / Math.max(an, al), tam / 110), m = 4 / k, s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', `${a - m} ${b - m} ${an + 2 * m} ${al + 2 * m}`); s.setAttribute('width', Math.round(an * k + 8)); s.setAttribute('height', Math.round(al * k + 8)); s.setAttribute('role', 'img'); s.setAttribute('aria-label', eti);
+    ['halo', 'cuerpo'].forEach(n => { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', n); t.forEach(q => { const p = document.createElementNS(NS, 'path'), w = Math.max(Luz.GROSOR[q.g], 2.1 / k); p.setAttribute('d', Luz.camino(q.p)); p.setAttribute('pathLength', 1); p.setAttribute('stroke', `var(--c${q.c})`); p.setAttribute('stroke-width', (n === 'halo' ? w + 7 / k : w).toFixed(1)); g.append(p); }); s.append(g); });
     return s;
   }
   const pon = (tag, clase, texto) => { const n = document.createElement(tag); n.className = clase; n.textContent = texto; return n; };
@@ -30,9 +29,10 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
     if (T.length) enfocable((T.find(k => k.t.id === antes) || T[T.length - 1]).t.id);
     componer();
   }
-  function tibieza() { // las más nuevas brillan más
-    const tema = estado().tema; T.forEach((k, i) => { const edad = T.length - 1 - i, h = k.hirviendo ? 1 : .06 + .74 * Math.exp(-edad / 4.2), [a, b] = Luz.calor(h, tema); k.h = h; k.el.style.setProperty('--luz', a); k.el.style.setProperty('--centro', b); k.el.classList.toggle('tenue', edad > 5); });
+  function tibieza() { // las estrellas más nuevas brillan más
+    const tema = estado().tema; T.forEach((k, i) => { const edad = T.length - 1 - i, h = k.hirviendo ? 1 : .06 + .74 * Math.exp(-edad / 4.2); k.h = h; k.el.classList.toggle('tenue', edad > 5); });
   }
+  const hueco = () => grande ? 226 : 142; // el lugar de Clawd, entre el panel y la tarjeta más nueva
   function componer() {
     const s = seccion.getBoundingClientRect(), v = vista.getBoundingClientRect(); W = s.width; H = s.height; ox = v.left - s.left; oy = v.top - s.top; vw = v.width; vh = v.height;
     D = Math.min(devicePixelRatio || 1, grande ? 1.5 : 2); red.width = W * D; red.height = H * D; mini.width = mini.clientWidth * 2; mini.height = mini.clientHeight * 2;
@@ -47,7 +47,7 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
       k.el.style.left = k.x + 'px'; k.el.style.top = k.y + 'px'; k.nx = k.x + 6; k.ny = k.y + 6;
       k.cajas = [...k.el.children].map(n => { const e = n.getBoundingClientRect(), l = k.el.getBoundingClientRect(); return [k.x + e.left - l.left, k.y + e.top - l.top, e.width, e.height]; });
     });
-    ancho = Math.max(0, ...T.map(k => -k.x)); min = -ancho - (grande ? 82 : 20); max = Math.max(min, (grande ? 90 : 26) - vw); cam = Math.max(min, Math.min(max, cam)); if (!T.length) cam = min;
+    ancho = Math.max(0, ...T.map(k => -k.x)); min = -ancho - hueco(); max = Math.max(min, (grande ? 90 : 26) - vw); cam = Math.max(min, Math.min(max, cam)); if (!T.length) cam = min;
     unir(); tibieza(); alMover(cam <= min + 2, cam >= max - 2);
   }
   // cada tarjeta se une a dos anteriores cercanas; se descartan las líneas que pasarían casi enteras por detrás de otra
@@ -119,11 +119,15 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
       const a = P[e.a], b = P[e.b]; if (Math.max(a[0], b[0]) < ox - 60 || Math.min(a[0], b[0]) > W + 60) return;
       const k = T[e.a], cre = k.nace && !quieto ? Math.max(0, Math.min(1, (t - k.nace) / 700)) : 1; if (!cre) return;
       const viva = activa === e.a || activa === e.b || cre < 1, cal = Math.max(k.h, a[2], b[2]), f = 1 - Math.pow(1 - cre, 3);
-      x.setLineDash(k.t.estado === 'pendiente' && cre === 1 ? [2, 7] : []); x.strokeStyle = viva ? Luz.calor(.85, tema)[0] : Luz.calor(.12 + cal * .6, tema)[0]; x.globalAlpha = Math.min(1, (claro ? .34 : .3) + (viva ? .5 : 0) + cal * .3); x.lineWidth = viva ? 1.6 : 1.1;
+      x.setLineDash(k.t.estado === 'pendiente' && cre === 1 ? [2, 7] : []); x.strokeStyle = viva ? Luz.calor(.85, tema) : Luz.calor(.12 + cal * .6, tema); x.globalAlpha = Math.min(1, (claro ? .34 : .3) + (viva ? .5 : 0) + cal * .3); x.lineWidth = viva ? 1.6 : 1.1;
       x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); x.stroke();
     });
+    if (guia && T.length) { // de la estrella que tiene Clawd a las dos más cercanas: ahí va la tuya
+      const g = [guia[0] - cam + ox, guia[1] + oy], b = borde(g[0]); x.setLineDash([2, 7]); x.lineWidth = 1.2; x.strokeStyle = Luz.calor(.5, tema); x.globalAlpha = b * (claro ? .7 : .6);
+      T.map((k, i) => ({ i, d: Math.hypot(k.nx - guia[0], k.ny - guia[1]) })).sort((a, c) => a.d - c.d).slice(0, 2).forEach(({ i }) => { const o = P[i], d = Math.hypot(o[0] - g[0], o[1] - g[1]) || 1; x.beginPath(); x.moveTo(g[0] + (o[0] - g[0]) / d * 16, g[1] + (o[1] - g[1]) / d * 16); x.lineTo(o[0], o[1]); x.stroke(); });
+    }
     x.setLineDash([]);
-    pulsos = pulsos.filter(p => { const e = enlaces[p.i], q = (t - p.t) / p.d; if (!e || q >= 1) return false; const a = P[e.a], b = P[e.b], f = k => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; x.strokeStyle = Luz.calor(.95, tema)[0]; x.globalAlpha = Math.sin(q * Math.PI); x.lineWidth = 2; x.beginPath(); x.moveTo(...f(Math.max(0, q - .12))); x.lineTo(...f(q)); x.stroke(); return true; });
+    pulsos = pulsos.filter(p => { const e = enlaces[p.i], q = (t - p.t) / p.d; if (!e || q >= 1 || t < T[e.a].nace + 700) return false; const a = P[e.a], b = P[e.b], f = k => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; x.strokeStyle = Luz.calor(.95, tema); x.globalAlpha = Math.sin(q * Math.PI); x.lineWidth = 2; x.beginPath(); x.moveTo(...f(Math.max(0, q - .12))); x.lineTo(...f(q)); x.stroke(); return true; });
     if (!quieto && t > sigPulso && enlaces.length) { const i = Math.random() * enlaces.length | 0; pulsos.push({ i, t, d: 700 + enlaces[i].d * 3 }); sigPulso = t + 900 + Math.random() * 1400; }
     // como en las cartas del cielo, la línea se corta donde hay una figura o un texto
     x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 1; x.fillStyle = 'rgba(0,0,0,.55)';
@@ -133,15 +137,15 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
     x.fillStyle = claro ? '#17191C' : '#F3F0EC';
     polvo.forEach((d, i) => { if (!grande && i % 2) return; const q = empuje(mod(d.x * (W + 40) - cam * d.z * .5, W + 40) - 20, d.y * H, t); x.globalAlpha = Math.min(1, d.z * (claro ? .55 : .9) + q[2] * .7); const r = d.r * (1 + q[2] * 1.6); x.fillRect(q[0], q[1], r, r); });
     T.forEach((k, i) => {
-      const [px, py, g, bo] = P[i]; if (px < -30 || px > W + 30 || !bo || k.el.classList.contains('llega')) return; const h = Math.max(k.h, g, activa === i ? .9 : 0), c = Luz.calor(h, tema)[0], r = 2 + h * 2.4;
+      const [px, py, g, bo] = P[i]; if (px < -30 || px > W + 30 || !bo || k.el.classList.contains('llega')) return; const h = Math.max(k.h, g, activa === i ? .9 : 0), c = Luz.color(k.t.color, tema), r = 2.2 + h * 2.4;
       x.fillStyle = c; x.globalAlpha = bo * (claro ? .13 : .2); x.beginPath(); x.arc(px, py, r * (2.6 + h * 1.6), 0, 7); x.fill(); x.globalAlpha = bo; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
     });
     x.globalAlpha = 1; miniatura(tema);
   }
   function miniatura(tema) {
     const w = mini.width, h = mini.height, tot = max + vw - min || 1, px = v => (v - min) / tot * (w - 16) + 8, py = v => 8 + v / vh * (h - 26); mx.clearRect(0, 0, w, h); if (!T.length) return;
-    mx.lineWidth = 1.5; mx.strokeStyle = Luz.calor(.2, tema)[0]; mx.globalAlpha = .5; enlaces.forEach(e => { const a = T[e.a], b = T[e.b]; mx.beginPath(); mx.moveTo(px(a.nx), py(a.ny)); mx.lineTo(px(b.nx), py(b.ny)); mx.stroke(); });
-    mx.globalAlpha = 1; T.forEach(k => { mx.fillStyle = Luz.calor(k.h, tema)[0]; mx.beginPath(); mx.arc(px(k.nx), py(k.ny), 3 + k.h * 2.5, 0, 7); mx.fill(); });
+    mx.lineWidth = 1.5; mx.strokeStyle = Luz.calor(.2, tema); mx.globalAlpha = .5; enlaces.forEach(e => { const a = T[e.a], b = T[e.b]; mx.beginPath(); mx.moveTo(px(a.nx), py(a.ny)); mx.lineTo(px(b.nx), py(b.ny)); mx.stroke(); });
+    mx.globalAlpha = 1; T.forEach(k => { mx.fillStyle = Luz.color(k.t.color, tema); mx.beginPath(); mx.arc(px(k.nx), py(k.ny), 3 + k.h * 2.5, 0, 7); mx.fill(); });
     mx.fillStyle = tema === 'light' ? '#17191C' : '#F3F0EC'; const a = Math.max(0, px(cam)), b = Math.min(w, px(cam + vw)); mx.beginPath(); mx.roundRect(a, h - 6, Math.max(20, b - a), 4, 2); mx.fill();
   }
 
@@ -149,10 +153,12 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
     pinta, componer, avanzar, dibujar, tibieza, get cam() { return cam; }, get cuantas() { return T.length; },
     set grande(v) { grande = v; },
     paso: s => ir((meta ?? cam) + s * vw * .72), alPrincipio: () => ir(min),
-    sumar(t) { // la pone en su lugar, todavía invisible, y hace sitio junto al agujero
-      const quieta = estado().quieto, antes = cam, k = { t, el: nodo(t), nace: 0 }; if (!quieta) { k.el.classList.add('llega'); k.nace = Infinity; } k.hirviendo = !quieta; T.push(k); lista.prepend(k.el); enfocable(t.id); componer(); cam = T.length === 1 ? min : antes; ir(Math.max(min, Math.min(k.x - (grande ? 82 : 20), max))); return k.el;
+    sumar(t) { // la pone en su lugar, todavía invisible, y le hace sitio
+      const quieta = estado().quieto, antes = cam, k = { t, el: nodo(t), nace: 0 }; if (!quieta) { k.el.classList.add('llega'); k.nace = Infinity; } k.hirviendo = !quieta; T.push(k); lista.prepend(k.el); enfocable(t.id); componer(); cam = T.length === 1 ? min : antes; ir(min); return k.el;
     },
-    posar(el, t) { const k = T.find(q => q.el === el); if (!k) return; k.nace = t; el.classList.remove('llega'); setTimeout(() => { k.hirviendo = false; tibieza(); }, 500); },
-    ola(px, py, t) { const s = seccion.getBoundingClientRect(); onda = { x: px - s.left, y: py - s.top, t }; },
+    posar(el, t) { const k = T.find(q => q.el === el); if (!k) return; k.nace = t; el.classList.remove('llega'); setTimeout(() => { k.hirviendo = false; tibieza(); }, 500); redibuja(el); },
+    nudo(el) { const k = T.find(q => q.el === el); return { x: k.nx, y: k.ny }; },
+    sitio: () => ({ x: -ancho - hueco() * (grande ? .43 : .5), y: vh * (grande ? .46 : .43) }), get ox() { return ox; }, get oy() { return oy; }, get esGrande() { return grande; }, set guia(g) { guia = g; },
+    ola(px, py, t) { onda = { x: px, y: py, t }; },
   };
 };
