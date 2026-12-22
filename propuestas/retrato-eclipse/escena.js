@@ -265,16 +265,27 @@
     '  return bg + sCol * star * smoothstep(0.8, 2.2, d);',
     '}',
     '',
+        '// Foto ampliada con filtro bicúbico: suaviza los 120 px reales de la cara sin dibujar nada nuevo',
+    'vec4 foto(vec2 uv){',
+    '  vec2 t = uv * 400.0 - 0.5, f = fract(t); t -= f;',
+    '  vec2 a = f * f, b = a * f;',
+    '  vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * a + 3.0 * b) / 6.0, w3 = b / 6.0, w2 = 1.0 - w0 - w1 - w3;',
+    '  vec2 g0 = w0 + w1, g1 = w2 + w3;',
+    '  vec2 h0 = (t + w1 / g0 - 0.5) / 400.0, h1 = (t + w3 / g1 + 1.5) / 400.0;',
+    '  vec4 blando = g0.y * (g0.x * texture2D(uPhoto, h0) + g1.x * texture2D(uPhoto, vec2(h1.x, h0.y))) + g1.y * (g0.x * texture2D(uPhoto, vec2(h0.x, h1.y)) + g1.x * texture2D(uPhoto, h1));',
+    '  vec4 fino = texture2D(uPhoto, uv);',
+    '  return vec4(max(blando.rgb + (fino.rgb - blando.rgb) * 0.75, 0.0), blando.a);',
+    '}',
     'void main(){',
     '  vec2 px = gl_FragCoord.xy;',
     '  vec2 p = (px - uCenter) / uScale;',
-    '  vec2 bhC = vec2(-0.012, 0.275);',
-    '  float bhR = 0.515;',
+    '  vec2 bhC = vec2(-0.02, -0.30);',
+    '  float bhR = 1.12;',
     '  vec2 qRaw = (p - bhC) / bhR;',
     '  float bqRaw = length(qRaw);',
     '',
     '  // Vector de la fuente de luz alrededor del centro del eclipse',
-    '  vec2 Lrel = uLight - bhC;',
+    '  vec2 Lrel = uLight - vec2(0.0, 0.18);',
     '  float Ldist = length(Lrel);',
     '  vec2 Lunit = Lrel / max(Ldist, 1e-4);',
     '  float alignScreen = dot(qRaw / max(bqRaw, 1e-4), Lunit);',
@@ -283,11 +294,12 @@
     '  dirBoost *= mix(0.55, 1.0, uReveal);',
     '',
     '  // Muestreo de la foto real de Juan (sin mover ni deformar un solo píxel)',
-    '  vec2 uv = vec2(0.5 + 0.5 * p.x, 0.5 - 0.5 * p.y);',
+    '  vec2 uv = vec2(0.5025 + 0.4 * p.x, 0.43 - 0.4 * p.y);',
     '  vec4 photo = vec4(0.0);',
     '  vec4 rim = vec4(0.0);',
     '  if(uv.x > 0.002 && uv.x < 0.998 && uv.y > 0.002 && uv.y < 0.998){',
-    '    photo = texture2D(uPhoto, uv);',
+    '    photo = foto(uv);',
+    '    photo.a *= smoothstep(-0.80, -0.56, p.y) * (1.0 - smoothstep(0.80, 1.16, abs(p.x)));',
     '    rim = texture2D(uRim, uv);',
     '  }',
     '',
@@ -295,9 +307,10 @@
     '  vec3 eclipseCol = bgCol;',
     '',
     '  // Trazado relativista de Gargantúa / Agujero Blanco solo donde no está 100% tapado por Juan',
-    '  if(bqRaw < 4.5 && photo.a < 0.996){',
-    '    float el = 0.18 - clamp(Lrel.y, -0.95, 0.95) * 0.11;',
-    '    float roll = -0.14 + clamp(Lrel.x, -1.05, 1.05) * 0.20;',
+    '  vec4 front = vec4(0.0);',
+    '  if(bqRaw < 4.5 && (photo.a < 0.996 || p.y < -0.2)){',
+    '    float el = 0.085 - clamp(Lrel.y, -0.95, 0.95) * 0.022;',
+    '    float roll = -0.05 + clamp(Lrel.x, -1.05, 1.05) * 0.05;',
     '    float cr = cos(roll), sr = sin(roll);',
     '    vec2 q = mat2(cr, sr, -sr, cr) * qRaw;',
     '    float bq = length(q);',
@@ -326,8 +339,8 @@
     '      if(pos.y * np.y < 0.0){',
     '        vec3 xp = mix(pos, np, pos.y / (pos.y - np.y));',
     '        vec4 d = sampleDisk(xp, vel, dirBoost);',
-    '        acc.rgb += (1.0 - acc.a) * d.rgb * d.a;',
-    '        acc.a += (1.0 - acc.a) * d.a;',
+        '        if(xp.z < 0.0 && i < 40 && front.a == 0.0){ front = vec4(d.rgb * d.a, d.a); }',
+    '        else { acc.rgb += (1.0 - acc.a) * d.rgb * d.a; acc.a += (1.0 - acc.a) * d.a; }',
     '      }',
     '      float rr = length(np.xz);',
     '      haze += dt * exp(-abs(np.y) * 1.1) * (RIN * RIN / (rr * rr + 1.0)) * smoothstep(RIN - 1.5, RIN + 0.5, rr) * (1.0 - acc.a);',
@@ -346,7 +359,7 @@
     '      float flare = (0.62 + 0.52 * smoothstep(-0.4, 1.0, alignScreen) * focusAmt) * exp(-max(bq - 1.0, 0.0) * 5.2) * smoothstep(0.96, 1.02, bq);',
     '      o.rgb += (1.0 - o.a) * vec3(1.0, 0.99, 0.98) * flare;',
     '      o.a += (1.0 - o.a) * flare;',
-    '      float sd = 0.44 * exp(-max(bq - 1.0, 0.0) * 1.65) * smoothstep(0.98, 1.07, bq);',
+    '      float sd = 0.16 * exp(-max(bq - 1.0, 0.0) * 1.65) * smoothstep(0.98, 1.07, bq);',
     '      o.rgb += (1.0 - o.a) * vec3(0.17, 0.11, 0.27) * sd;',
     '      o.a += (1.0 - o.a) * sd;',
     '      float rk = exp(-pow((bq - 1.008) * 30.0, 2.0)) * 0.82;',
@@ -420,33 +433,23 @@
     '',
     '    vec3 portraitCol;',
     '    if(uTheme < 0.5){',
-    '      // MODO OSCURO: claroscuro de foto de autor iluminado por el disco de brasa',
-    '      vec3 ambBrasa = vec3(0.24, 0.028, 0.042) * (0.11 + 0.17 * uReveal);',
-    '      vec3 keyColor = mix(vec3(1.0, 0.46, 0.18), vec3(1.0, 0.91, 0.80), smoothstep(0.18, 0.82, key));',
-    '      vec3 lit = albedo * (ambBrasa + keyColor * key * 1.76);',
-    '',
-    '      // Dispersión cálida de brasa en la transición luz-sombra de la piel',
-    '      float term = key * (1.0 - key) * 4.0 * smoothstep(0.03, 0.28, Y) * faceZone;',
-    '      lit += vec3(0.94, 0.16, 0.08) * term * 0.11;',
-    '',
-    '      // Respuesta desde la luminancia real (brillo vivo en ojos, puente nasal, pómulo y hebras)',
-    '      float lumCatch = smoothstep(0.14, 0.46, Y) * pow(max(key, 0.0), 1.3) * (0.30 + 0.70 * faceZone);',
-    '      lit += vec3(1.0, 0.83, 0.56) * lumCatch * 0.115;',
-    '',
-    '      // Borde encendido en pelo y hombros + halación óptica real desde el anillo del eclipse',
-    '      float rimStrength = validRim * (0.40 + 0.60 * uReveal);',
-    '      vec3 wrapCol = brasa(0.42 + 0.58 * rimAlign) * softWrap * rimFocus * (0.30 + 0.26 * nearCorona) * rimStrength;',
-    '      vec3 edgeCol = brasa(0.88 + 0.55 * rimAlign) * pow(max(fineRim, 0.0), 1.30) * rimFocus * strandMod * 0.92 * rimStrength;',
-    '      vec3 counterRim = vec3(0.62, 0.07, 0.09) * pow(max(fineRim, 0.0), 1.55) * (1.0 - rimAlign) * validRim * 0.24;',
-    '      lit += wrapCol + edgeCol + counterRim;',
-    '',
-    '      // Caída de sombra de estudio en la base del traje para fundirse limpio con #0A0708',
-    '      float studioFalloff = smoothstep(-0.82, -0.26, p.y);',
-    '      lit *= mix(0.18, 1.0, studioFalloff);',
-    '',
-    '      lit = 1.0 - exp(-lit * 1.20);',
-    '      portraitCol = pow(max(lit, vec3(0.0)), vec3(1.0 / 2.2));',
-    '      portraitCol = mix(bgCol, portraitCol, smoothstep(-0.86, -0.34, p.y));',
+    '      // OSCURO: la foto en claroscuro. El arco es la luz principal; el disco del pecho la rebota desde abajo',
+    '      float g = pow(max(Y, 0.0), 0.4545);',
+    '      float detalle = smoothstep(0.02, 0.86, g);',
+    '      float tono = detalle * detalle * (0.62 + 0.38 * faceZone) * (1.0 - smoothstep(0.56, 0.68, p.y) * smoothstep(0.24, 0.40, g));',
+    '      float lado = pow(smoothstep(-0.30, 0.96, ndl), 1.35);',
+    '      float clave = lado * uReveal * eclipseOpen;',
+    '      float rebote = smoothstep(0.32, -0.42, p.y) * (0.45 + 0.55 * uReveal);',
+    '      vec3 piel = mix(vec3(1.0), lin / max(Y, 0.02), 0.34 * faceZone);',
+    '      vec3 luzClave = mix(vec3(1.0, 0.34, 0.12), vec3(1.0, 0.88, 0.72), smoothstep(0.10, 0.62, clave));',
+    '      vec3 lit = tono * piel * (luzClave * clave * 2.55 + vec3(1.0, 0.27, 0.07) * rebote * 0.42 + vec3(0.30, 0.035, 0.045) * 0.42);',
+    '      lit *= mix(1.0, 0.42, (1.0 - faceZone) * smoothstep(0.34, 0.62, g));',
+    '      float borde = validRim * (0.35 + 0.65 * uReveal);',
+    '      lit += brasa(0.55 + 0.75 * rimAlign) * pow(max(fineRim, 0.0), 2.6) * rimFocus * strandMod * 0.95 * borde;',
+    '      lit += brasa(0.30 + 0.45 * rimAlign) * softWrap * softWrap * rimFocus * 0.05 * borde;',
+    '      lit *= smoothstep(-0.78, -0.30, p.y) * (1.0 - smoothstep(0.55, 1.05, abs(p.x)));',
+    '      lit = 1.0 - exp(-lit * 1.45);',
+    '      portraitCol = pow(max(lit, vec3(0.0)), vec3(0.4545)) + vec3(0.016, 0.009, 0.012);',
     '    } else {',
     '      // MODO CLARO: agujero blanco detrás y Juan en huecograbado continuo de tinta sobre papel',
     '      vec3 paper = vec3(0.965, 0.949, 0.945);',
@@ -461,7 +464,7 @@
     '      float baseTone = pow(yNorm, 0.58);',
     '      float eclipseDim = mix(0.55, 1.0, smoothstep(0.04, 0.48, Lreach));',
     '      float lightMod = mix(0.60, 1.08, key) * mix(0.36, 1.0, uReveal) * eclipseDim;',
-    '      float tone = clamp(baseTone * lightMod, 0.0, 0.97);',
+    '      float tone = clamp(baseTone * lightMod * (1.0 - smoothstep(0.56, 0.68, p.y) * smoothstep(0.24, 0.40, baseTone)), 0.0, 0.97);',
     '',
     '      // Huecograbado en tinta sobre papel #F6F2F1: carbón profundo -> grafito cálido -> aguada suave -> papel',
     '      vec3 darkToMid = mix(inkCarbon, inkGraphite, smoothstep(0.06, 0.38, tone));',
@@ -479,12 +482,16 @@
     '      float whiteWrap = softWrap * pow(max(rimAlign, 0.0), 2.1) * 0.20 * rimW;',
     '      printed = mix(printed, paperBright, clamp(whiteEdge + whiteWrap, 0.0, 0.90));',
     '',
-    '      float bottomWash = smoothstep(-0.84, -0.34, p.y);',
-    '      portraitCol = mix(bgCol, printed, bottomWash);',
+        '      float bottomWash = smoothstep(-0.95, -0.45, p.y) * (1.0 - smoothstep(0.62, 1.12, abs(p.x)));',
+    '      portraitCol = mix(eclipseCol, printed, bottomWash);',
     '    }',
     '',
-    '    finalCol = mix(eclipseCol, portraitCol, photo.a);',
+        '    finalCol = mix(eclipseCol, portraitCol, photo.a);',
     '  }',
+    '  // El borde cercano del disco pasa por delante del pecho',
+    '  float efF = 1.0 - smoothstep(3.3, 4.45, bqRaw);',
+    '  if(uTheme > 0.5) finalCol = mix(finalCol, front.rgb / max(front.a, 1e-3), front.a * efF);',
+    '  else { vec3 cf = 1.0 - exp(-front.rgb * 1.28); finalCol = mix(finalCol, cf, clamp(max(front.a, max(cf.r, max(cf.g, cf.b))), 0.0, 1.0) * efF); }',
     '',
     '  // Grano fílmico / fibra de papel sutilísima (evita banding de 8 bits; estático en motion=reduce)',
     '  float grainSeed = hs(px + fract(uTime * 0.13) * 100.0);',
@@ -501,7 +508,7 @@
   var rafId = 0;
   var lastNow = 0;
   var visibleEnPantalla = true;
-  var dprScale = Math.min(global.devicePixelRatio || 1, 2);
+  var dprScale = Math.min(global.devicePixelRatio || 1, 1.5);
   var slowFrames = 0;
   var cw = 0, ch = 0, cssW = 0, cssH = 0, scaleCSS = 160;
 
@@ -582,8 +589,8 @@
   }
 
   function calcularEscala(w, h) {
-    // Mantiene la cara cerca de 112–158 CSS px (nitidez nativa de los 120 px reales y presencia inmediata)
-    return Math.max(128, Math.min(212, Math.min(w * 0.388, h * 0.242)));
+    // La cabeza ocupa cerca de un tercio del alto y el arco del agujero la rodea entera
+    return Math.max(150, Math.min(390, Math.min(w * 0.52, h * 0.366)));
   }
 
   function redimensionar() {
@@ -775,7 +782,7 @@
   }
 
   global.addEventListener('resize', function () {
-    dprScale = Math.min(global.devicePixelRatio || 1, 2);
+    dprScale = Math.min(global.devicePixelRatio || 1, 1.5);
     cw = 0;
     redimensionar();
     dibujar();

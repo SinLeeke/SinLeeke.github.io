@@ -35,7 +35,7 @@ body {
 .obra-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 32px; margin-bottom: clamp(20px, 3vw, 32px); }
 .obra-title-wrap { min-width: 0; flex: 1 1 320px; }
 .obra-title { font: 900 clamp(34px, 5.4vw, 76px)/.92 var(--display); font-stretch: 124%; letter-spacing: -.042em; }
-.obra-title span { color: var(--accent); }
+.obra-title span { color:inherit; }
 .obra-lead { margin-top: 12px; max-width: 54ch; font: 400 clamp(15px, 1.3vw, 17px)/1.5 var(--display); color: var(--ink-soft); }
 .obra-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .obra-count { font: 600 14px/1 var(--display); font-stretch: 112%; color: var(--mute); padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }

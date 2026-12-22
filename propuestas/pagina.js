@@ -14,7 +14,7 @@ const FRASES = [
   { id: 'manana', nota: 'Sale de tu propio texto de Sobre mí. La más personal y la que menos dice el oficio.',
     es: ['Desde Antofagasta, hago software que alguien puede usar al día siguiente', ', hoy también como practicante en {p}'], en: ['From Antofagasta, Chile, I build software someone can use the next day', ', now also as an intern at {p}'] },
 ];
-const MODELOS = [['fable', 'Claude Fable'], ['opus', 'Claude Opus (yo)'], ['neon', 'Gemini 4 Neon'], ['carbon', 'Gemini 4 Carbon']];
+const MODELOS = [['opus', 'Claude Opus (yo)'], ['neon', 'Gemini 4 Neon'], ['carbon', 'Gemini 4 Carbon']];
 const VOTOS = window.VOTOS || {};
 const CIFRAS = window.CIFRAS || [];
 const PREGUNTAS = [

@@ -195,7 +195,7 @@
     },
     {
       id: 'ej-03',
-      mensaje: { es: 'Café listo, buen código', en: 'Coffee ready, clean code' },
+      mensaje: { es: 'Tercer café y recién es lunes', en: 'Third coffee and it is only Monday' },
       autor: { es: 'desde el norte', en: 'from up north' },
       dibujo: DIBUJOS_MUESTRA.cafe,
       estado: 'aprobada',
@@ -211,7 +211,7 @@
     },
     {
       id: 'ej-02',
-      mensaje: { es: 'Qué buen detalle lo de Clawd con casco', en: 'Love the hard-hat Clawd detail' },
+      mensaje: { es: 'Mi hijo dice que esto es un robot papa', en: 'My kid says this is a potato robot' },
       autor: { es: '', en: '' },
       dibujo: null,
       estado: 'aprobada',
@@ -219,16 +219,16 @@
     },
     {
       id: 'ej-07',
-      mensaje: { es: 'Entré a ver el CV y terminé recorriendo todo el sitio', en: 'Came for the resume, stayed exploring the whole site' },
-      autor: { es: 'equipo dev', en: 'dev team' },
+      mensaje: { es: 'Entré por el CV y llevo diez minutos', en: 'Came for the resume, ten minutes ago' },
+      autor: { es: 'alguien que debería estar trabajando', en: 'someone who should be working' },
       dibujo: DIBUJOS_MUESTRA.terminal,
       estado: 'aprobada',
       ejemplo: true
     },
     {
       id: 'ej-11',
-      mensaje: { es: 'Buen pulso en el movimiento, nada sobra', en: 'Great restraint in the motion, nothing extra' },
-      autor: { es: 'ojo de diseño', en: 'design eye' },
+      mensaje: { es: 'Se suponía que era una manzana', en: 'This was meant to be an apple' },
+      autor: { es: 'pésimo para dibujar', en: 'terrible at drawing' },
       dibujo: DIBUJOS_MUESTRA.corazon,
       estado: 'aprobada',
       ejemplo: true
@@ -251,7 +251,7 @@
     },
     {
       id: 'ej-09',
-      mensaje: { es: 'El modo claro sobre mármol se ve impecable', en: 'The marble light mode looks sharp' },
+      mensaje: { es: '¿Ya almorzaron?', en: 'Had lunch yet?' },
       autor: { es: '', en: '' },
       dibujo: null,
       estado: 'aprobada',
@@ -275,8 +275,8 @@
     },
     {
       id: 'ej-13',
-      mensaje: { es: 'Rápido en el celular, sin nada que estorbe', en: 'Snappy on mobile, nothing gets in the way' },
-      autor: { es: 'en el metro', en: 'on the train' },
+      mensaje: { es: 'Hola desde la 102, voy de pie', en: 'Hi from bus 102, standing room only' },
+      autor: { es: 'casi llegando', en: 'almost there' },
       dibujo: null,
       estado: 'aprobada',
       ejemplo: true

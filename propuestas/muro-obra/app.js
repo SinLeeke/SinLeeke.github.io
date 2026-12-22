@@ -8,7 +8,7 @@
   const I18N = {
     es: {
       pageTitle: 'El muro de la obra', tituloA: 'El muro de la ', tituloB: 'obra',
-      subtitulo: 'Deja un mensaje corto o un dibujo en 12 por 12. Clawd lo lleva a la hilada libre y lo clava en el muro.',
+      subtitulo: 'Deja un mensaje corto o un dibujo en 12 por 12. Clawd lo lleva a su lugar y lo clava.',
       abrirBanco: 'Poner un ladrillo', cerrarBanco: 'Cerrar editor', banco: 'Tu ladrillo', tiempo: 'Sin cuenta, en segundos',
       lblDibujo: 'Dibujo pixel art (opcional)', lblMensaje: 'Mensaje (opcional)', lblAutor: 'Firma (opcional)',
       phMensaje: 'Una línea corta para el muro...', phAutor: 'Anónimo si lo dejas vacío',
@@ -30,7 +30,7 @@
     },
     en: {
       pageTitle: 'The site wall', tituloA: 'The site ', tituloB: 'wall',
-      subtitulo: 'Leave a short line or a 12 by 12 pixel doodle. Clawd carries it to the open course and hammers it into the wall.',
+      subtitulo: 'Leave a short line or a 12 by 12 pixel doodle. Clawd carries it over and hammers it in.',
       abrirBanco: 'Lay a brick', cerrarBanco: 'Close editor', banco: 'Your brick', tiempo: 'No account, under 20s',
       lblDibujo: 'Pixel art drawing (optional)', lblMensaje: 'Message (optional)', lblAutor: 'Name (optional)',
       phMensaje: 'A short line for the wall...', phAutor: 'Leave blank to stay anonymous',
