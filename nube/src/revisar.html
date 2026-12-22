@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Revisar el cielo</title>
+<link rel="icon" type="image/svg+xml" href="{{SITIO}}/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0708;--papel:#0E080B;--sup:#160E11;--tx:#F3F0EC;--tx2:#D3C9CB;--li:#3A2229;--borde:#85686F;--ac:#FF4A52;--bt:#D81B24;color-scheme:dark}
+[data-theme=light]{--bg:#F6F2F1;--papel:#FFFDFC;--sup:#FFFDFC;--tx:#17191C;--tx2:#3A3236;--li:#DDC9CB;--borde:#8E797D;--ac:#B8141C;--bt:#B8141C;color-scheme:light}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--tx);font:400 17px/1.45 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto}
+h1{font-weight:900;font-stretch:122%;letter-spacing:-.045em;line-height:.95;font-size:clamp(38px,11vw,56px);padding-top:28px;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--tx);outline-offset:3px}
+.bt{min-height:52px;padding:0 20px;border-radius:6px;border:1px solid var(--borde);background:none;font-weight:600;transition:transform .15s}
+.bt.si{background:var(--bt);border-color:var(--bt);color:#fff}.bt:active{transform:scale(.97)}.bt:disabled{opacity:.6}
+#puerta{margin-top:20px;display:grid;gap:12px}
+#puerta input{min-height:52px;padding:0 14px;border-radius:6px;border:1px solid var(--borde);background:var(--sup);font-size:17px;width:100%}
+#puerta p,.nota{color:var(--tx2)}
+.mal{color:var(--ac)!important;font-weight:600;min-height:1.45em}
+.tabs{display:flex;gap:22px;margin:18px 0 20px;border-bottom:1px solid var(--li);position:sticky;top:0;background:var(--bg);z-index:2}
+.tabs button{min-height:50px;padding:0;border:0;background:none;color:var(--tx2);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--tx);border-color:var(--ac)}
+.t{border:1px solid var(--li);border-radius:10px;overflow:hidden;background:var(--sup)}.t+.t{margin-top:18px}
+.t canvas{display:block;width:100%;aspect-ratio:4/3;background:var(--papel)}
+.t .tx{padding:16px 16px 4px;overflow-wrap:anywhere}.t .msg{font-weight:800;font-stretch:112%;font-size:22px;line-height:1.2;letter-spacing:-.02em}
+.t .de{margin-top:6px;color:var(--tx2);font-size:15px}.t .bs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px 16px}.t .bs .solo{grid-column:1/-1}
+#aviso{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:496px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 16px;min-height:56px;border-radius:8px;background:var(--tx);color:var(--bg);font-weight:600;z-index:5}
+#aviso button{min-height:44px;padding:0 14px;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:4px;font-weight:700}
+.salir{margin-top:28px;border:0;background:none;color:var(--tx2);text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Revisar el cielo</h1>
+  <form id="puerta" hidden>
+    <p>Escribe tu clave. Este teléfono la recordará por 90 días.</p>
+    <input id="usuario" type="text" autocomplete="username" value="juan" hidden>
+    <input id="clave" type="password" autocomplete="current-password" aria-label="Clave" required>
+    <button class="bt si">Entrar</button>
+    <p class="mal" id="malo" role="alert"></p>
+  </form>
+  <div id="dentro" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tp" aria-controls="lista" aria-selected="true">Por revisar</button>
+      <button type="button" role="tab" id="ta" aria-controls="lista" aria-selected="false" tabindex="-1">En el cielo</button>
+    </div>
+    <div id="lista" role="tabpanel" aria-labelledby="tp"></div>
+    <button type="button" class="salir" id="salir">Cerrar sesión en este teléfono</button>
+  </div>
+</main>
+<div id="aviso" role="status" hidden><span></span><button type="button">Deshacer</button></div>
+<script src="{{SITIO}}/cielo/tarjeta.js"></script>
+<script src="{{SITIO}}/cielo/dibujo.js"></script>
+<script nonce="{{NONCE}}">
+(() => {
+  const $ = s => document.querySelector(s), raiz = document.documentElement, claro = matchMedia('(prefers-color-scheme: light)');
+  let D = { pendientes: [], aprobadas: [], total: 0 }, tab = 'pendientes', reloj = 0;
+  const NO = { CLAVE: 'Esa no es la clave.', MUCHAS: 'Muchos intentos seguidos. Espera un minuto.' };
+  const pide = async (ruta, d) => { const r = await fetch('/revisar' + ruta, d === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error), { code: j.error || 'RED' }); return j; };
+  const pon = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto) n.textContent = texto; return n; };
+  const hace = f => { const m = Math.round((Date.now() - Date.parse(f)) / 6e4); return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : new Date(f).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }); };
+  function dibuja(c, d) { const k = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth; if (!w) return; c.width = w * k; c.height = w * k * .75; const x = c.getContext('2d'); x.scale(c.width / Luz.AN, c.width / Luz.AN); Tarjeta.decodificar(d).forEach(t => Luz.traza(x, t, raiz.dataset.theme, 1)); }
+  function boton(texto, clase, fn) { const b = pon('button', 'bt ' + clase, texto); b.type = 'button'; b.onclick = fn; return b; }
+  function pinta() {
+    const n = D.total, l = D[tab]; $('#tp').textContent = n ? `Por revisar (${n})` : 'Por revisar'; $('#ta').textContent = D.aprobadas.length ? `En el cielo (${D.aprobadas.length})` : 'En el cielo'; document.title = n ? `(${n}) Revisar el cielo` : 'Revisar el cielo';
+    ['tp', 'ta'].forEach((id, i) => { const si = tab === ['pendientes', 'aprobadas'][i]; $('#' + id).setAttribute('aria-selected', si); $('#' + id).tabIndex = si ? 0 : -1; if (si) $('#lista').setAttribute('aria-labelledby', id); });
+    $('#lista').replaceChildren(...l.map(t => {
+      const a = pon('article', 't'); let c; if (t.dibujo) { c = pon('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Dibujo de la tarjeta'); a.append(c); }
+      const tx = pon('div', 'tx'); if (t.mensaje) tx.append(pon('p', 'msg', t.mensaje)); tx.append(pon('p', 'de', `${t.autor || 'Sin nombre'}, ${hace(t.creada)}`)); a.append(tx);
+      const bs = pon('div', 'bs'); if (tab === 'pendientes') bs.append(boton('Rechazar', '', () => pasa(t, 'rechazada')), boton('Aprobar', 'si', () => pasa(t, 'aprobada'))); else { const b = boton('Quitar del cielo', 'solo', () => pasa(t, 'rechazada')); bs.append(b); } a.append(bs); a.dibuja = () => c && dibuja(c, t.dibujo); return a;
+    }));
+    if (!l.length) $('#lista').append(pon('p', 'nota', tab === 'pendientes' ? 'No hay tarjetas por revisar.' : 'Todavía no hay tarjetas en el cielo.')); $('#lista').querySelectorAll('.t').forEach(a => a.dibuja());
+  }
+  async function pasa(t, estado, vuelve) {
+    const antes = t.estado; document.querySelectorAll('.bs button').forEach(b => { b.disabled = true; });
+    try { await pide('/tarjetas/' + t.id, { estado }); } catch (e) { if (e.code === 'CLAVE') return cerrada(); avisa('No se pudo guardar. Prueba de nuevo.'); pinta(); return; }
+    ['pendientes', 'aprobadas'].forEach(k => { D[k] = D[k].filter(x => x.id !== t.id); }); if (antes === 'pendiente') D.total--; t.estado = estado;
+    if (estado === 'pendiente') { D.pendientes.push(t); D.pendientes.sort((a, b) => a.creada < b.creada ? -1 : 1); D.total++; } if (estado === 'aprobada') { D.aprobadas.push(t); D.aprobadas.sort((a, b) => a.creada < b.creada ? 1 : -1); }
+    if (vuelve) avisa('Listo, volvió a su lugar.'); else avisa({ aprobada: 'Aprobada: ya está en el cielo.', rechazada: 'Rechazada: se borra en 7 días.', pendiente: 'Vuelve a estar por revisar.' }[estado], () => pasa(t, antes, true)); pinta();
+  }
+  function avisa(s, deshace) { const a = $('#aviso'), b = a.querySelector('button'); a.hidden = false; a.querySelector('span').textContent = s; b.hidden = !deshace; b.onclick = () => { a.hidden = true; deshace(); }; clearTimeout(reloj); reloj = setTimeout(() => { a.hidden = true; }, deshace ? 9000 : 3500); }
+  function cerrada() { $('#dentro').hidden = true; $('#puerta').hidden = false; $('#clave').value = ''; $('#clave').focus(); }
+  async function carga() { try { D = await pide('/tarjetas'); $('#puerta').hidden = true; $('#dentro').hidden = false; pinta(); } catch (e) { if (e.code === 'CLAVE') cerrada(); else avisa('No pude traer las tarjetas. Revisa tu conexión.'); } }
+  $('#puerta').onsubmit = async e => { e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; $('#malo').textContent = ''; try { await pide('/entrar', { clave: $('#clave').value }); await carga(); } catch (x) { $('#malo').textContent = NO[x.code] || 'No se pudo entrar. Prueba de nuevo.'; } b.disabled = false; };
+  $('#salir').onclick = async () => { await pide('/salir', {}).catch(() => {}); cerrada(); };
+  const elige = k => { tab = k; pinta(); }; $('#tp').onclick = () => elige('pendientes'); $('#ta').onclick = () => elige('aprobadas'); $('.tabs').onkeydown = e => { if (/Arrow(Left|Right)/.test(e.key)) { elige(tab === 'pendientes' ? 'aprobadas' : 'pendientes'); $(tab === 'pendientes' ? '#tp' : '#ta').focus(); } };
+  const tema = () => { raiz.dataset.theme = claro.matches ? 'light' : 'dark'; if (!$('#dentro').hidden) pinta(); }; claro.addEventListener('change', tema); tema();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#dentro').hidden) carga(); }); addEventListener('resize', () => document.querySelectorAll('.t').forEach(a => a.dibuja())); carga();
+})();
+</script>
+</body>
+</html>

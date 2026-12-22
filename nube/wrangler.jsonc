@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cielo",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": { "SITIO": "https://sinleeke.github.io" },
+  // el id se completa al crear la base: npx wrangler d1 create cielo
+  "d1_databases": [{ "binding": "CIELO", "database_name": "cielo", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "ratelimits": [
+    { "name": "FIRMAR", "namespace_id": "4101", "simple": { "limit": 4, "period": 60 } },
+    { "name": "ENTRAR", "namespace_id": "4102", "simple": { "limit": 5, "period": 60 } }
+  ]
+}
