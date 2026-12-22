@@ -45,7 +45,7 @@
         if (su) { g.fillStyle = cs.textDecorationColor; g.fillRect(l.x, Math.round(y + (parseFloat(cs.textUnderlineOffset) || f * .1)), l.r - l.x, parseFloat(cs.textDecorationThickness) || 1); } }
     };
     const foto = (el, cs, r, R) => {
-      const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height; if (!w || !h) return; let a = [0, 0, w, h];
+      const w = el.naturalWidth || el.videoWidth || el.width, h = el.naturalHeight || el.videoHeight || el.height; if (!w || !h) return; let a = [0, 0, w, h];
       if (cs.objectFit === 'cover') { const k = Math.max(r.width / w, r.height / h), p = cs.objectPosition.split(' ').map(v => parseFloat(v) / 100); a = [(w - r.width / k) * p[0], (h - r.height / k) * p[1], r.width / k, r.height / k]; }
       g.save(); if (R) { forma(r, R); g.clip(); } if (cs.filter !== 'none' && 'filter' in g) g.filter = cs.filter; g.imageSmoothingEnabled = cs.imageRendering !== 'pixelated'; try { g.drawImage(el, ...a, r.left, r.top, r.width, r.height); } catch (e) {} g.restore();
     };
@@ -70,7 +70,7 @@
       if (el.classList.contains('mo-io__cover')) { const p = cs.getPropertyValue.bind(cs); g.save(); g.beginPath(); g.rect(r.left, r.top, r.width, r.height); g.arc(r.left + parseFloat(p('--mo-cx')), r.top + parseFloat(p('--mo-cy')), parseFloat(p('--mo-r')) || 0, 0, TAU, true); g.clip('evenodd'); caja(cs, r, R); g.restore(); return; }
       caja(cs, r, R);
       if (el.matches('li,.phone,.xp article')) adorno(el, r, '::before');
-      if (el.tagName === 'IMG' || el.tagName === 'CANVAS') foto(el, cs, r, R);
+      if (/^(IMG|CANVAS|VIDEO)$/.test(el.tagName)) foto(el, cs, r, R);
       else if (el.type === 'range') { const x = r.left + r.width / 2, k = (el.value - el.min) / (el.max - el.min), y = r.bottom - 8 - k * (r.height - 16); g.fillStyle = cs.color; g.globalAlpha = al * .3; g.fillRect(x - 3, r.top, 6, r.height); g.globalAlpha = al; g.fillStyle = cs.accentColor; g.fillRect(x - 3, y, 6, r.bottom - y); g.beginPath(); g.arc(x, y, 8, 0, TAU); g.fill(); }
       else { if (co) { g.save(); forma(r, R); g.clip(); } for (const h of el.childNodes) { g.globalAlpha = al; if (h.nodeType === 3) texto(h, cs); else if (h.nodeType === 1) nodo(h, al); } if (co) g.restore(); }
       if (el.parentNode.className === 'track') { g.globalAlpha = al; adorno(el, r, '::after'); }

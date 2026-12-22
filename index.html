@@ -203,8 +203,9 @@ h1 .ln{display:block;overflow:hidden;padding-bottom:.2em;margin-bottom:-.2em} /*
 h1 .ln>span{display:block}
 .hero-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 64px;align-items:end;margin-top:clamp(32px,5vw,64px)}
 .lede{font-size:clamp(23px,2.5vw,36px);line-height:1.28;font-weight:560;letter-spacing:-.015em;max-width:25em;text-wrap:balance;color:var(--text)}
-.cta{display:flex;flex-wrap:wrap;gap:12px}
-@media (max-width:900px){.hero-foot{grid-template-columns:1fr}.cta{flex-direction:column}.cta .btn{width:100%}}
+.cta{display:grid;grid-template-columns:repeat(2,auto);gap:12px}
+@media (max-width:900px){.hero-foot{grid-template-columns:1fr}}
+@media (max-width:560px){.cta{grid-template-columns:1fr 1fr}.cta .btn{padding:0 10px}.cta .btn[href^="#"]{grid-column:1/-1}} /* celular: los dos CV comparten fila */
 
 /* sobre mí: foto redonda con anillo, texto a dos columnas */
 .about{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:inset 0 3px 0 var(--btn);padding:clamp(24px,4.5vw,64px)}
@@ -236,6 +237,22 @@ h2{font:900 clamp(38px,8vw,128px)/.92 var(--display);font-stretch:122%;letter-sp
 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em;margin-bottom:-.06em}
 .w>span{display:inline-block}
 h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-spacing:-.03em}
+
+/* juegos: el tablero en movimiento, tal cual se juega */
+#juegos .sec-head{margin-bottom:clamp(28px,3vw,40px)}
+.juegos{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:760px){.juegos{grid-template-columns:1fr;gap:56px}}
+.juego{position:relative;min-width:0;display:flex;flex-direction:column}
+.vista{position:relative;aspect-ratio:900/640;border-radius:10px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line-2);transition:border-color .2s var(--ease)}
+.vista :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+[data-theme="dark"] .vista :is(.v-dark,.ya[data-t="dark"]),[data-theme="light"] .vista :is(.v-light,.ya[data-t="light"]){opacity:1}
+.vista .ya{animation:vista .4s ease}@keyframes vista{from{opacity:0}}
+.juego h3{margin-top:24px;font-size:clamp(28px,3.2vw,44px)}
+.juego p{margin:12px 0 22px;max-width:44ch;color:var(--ink-soft)}
+.j-pie{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;margin-top:auto}
+.j-pie .btn{min-width:132px}.j-pie .btn::after{content:"";position:absolute;inset:0;border-radius:10px} /* todo el panel lleva al juego */
+.j-pie .btn:is(:hover,:active):not(:disabled){transform:none;filter:none} /* con transform o filter, el área del enlace se encogería al botón */
+@media (hover:hover){.juego:hover .vista{border-color:var(--text)}.juego:hover .btn{background:color-mix(in srgb,var(--btn) 86%,#fff)}}
 
 /* proyectos */
 .about,.project{background:color-mix(in srgb,var(--surface) 97%,transparent)}
@@ -641,6 +658,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     <div id="navbody">
       <ul>
         <li><a href="#sobre-mi" data-en="About me">Sobre mí</a></li>
+        <li><a href="#juegos" data-en="Games">Juegos</a></li>
         <li><a href="#proyectos" data-en="Projects">Proyectos</a></li>
         <li><a href="#experiencia" data-en="Experience">Experiencia</a></li>
         <li><a href="#habilidades" data-en="Skills">Habilidades</a></li>
@@ -678,6 +696,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <p class="lede h-in" data-en="I study Computer Engineering in Antofagasta, Chile, and build web apps, mobile apps and data models.">Estudio Ingeniería en Computación en Antofagasta y hago apps web, móviles y modelos de datos.</p>
       <div class="cta h-in">
         <a class="btn accent" href="#proyectos" data-en="Try my projects ↓">Probar mis proyectos ↓</a>
+        <a class="btn ghost" href="#juegos" data-en="Play a minigame ↓">Jugar un minijuego ↓</a>
         <a class="btn ghost" href="assets/CV_JuanGomez_Desarrollo.pdf" target="_blank" rel="noopener" download data-en="CV · Development">CV · Desarrollo</a>
         <a class="btn ghost" href="assets/CV_JuanGomez_Datos_IA.pdf" target="_blank" rel="noopener" download data-en="CV · Data &amp; AI">CV · Datos e IA</a>
       </div>
@@ -701,6 +720,29 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <p data-en="What interests me most right now is data science and artificial intelligence: training models, measuring whether they really get it right, and working with agents that code alongside me. I am also a programming teaching assistant, and teaching forces me to understand well what I do.">Lo que más me atrae ahora es la ciencia de datos y la inteligencia artificial: entrenar modelos, medir si de verdad aciertan y trabajar con agentes que programan conmigo. También soy ayudante de programación, y enseñar me obliga a entender bien lo que hago.</p>
         <div class="facts-row mono"><span data-en="UCN · graduating 2027">UCN · egreso 2027</span><span data-en="Python teaching assistant">Ayudante de Python</span><span data-en="Data &amp; AI">Datos e IA</span><span>Antofagasta, Chile</span></div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="juegos">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-en="Games">Juegos</h2>
+      <p class="mute" data-en="I made both.<br>One round takes less than a minute.">Los dos los hice yo.<br>Una partida dura menos de un minuto.</p>
+    </div>
+    <div class="juegos">
+      <article class="juego">
+        <div class="vista" data-vista="juegos/ultima-vuelta/vista"><img class="v-dark" src="juegos/ultima-vuelta/vista-dark.webp" width="900" height="640" loading="lazy" alt="Una estrella dando vueltas alrededor del agujero negro" data-en-alt="A star circling the black hole"><img class="v-light" src="juegos/ultima-vuelta/vista-light.webp" width="900" height="640" loading="lazy" alt=""></div>
+        <h3 data-en="One more lap">Última vuelta</h3>
+        <p data-en="Throw a star around the black hole and count the laps it makes before it falls in.">Tira una estrella alrededor del agujero negro y cuenta las vueltas que da antes de caer.</p>
+        <div class="j-pie"><a class="btn accent" href="juegos/ultima-vuelta/" aria-label="Jugar Última vuelta" data-en-aria="Play One more lap"><span data-en="Play">Jugar</span></a><span class="mute" data-record="jj-juego-vuelta" hidden></span></div>
+      </article>
+      <article class="juego">
+        <div class="vista" data-vista="juegos/cuota-al-limite/vista"><img class="v-dark" src="juegos/cuota-al-limite/vista-dark.webp" width="900" height="640" loading="lazy" alt="Clawd repartiendo rocas entre dos estrellas y el agujero negro" data-en-alt="Clawd handing out rocks to two stars and the black hole"><img class="v-light" src="juegos/cuota-al-limite/vista-light.webp" width="900" height="640" loading="lazy" alt=""></div>
+        <h3 data-en="Quota at the limit">Cuota al límite</h3>
+        <p data-en="Rocks keep coming to Clawd. You decide who can take each one before they melt.">Clawd recibe rocas sin parar. Tú decides quién aguanta cada una antes de que se fundan.</p>
+        <div class="j-pie"><a class="btn accent" href="juegos/cuota-al-limite/" aria-label="Jugar Cuota al límite" data-en-aria="Play Quota at the limit"><span data-en="Play">Jugar</span></a><span class="mute" data-record="jj-juego-cuota" hidden></span></div>
+      </article>
     </div>
   </div>
 </section>
@@ -1686,7 +1728,7 @@ function initScroll() {
   if (!G) return;
   G.registerPlugin(ScrollTrigger);
   const ST = ScrollTrigger;
-  $$('.sec-head > :not(h2), .about, .others, .timeline, .skills, footer .wrap').forEach(el => {
+  $$('.sec-head > :not(h2), .about, .juego, .others, .timeline, .skills, footer .wrap').forEach(el => {
     el.setAttribute('data-enter', '');
     G.from(el, { y: 20, opacity: 0, duration: .5, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
   });
@@ -1707,6 +1749,29 @@ function initScroll() {
   addEventListener('load', () => ST.refresh());
 }
 initScroll();
+
+/* ---------- juegos: el bucle se carga al llegar a la sección, y el récord sale si ya jugaste ---------- */
+(() => {
+  const V = $$('.vista'), quieto = () => root.dataset.motion === 'reduce', ahorra = navigator.connection?.saveData;
+  const sigue = v => {
+    const t = root.dataset.theme, va = v.dentro && !quieto() && !ahorra; let m = v.querySelector(`video[data-t="${t}"]`);
+    v.querySelectorAll('video').forEach(x => { if (x !== m || !va) x.pause(); if (quieto()) x.classList.toggle('ya', false); });
+    if (!va) return;
+    if (!m) {
+      m = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, src: `${v.dataset.vista}-${t}.mp4` });
+      m.dataset.t = t; m.setAttribute('aria-hidden', 'true'); m.onplaying = () => m.classList.add('ya'); m.onerror = () => m.classList.toggle('ya', false); v.append(m);
+    }
+    m.play().catch(() => {}); // si el navegador no lo deja o falla, queda la imagen
+  };
+  const mira = new IntersectionObserver(es => es.forEach(e => { e.target.dentro = e.isIntersecting; sigue(e.target); }), { threshold: .25 }); V.forEach(v => mira.observe(v));
+  const U = { 'jj-juego-vuelta': [g => g.puntos, n => `Tu récord: ${n.toFixed(1).replace('.', ',')} vueltas`, n => `Your best: ${n.toFixed(1)} laps`], 'jj-juego-cuota': [g => g.tareas, n => `Tu récord: ${n} rocas`, n => `Your best: ${n} rocks`] };
+  const record = () => $$('[data-record]').forEach(e => {
+    const [lee, es, en] = U[e.dataset.record]; let n = 0; try { n = +lee(JSON.parse(localStorage.getItem(e.dataset.record)) || {}) || 0; } catch (x) { /* sin almacenamiento */ }
+    e.hidden = !(n > 0); if (n > 0) e.textContent = (root.dataset.lang === 'en' ? en : es)(n);
+  });
+  record(); addEventListener('pageshow', record);
+  new MutationObserver(() => { record(); V.forEach(sigue); }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-motion', 'data-lang'] });
+})();
 
 /* ---------- Monte Carlo: probabilidades del modelo en Rodriguez vs Medic (74,7 %; KO 58, Sub 8, Dec 33) ---------- */
 (() => {
