@@ -254,6 +254,14 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 .j-pie .btn:is(:hover,:active):not(:disabled){transform:none;filter:none} /* con transform o filter, el área del enlace se encogería al botón */
 @media (hover:hover){.juego:hover .vista{border-color:var(--text)}.juego:hover .btn{background:color-mix(in srgb,var(--btn) 86%,#fff)}}
 
+/* entrada al muro */
+.firma{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,5vw,72px);align-items:center}
+.firma h2{font-size:clamp(38px,6.4vw,92px)}
+.firma p{margin:22px 0 28px;max-width:40ch;font-size:18px;color:var(--ink-soft)}
+.firma .vista{display:block;aspect-ratio:1000/626}
+@media (max-width:760px){.firma{grid-template-columns:1fr}}
+@media (hover:hover){.firma .vista:hover{border-color:var(--text)}}
+
 /* proyectos */
 .about,.project{background:color-mix(in srgb,var(--surface) 97%,transparent)}
 [data-contrast="high"] :is(.about,.project){background:var(--surface)}
@@ -658,8 +666,8 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     <div id="navbody">
       <ul>
         <li><a href="#sobre-mi" data-en="About me">Sobre mí</a></li>
-        <li><a href="#juegos" data-en="Games">Juegos</a></li>
         <li><a href="#proyectos" data-en="Projects">Proyectos</a></li>
+        <li><a href="#juegos" data-en="Games">Juegos</a></li>
         <li><a href="#experiencia" data-en="Experience">Experiencia</a></li>
         <li><a href="#habilidades" data-en="Skills">Habilidades</a></li>
         <li><a href="assets/CV_JuanGomez_Datos_IA.pdf" target="_blank" rel="noopener">CV ↓</a></li>
@@ -720,29 +728,6 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <p data-en="What interests me most right now is data science and artificial intelligence: training models, measuring whether they really get it right, and working with agents that code alongside me. I am also a programming teaching assistant, and teaching forces me to understand well what I do.">Lo que más me atrae ahora es la ciencia de datos y la inteligencia artificial: entrenar modelos, medir si de verdad aciertan y trabajar con agentes que programan conmigo. También soy ayudante de programación, y enseñar me obliga a entender bien lo que hago.</p>
         <div class="facts-row mono"><span data-en="UCN · graduating 2027">UCN · egreso 2027</span><span data-en="Python teaching assistant">Ayudante de Python</span><span data-en="Data &amp; AI">Datos e IA</span><span>Antofagasta, Chile</span></div>
       </div>
-    </div>
-  </div>
-</section>
-
-<section id="juegos">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 data-en="Games">Juegos</h2>
-      <p class="mute" data-en="I made both.<br>One round takes less than a minute.">Los dos los hice yo.<br>Una partida dura menos de un minuto.</p>
-    </div>
-    <div class="juegos">
-      <article class="juego">
-        <div class="vista" data-vista="juegos/ultima-vuelta/vista"><img class="v-dark" src="juegos/ultima-vuelta/vista-dark.webp" width="900" height="640" loading="lazy" alt="Una estrella dando vueltas alrededor del agujero negro" data-en-alt="A star circling the black hole"><img class="v-light" src="juegos/ultima-vuelta/vista-light.webp" width="900" height="640" loading="lazy" alt=""></div>
-        <h3 data-en="One more lap">Última vuelta</h3>
-        <p data-en="Throw a star around the black hole and count the laps it makes before it falls in.">Tira una estrella alrededor del agujero negro y cuenta las vueltas que da antes de caer.</p>
-        <div class="j-pie"><a class="btn accent" href="juegos/ultima-vuelta/" aria-label="Jugar Última vuelta" data-en-aria="Play One more lap"><span data-en="Play">Jugar</span></a><span class="mute" data-record="jj-juego-vuelta" hidden></span></div>
-      </article>
-      <article class="juego">
-        <div class="vista" data-vista="juegos/cuota-al-limite/vista"><img class="v-dark" src="juegos/cuota-al-limite/vista-dark.webp" width="900" height="640" loading="lazy" alt="Clawd repartiendo rocas entre dos estrellas y el agujero negro" data-en-alt="Clawd handing out rocks to two stars and the black hole"><img class="v-light" src="juegos/cuota-al-limite/vista-light.webp" width="900" height="640" loading="lazy" alt=""></div>
-        <h3 data-en="Quota at the limit">Cuota al límite</h3>
-        <p data-en="Rocks keep coming to Clawd. You decide who can take each one before they melt.">Clawd recibe rocas sin parar. Tú decides quién aguanta cada una antes de que se fundan.</p>
-        <div class="j-pie"><a class="btn accent" href="juegos/cuota-al-limite/" aria-label="Jugar Cuota al límite" data-en-aria="Play Quota at the limit"><span data-en="Play">Jugar</span></a><span class="mute" data-record="jj-juego-cuota" hidden></span></div>
-      </article>
     </div>
   </div>
 </section>
@@ -1022,6 +1007,29 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
   </div>
 </section>
 
+<section id="juegos">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-en="Games">Juegos</h2>
+      <p class="mute" data-en="I made both.<br>One round takes less than a minute.">Los dos los hice yo.<br>Una partida dura menos de un minuto.</p>
+    </div>
+    <div class="juegos">
+      <article class="juego">
+        <div class="vista" data-vista="juegos/ultima-vuelta/vista"><img class="v-dark" src="juegos/ultima-vuelta/vista-dark.webp" width="900" height="640" loading="lazy" alt="Una estrella dando vueltas alrededor del agujero negro" data-en-alt="A star circling the black hole"><img class="v-light" src="juegos/ultima-vuelta/vista-light.webp" width="900" height="640" loading="lazy" alt=""></div>
+        <h3 data-en="One more lap">Última vuelta</h3>
+        <p data-en="Throw a star around the black hole and count the laps it makes before it falls in.">Tira una estrella alrededor del agujero negro y cuenta las vueltas que da antes de caer.</p>
+        <div class="j-pie"><a class="btn accent" href="juegos/ultima-vuelta/" aria-label="Jugar Última vuelta" data-en-aria="Play One more lap"><span data-en="Play">Jugar</span></a><span class="mute" data-record="jj-juego-vuelta" hidden></span></div>
+      </article>
+      <article class="juego">
+        <div class="vista" data-vista="juegos/cuota-al-limite/vista"><img class="v-dark" src="juegos/cuota-al-limite/vista-dark.webp" width="900" height="640" loading="lazy" alt="Clawd repartiendo rocas entre dos estrellas y el agujero negro" data-en-alt="Clawd handing out rocks to two stars and the black hole"><img class="v-light" src="juegos/cuota-al-limite/vista-light.webp" width="900" height="640" loading="lazy" alt=""></div>
+        <h3 data-en="Quota at the limit">Cuota al límite</h3>
+        <p data-en="Rocks keep coming to Clawd. You decide who can take each one before they melt.">Clawd recibe rocas sin parar. Tú decides quién aguanta cada una antes de que se fundan.</p>
+        <div class="j-pie"><a class="btn accent" href="juegos/cuota-al-limite/" aria-label="Jugar Cuota al límite" data-en-aria="Play Quota at the limit"><span data-en="Play">Jugar</span></a><span class="mute" data-record="jj-juego-cuota" hidden></span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section id="experiencia" class="red" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
   <div class="wrap">
     <div class="sec-head">
@@ -1077,6 +1085,18 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
   </div>
 </section>
 </main>
+
+<!-- Se muestra quitando "hidden" cuando el guardado de Cloudflare esté activo (cielo/config.js) -->
+<section id="firma" hidden>
+  <div class="wrap firma">
+    <div>
+      <h2 data-en="Sign the sky">Firma el cielo</h2>
+      <p data-en="Draw something, write a short message, or do both. Clawd hangs it in the sky as one more star.">Dibuja algo, escribe un mensaje corto o haz las dos cosas. Clawd lo cuelga en el cielo como una estrella más.</p>
+      <a class="btn accent" href="cielo/" data-en="Leave my star">Dejar mi estrella</a>
+    </div>
+    <a class="vista" href="cielo/" tabindex="-1" aria-hidden="true"><img class="v-dark" src="cielo/clawd-dark.webp" width="1000" height="626" loading="lazy" alt=""><img class="v-light" src="cielo/clawd-light.webp" width="1000" height="626" loading="lazy" alt=""></a>
+  </div>
+</section>
 
 <footer class="contact" id="contacto">
   <div class="wrap">
@@ -1752,7 +1772,7 @@ initScroll();
 
 /* ---------- juegos: el bucle se carga al llegar a la sección, y el récord sale si ya jugaste ---------- */
 (() => {
-  const V = $$('.vista'), quieto = () => root.dataset.motion === 'reduce', ahorra = navigator.connection?.saveData;
+  const V = $$('[data-vista]'), quieto = () => root.dataset.motion === 'reduce', ahorra = navigator.connection?.saveData;
   const sigue = v => {
     const t = root.dataset.theme, va = v.dentro && !quieto() && !ahorra; let m = v.querySelector(`video[data-t="${t}"]`);
     v.querySelectorAll('video').forEach(x => { if (x !== m || !va) x.pause(); if (quieto()) x.classList.toggle('ya', false); });
