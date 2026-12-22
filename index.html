@@ -7,7 +7,7 @@
 <meta name="description" content="Juan José Gómez Vergara. Estudiante de Ingeniería en Computación e Informática (UCN). Full-stack con React, TypeScript y .NET; datos con Python y XGBoost.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Juan José Gómez Vergara · Portafolio">
-<meta property="og:description" content="Estudiante de Ingeniería en Computación e Informática (UCN). Busco práctica ene–feb 2027. Full-stack, datos y agentes de IA.">
+<meta property="og:description" content="Estudio Ingeniería en Computación en Antofagasta y hago apps web, móviles y modelos de datos.">
 <meta property="og:url" content="https://sinleeke.github.io/">
 <meta property="og:image" content="https://sinleeke.github.io/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -213,10 +213,8 @@ html[data-swc][data-vt^="bh-in"]::view-transition-old(root){-webkit-mask:none;ma
 h1 .out{color:transparent;-webkit-text-stroke:1.5px var(--text)}
 h1 .ln{display:block;overflow:hidden;padding-bottom:.2em;margin-bottom:-.2em} /* cabe el trazo bajo de la g */
 h1 .ln>span{display:block}
-.avail{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin-top:clamp(28px,4vw,48px);font:500 17px/1.4 var(--display)}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
 .hero-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 64px;align-items:end;margin-top:clamp(32px,5vw,64px)}
-.lede{font-size:clamp(18px,1.8vw,22px);line-height:1.55;max-width:36em;text-wrap:pretty;color:var(--ink-soft)}
+.lede{font-size:clamp(23px,2.5vw,36px);line-height:1.28;font-weight:560;letter-spacing:-.015em;max-width:25em;text-wrap:balance;color:var(--text)}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
 @media (max-width:900px){.hero-foot{grid-template-columns:1fr}.cta{flex-direction:column}.cta .btn{width:100%}}
 
@@ -269,6 +267,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 .badge{display:inline-block;padding:4px 9px;border:1px solid var(--line-2)}
 .badge.wip{border-color:var(--accent);color:var(--accent-hi)}
 .copy p{margin-top:18px;max-width:34em;color:var(--ink-soft)}
+/* un número real junto a cada proyecto, con su fuente cuando es pública */
+.cifra{display:flex;align-items:center;gap:18px;margin-top:20px}
+.cifra b{flex:none;font:800 clamp(42px,3.7vw,58px)/1 var(--display);font-stretch:118%;letter-spacing:-.035em;color:var(--accent-hi)}
+.copy .cifra p{margin:0;max-width:19em;font-size:16px;line-height:1.4;color:var(--text)}
+.cifra .ulink{display:inline-block;font-weight:500;font-size:15px;color:var(--ink-soft)}
+@media (max-width:480px){.cifra{flex-direction:column;align-items:flex-start;gap:8px}.copy .cifra p{max-width:none}}
 .copy ul{margin-top:22px;padding:0;list-style:none}
 .copy li{position:relative;padding-left:24px;margin-top:12px;color:var(--ink-soft)}
 .copy li::before{content:"";position:absolute;left:0;top:.72em;width:12px;height:1px;background:var(--accent)}
@@ -284,6 +288,16 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 .shot img{width:100%;transition:transform .8s var(--ease)}
 @media (hover:hover){.shot:hover img{transform:scale(1.03)}}
 .cap{margin-top:12px;font-size:14px;color:var(--mute)}
+/* se pueden tocar: una brasa encendida junto a la frase; la chispa sale de ahí, hace el gesto una vez y vuelve */
+.prueba{display:flex;align-items:center;gap:14px;margin:0 0 18px;font:700 clamp(18px,1.5vw,21px)/1.3 var(--display);color:var(--text)}
+*+.prueba{margin-top:32px}
+.brasa,.chispa{--c0:#FFF7ED;--c1:#FFD494;--c2:#FF7529;--ha:rgba(255,117,41,.5);width:12px;height:12px;border-radius:50%;flex:none;background:radial-gradient(circle,var(--c0) 20%,var(--c1) 55%,var(--c2));box-shadow:0 0 14px 4px var(--ha);transition:background-color .6s,box-shadow .6s,opacity .2s}
+[data-theme="light"] :is(.brasa,.chispa){--c0:#EB1F1A;--c1:#B8141C;--c2:#8E0C14;--ha:rgba(184,20,28,.28)}
+.prueba.fuera .brasa{opacity:0}
+.prueba.ya .brasa{background:var(--line-2);box-shadow:none}
+.chispa{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;z-index:6;pointer-events:none;transition:none}
+.chispa.cola{background:var(--c2);box-shadow:0 0 10px 2px var(--ha)}
+.chispa.onda{background:none;box-shadow:none;border:2px solid var(--c2);opacity:0}
 /* UFC: la pelea plegable de la app (tema oscuro del predictor) */
 .ufc{--u-bg:#0e0d0c;--u-sup:#181614;--u-sup2:#221f1c;--u-linea:#36312b;--u-txt:#efe9df;--u-txt2:#bfb6a8;--u-tenue:#968c7e;
   --u-roja:#ff6774;--u-azul:#6aafff;--u-ok:#62c27f;--u-si:#1d6a35;--u-no:#b8102a;--u-reja:#2b2722;--u-hilo:rgba(239,233,223,.12);
@@ -599,7 +613,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 @media (max-width:560px){
   body{font-size:16px}
   .mark{font-size:17px}
-  .lede{font-size:17px}
+  .lede{font-size:23px}
   .seats{gap:4px}
   .demo,.rock,.vb{padding:20px}
   .vb-phones{gap:14px}
@@ -642,7 +656,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <li><a href="#proyectos" data-en="Projects">Proyectos</a></li>
         <li><a href="#experiencia" data-en="Experience">Experiencia</a></li>
         <li><a href="#habilidades" data-en="Skills">Habilidades</a></li>
-        <li><a href="assets/CV_JuanGomez_Practica_Datos_IA.pdf" target="_blank" rel="noopener">CV ↓</a></li>
+        <li><a href="assets/CV_JuanGomez_Datos_IA.pdf" target="_blank" rel="noopener">CV ↓</a></li>
       </ul>
       <div class="tools">
         <button type="button" class="tbtn" id="lang-btn" aria-label="Cambiar a English"><b class="lcur" aria-hidden="true">ES</b><span class="lbl" data-en="Language">Idioma</span></button>
@@ -672,13 +686,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <span class="ln" aria-hidden="true"><span>Juan José</span></span>
       <span class="ln" aria-hidden="true"><span>Gómez <span class="out">Vergara</span></span></span>
     </h1>
-    <p class="avail h-in"><span class="dot" aria-hidden="true"></span><span data-en="Available for an internship · Jan–Feb 2027">Disponible para práctica · ene–feb 2027</span><span class="mute">/ Antofagasta, Chile</span></p>
     <div class="hero-foot">
-      <p class="lede h-in" data-en='I build complete web and mobile apps. My favorite project is a <a class="ulink" href="#ufc">UFC predictor</a> that gets 2 out of 3 fights right.'>Hago apps web y móviles completas. Mi proyecto favorito es un <a class="ulink" href="#ufc">predictor de UFC</a> que acierta 2 de cada 3 peleas.</p>
+      <p class="lede h-in" data-en="I study Computer Engineering in Antofagasta, Chile, and build web apps, mobile apps and data models.">Estudio Ingeniería en Computación en Antofagasta y hago apps web, móviles y modelos de datos.</p>
       <div class="cta h-in">
-        <a class="btn accent" href="#proyectos" data-en="See projects ↓">Ver proyectos ↓</a>
-        <a class="btn ghost" href="assets/CV_JuanGomez_Practica_Desarrollo.pdf" target="_blank" rel="noopener" download data-en="CV · Development">CV · Desarrollo</a>
-        <a class="btn ghost" href="assets/CV_JuanGomez_Practica_Datos_IA.pdf" target="_blank" rel="noopener" download data-en="CV · Data &amp; AI">CV · Datos e IA</a>
+        <a class="btn accent" href="#proyectos" data-en="Try my projects ↓">Probar mis proyectos ↓</a>
+        <a class="btn ghost" href="assets/CV_JuanGomez_Desarrollo.pdf" target="_blank" rel="noopener" download data-en="CV · Development">CV · Desarrollo</a>
+        <a class="btn ghost" href="assets/CV_JuanGomez_Datos_IA.pdf" target="_blank" rel="noopener" download data-en="CV · Data &amp; AI">CV · Datos e IA</a>
       </div>
     </div>
   </div>
@@ -708,7 +721,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
   <div class="wrap">
     <div class="sec-head">
       <h2 data-en="Projects">Proyectos</h2>
-      <p class="mono mute" data-en="5 featured · <a class=&quot;ulink&quot; href=&quot;https://github.com/SinLeeke&quot;>github.com/SinLeeke</a>">05 destacados · <a class="ulink" href="https://github.com/SinLeeke" target="_blank" rel="noopener noreferrer">github.com/SinLeeke</a></p>
+      <p class="mute" data-en="You can try all 5 right here.<br><a class=&quot;ulink&quot; href=&quot;https://github.com/SinLeeke&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>github.com/SinLeeke</a>">Los 5 se pueden probar aquí mismo.<br><a class="ulink" href="https://github.com/SinLeeke" target="_blank" rel="noopener noreferrer">github.com/SinLeeke</a></p>
     </div>
 
     <div class="pstack">
@@ -718,15 +731,17 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <div class="copy-a">
           <div class="tagrow"><span class="mono pnum">01 / 05</span><span class="mono badge">Machine learning</span><span class="mono mute" data-en="Personal project · 2026">Proyecto personal · 2026</span></div>
           <h3 data-en="UFC fight predictor">Predictor de peleas de UFC</h3>
+          <div class="cifra"><b data-en="66%">66 %</b><p><span data-en="correct on 628 fights it had never seen.">de acierto en 628 peleas que nunca había visto.</span> <a class="ulink" href="https://github.com/SinLeeke/ufcpredictionmodel#readme" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
           <p data-en="Predicts the winner and the method of each fight, and compares it with the real result.">Predice el ganador y el método de cada pelea, y lo compara con el resultado real.</p>
         </div>
         <div class="copy-b">
-          <ul><li data-en="Custom scraper and a SQLite database with the fight history.">Scraper propio y base SQLite con el historial de peleas.</li><li data-en="XGBoost: picks the winner in 66% of 628 out-of-sample fights.">XGBoost: acierta el ganador en el 66 % de 628 peleas fuera de muestra.</li><li data-en="Monte Carlo with 10,000 simulations and a FastAPI interface.">Monte Carlo de 10.000 simulaciones e interfaz en FastAPI.</li></ul>
+          <ul><li data-en="Custom scraper and a SQLite database with the fight history.">Scraper propio y base SQLite con el historial de peleas.</li><li data-en="XGBoost picks the winner, tested on fights kept out of training.">XGBoost elige al ganador, probado con peleas que quedaron fuera del entrenamiento.</li><li data-en="Monte Carlo with 10,000 simulations and a FastAPI interface.">Monte Carlo de 10.000 simulaciones e interfaz en FastAPI.</li></ul>
           <div class="stack"><span>Python</span><span>XGBoost</span><span>SQLite</span><span>FastAPI</span><span>Monte Carlo</span></div>
           <div class="links"><a class="ulink" href="https://github.com/SinLeeke/ufcpredictionmodel" data-en="View repository ↗" target="_blank" rel="noopener noreferrer">Ver repositorio ↗</a><span class="mono mute" data-en="Public · MIT">Público · MIT</span></div>
         </div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="ufc">
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Open the fight and see if it got it right">Abre la pelea y mira si acertó</span></p>
         <div class="seg ufc-tabs" role="tablist" aria-label="Demo del predictor" data-en-aria="Predictor demo"><button type="button" role="tab" id="ut0" aria-controls="up0" tabindex="0" data-ut="0" aria-selected="true" data-en="Main event">Pelea estelar</button><button type="button" role="tab" id="ut1" aria-controls="up1" tabindex="-1" data-ut="1" aria-selected="false" data-en="Live Monte Carlo">Monte Carlo en vivo</button></div>
         <div class="ufc-pane" role="tabpanel" id="up0" aria-labelledby="ut0">
         <details class="ufc" id="ufcfight">
@@ -802,14 +817,15 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="copy">
         <div class="tagrow"><span class="mono pnum">02 / 05</span><span class="mono badge" data-en="Desktop · Rust">Escritorio · Rust</span><span class="mono mute" data-en="Personal project · 2026">Proyecto personal · 2026</span></div>
         <h3>Velo</h3>
-        <p data-en="Desktop client for Spotify in Rust and Qt Quick. Version 0.9.1 with a Windows installer.">Cliente de escritorio para Spotify en Rust y Qt Quick. Versión 0.9.1 con instalador para Windows.</p>
+        <div class="cifra"><b data-en="1,097">1.097</b><p><span data-en="automated tests, none failing.">pruebas automáticas y ninguna falla.</span> <a class="ulink" href="https://github.com/SinLeeke/velo#pruebas" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
+        <p data-en="Desktop client for Spotify in Rust and Qt Quick. Version 0.10.1 with a Windows installer.">Cliente de escritorio para Spotify en Rust y Qt Quick. Versión 0.10.1 con instalador para Windows.</p>
         <ul><li data-en="Synced lyrics, queue and Spotify Connect.">Letras sincronizadas, cola y Spotify Connect.</li><li data-en="Bar or wave visualizer and a 10-band equalizer.">Visualizador en barras u ondas y ecualizador de 10 bandas.</li><li data-en="Updates verified with SHA-256.">Actualizaciones verificadas con SHA-256.</li></ul>
         <div class="stack"><span>Rust</span><span>Qt 6</span><span>QML</span><span>librespot</span><span>Spotify Web API</span></div>
         <div class="links"><a class="ulink" href="https://github.com/SinLeeke/velo" data-en="View repository ↗" target="_blank" rel="noopener noreferrer">Ver repositorio ↗</a><span class="mono mute" data-en="Public · MIT">Público · MIT</span></div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="velo">
         <div class="win reveal">
-          <div class="win-bar"><i></i><i></i><i></i><span class="mono">Velo 0.9.1</span>
+          <div class="win-bar"><i></i><i></i><i></i><span class="mono">Velo 0.10.1</span>
             <div class="seg" role="group" aria-label="Pantalla de Velo"><button type="button" data-shot="0" aria-pressed="true">Playlist</button><button type="button" data-shot="1" aria-pressed="false">Inicio</button></div>
           </div>
           <div class="win-shots" id="veloshots">
@@ -817,6 +833,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
             <img src="assets/velo-app.png" alt="Velo en modo oscuro con efecto vidrio: inicio, biblioteca lateral, panel de efectos y barra de reproducción" data-en-alt="Velo in dark mode with a glass effect: home, side library, effects panel and playback bar" loading="lazy">
           </div>
         </div>
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Drag the equalizer bands">Mueve las bandas del ecualizador</span></p>
         <aside class="mc velo" aria-labelledby="vz-t">
           <header>
             <span class="mono" id="vz-t">Visualizador · ecualizador</span>
@@ -838,12 +855,14 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="copy">
         <div class="tagrow"><span class="mono pnum">03 / 05</span><span class="mono badge">Full-stack</span><span class="mono mute" data-en="Software Engineering · UCN · 2026">Ingeniería de Software · UCN · 2026</span></div>
         <h3>Teatro La Divine</h3>
+        <div class="cifra"><b>447</b><p><span data-en="seats across 5 areas, each one selectable.">butacas en 5 zonas, y cada una se puede elegir.</span></p></div>
         <p data-en="Ticket booking for a real client, in a team of 4. I was the full-stack developer.">Reserva de entradas para un cliente real, en un equipo de 4. Fui desarrollador full-stack.</p>
         <ul><li data-en="Seats are locked during payment and released after 10 minutes.">Bloqueo de asientos durante el pago, liberados a los 10 minutos.</li><li data-en="3D view from the seat with React Three Fiber.">Vista 3D desde el asiento con React Three Fiber.</li><li data-en="Test payments and JWT with role-based permissions.">Pagos de prueba y JWT con permisos por rol.</li></ul>
         <div class="stack"><span>React</span><span>TypeScript</span><span>ASP.NET Core</span><span>PostgreSQL</span><span>Three.js</span><span>Docker</span></div>
         <div class="links"><span class="mono mute" data-en="Private code · client project">Código privado · proyecto con cliente</span></div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="divine">
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Pick a seat and see the view from it">Elige un asiento y mira desde ahí</span></p>
         <div class="demo reveal" id="seatdemo">
           <div class="pov" id="pov">
             <div class="pov-in" id="povin"><img src="assets/divine-pov.jpg" alt="Render de la vista 3D del sistema: escenario con telón rojo, focos y candilejas visto desde la platea" data-en-alt="Render of the system's 3D view: stage with a red curtain, spotlights and footlights seen from the stalls" loading="lazy"></div>
@@ -864,7 +883,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
             </div>
           </div>
         </div>
-        <p class="cap" data-en="Hover over a seat and the camera sits there. The lock runs 30 times faster.">Pasa por un asiento y la cámara se sienta ahí. El bloqueo corre 30 veces más rápido.</p>
+        <p class="cap" data-en="The seat lock runs 30 times faster than in the real app.">El bloqueo corre 30 veces más rápido que en la app real.</p>
       </div>
     </article>
 
@@ -873,12 +892,14 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="copy">
         <div class="tagrow"><span class="mono pnum">04 / 05</span><span class="mono badge" data-en="Mobile + API">Móvil + API</span><span class="mono mute" data-en="Mobile Solutions Development · UCN · 2026">Desarrollo de Soluciones Móviles · UCN · 2026</span></div>
         <h3 data-en="Rocks">Rocas</h3>
+        <div class="cifra"><b>484</b><p><span data-en="automated tests, all passing.">pruebas automáticas y todas pasan.</span></p></div>
         <p data-en="Mobile app to recognize rocks with the camera. I built the backend and the app.">App móvil para reconocer rocas con la cámara. Hice el backend y la app.</p>
         <ul><li data-en="Express API with collection, achievements and recognition via GeoDex.">API en Express con colección, logros y reconocimiento vía GeoDex.</li><li data-en="Guest mode with 10 uses; signing up keeps the progress.">Modo invitado con 10 usos; al registrarse conserva el progreso.</li><li data-en="Expo with TanStack Query, SecureStore and Jest tests.">Expo con TanStack Query, SecureStore y pruebas en Jest.</li></ul>
         <div class="stack"><span>React Native</span><span>Expo</span><span>TypeScript</span><span>Express</span><span>SQLite</span><span>Jest</span></div>
         <div class="links"><span class="mono mute" data-en="Private code · course assessment">Código privado · evaluación del curso</span></div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="rocas">
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Point it at a rock and find out which one it is">Apunta a una roca y descubre cuál es</span></p>
         <div class="rock reveal">
           <div class="phone" aria-label="Simulación del flujo de reconocimiento">
             <div class="top mono"><span>Reconocer</span><span>Invitado</span></div>
@@ -909,12 +930,14 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div class="copy">
         <div class="tagrow"><span class="mono pnum">05 / 05</span><span class="mono badge wip" data-en="In development">En desarrollo</span><span class="mono mute" data-en="Team project · UCN · 2026">Proyecto en equipo · UCN · 2026</span></div>
         <h3>VoyBus</h3>
+        <div class="cifra"><b>746</b><p><span data-en="stops and 13 official lines in Antofagasta.">paraderos y 13 líneas oficiales de Antofagasta.</span> <a class="ulink" href="https://github.com/Hunter-G23/VoyBusProyect/blob/main/backend/src/database/data/antofagasta.json" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
         <p data-en="Bus app for Antofagasta: the passenger requests a stop and the driver receives it.">App de buses para Antofagasta: el pasajero solicita su parada y el conductor la recibe.</p>
         <ul><li data-en="Passenger, driver and administrator roles.">Roles de pasajero, conductor y administrador.</li><li data-en="GTFS data; simulated positions while there is no GPS.">Datos GTFS; posiciones simuladas mientras no hay GPS.</li><li data-en="Google sign-in, SMS with Twilio and e2e tests with Playwright.">Ingreso con Google, SMS con Twilio y pruebas e2e con Playwright.</li></ul>
         <div class="stack"><span>React Native</span><span>Expo</span><span>Express 5</span><span>SQLite</span><span>GTFS</span><span>Playwright</span></div>
         <div class="links"><a class="ulink" href="https://github.com/Hunter-G23/VoyBusProyect" data-en="View repository ↗" target="_blank" rel="noopener noreferrer">Ver repositorio ↗</a></div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="voybus">
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Request a stop and watch it reach the driver">Pide una parada y mírala llegar al conductor</span></p>
         <div class="vb reveal" id="vb">
           <svg class="vb-route" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 120 C 120 90, 160 260, 300 250 S 470 420, 610 380"/><circle cx="300" cy="250" r="6"/><circle cx="470" cy="352" r="6"/></svg>
           <div class="vb-phones">
@@ -947,7 +970,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
             <div class="seg" role="group" aria-label="Tema"><button type="button" data-th="dark" aria-pressed="true">Oscuro</button><button type="button" data-th="light" aria-pressed="false">Claro</button></div>
           </div>
         </div>
-        <p class="cap" data-en="Real screenshots with demo data. Request a stop and watch it reach the driver.">Capturas reales con datos de demostración. Solicita una parada y mírala llegar al conductor.</p>
+        <p class="cap" data-en="Real screenshots with demo data.">Capturas reales con datos de demostración.</p>
       </div>
     </article>
 
@@ -961,8 +984,8 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
           <p data-en="Splits programming work among several AI agents according to each task's role and the quota each subscription has left. Includes benchmarks with hidden tests to measure tokens and quality.">Reparte el trabajo de programación entre varios agentes de IA según el rol de cada tarea y la cuota que le queda a cada suscripción. Incluye benchmarks con pruebas ocultas para medir tokens y calidad.</p>
         </a>
         <div class="fm-obra">
-          <button type="button" id="clawd" aria-label="Clawd, la mascota de Claude Code con casco de obra: saluda y sigue el puntero" data-en-aria="Clawd, the Claude Code mascot in a hard hat: it waves and follows the pointer"><canvas width="192" height="112"></canvas></button>
-          <span class="mono mute" data-en="Touch it: it waves and follows you around the site.">Tócalo: saluda y te sigue por la obra.</span>
+          <button type="button" id="clawd" aria-label="Clawd, la mascota de Claude Code con casco: saluda y sigue el puntero" data-en-aria="Clawd, the Claude Code mascot in a hard hat: it waves and follows the pointer"><canvas width="192" height="112"></canvas></button>
+          <span class="mono mute" data-en="Touch it: it waves and follows you.">Tócalo: saluda y te sigue.</span>
         </div>
       </div>
     </div>
@@ -1020,7 +1043,6 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
       <div><span class="mono mute" data-en="Tools">Herramientas</span><p>Git, GitHub, Docker, Linux, Postman, Playwright</p></div>
       <div><span class="mono mute" data-en="Fundamentals">Fundamentos</span><p data-en="OOP, data structures, pointers, recursion, backtracking">POO, estructuras de datos, punteros, recursión, backtracking</p></div>
       <div><span class="mono mute" data-en="Spoken languages">Idiomas</span><p data-en="Native Spanish · Basic-intermediate English">Español nativo · Inglés básico-intermedio</p></div>
-      <div><span class="mono mute" data-en="Availability">Disponibilidad</span><p data-en="January and February 2027, full time">Enero y febrero de 2027, jornada completa</p></div>
     </div>
   </div>
 </section>
@@ -1028,12 +1050,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 
 <footer class="contact" id="contacto">
   <div class="wrap">
-    <h2 data-en='Got an internship? <span class="acc">Write to me</span>'>¿Tienes una práctica? <span class="acc">Escríbeme</span></h2>
+    <h2 data-en='Got a job for me? <span class="acc">Write to me</span>'>¿Tienes algún trabajo? <span class="acc">Escríbeme</span></h2>
     <a class="mail" href="mailto:juanjose.gomezvergara@gmail.com">juanjose.gomezvergara@gmail.com ↗</a>
     <a class="mail" style="margin-top:12px;font-size:clamp(18px,2.4vw,30px)" href="https://wa.me/56941546551" target="_blank" rel="noopener noreferrer">+56 9 4154 6551 · WhatsApp ↗</a>
     <div class="row">
       <a class="btn accent" href="mailto:juanjose.gomezvergara@gmail.com" data-en="Write to me">Escribirme</a>
-      <a class="btn ghost" href="assets/CV_JuanGomez_Practica_Datos_IA.pdf" target="_blank" rel="noopener" download data-en="Download CV">Descargar CV</a>
+      <a class="btn ghost" href="assets/CV_JuanGomez_Datos_IA.pdf" target="_blank" rel="noopener" download data-en="Download CV">Descargar CV</a>
       <a class="btn ghost" href="https://wa.me/56941546551" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       <a class="btn ghost" href="https://github.com/SinLeeke" target="_blank" rel="noopener noreferrer">GitHub</a>
       <a class="btn ghost" href="https://www.linkedin.com/in/juan-jos%C3%A9-g%C3%B3mez-vergara" target="_blank" rel="noopener noreferrer">LinkedIn</a>
@@ -1046,6 +1068,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 <script type="module" src="assets/moments/moments.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="assets/agujero.js"></script>
 <script>
 const root = document.documentElement;
 const LOW = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4; // celulares y equipos modestos: menos resolución y menos pasos en los shaders
@@ -1173,7 +1196,7 @@ function syncPrefs() {
 function stopMotion() { // al activar "reducir movimiento" se apaga lo que ya estaba armado
   if (!window.gsap) return;
   if (window.ScrollTrigger) ScrollTrigger.getAll().forEach(t => t.kill());
-  gsap.killTweensOf('*'); gsap.set('h1 .ln>span,.avail,.lede,.cta,[data-enter],.reveal', { clearProps: 'all' });
+  gsap.killTweensOf('*'); gsap.set('h1 .ln>span,.lede,.cta,[data-enter],.reveal', { clearProps: 'all' });
 }
 applyLang(root.dataset.lang);
 function morph(fn, ev, kind) {
@@ -1487,7 +1510,7 @@ const net = (() => {
         if (gd < RG) { const k = (1 - gd / RG) ** 2; p.vx += gx / gd * k * .16 * p.z - gy / gd * k * .06; p.vy += gy / gd * k * .16 * p.z + gx / gd * k * .06; p.glow = Math.max(p.glow, k * .45);
           p.sg = gd < BH.r * 3 ? 1 - gd / (BH.r * 3) : 0; // marea: cerca del horizonte la estrella se estira
           if (gd < BH.r * .9) { // tragada: destello del anillo y sus restos dan media vuelta por el disco; renace en un borde
-            if (T - lastFeed > 380 && !root.dataset.vt) { lastFeed = T; BH.flash = 1; feeds.push({ a: Math.atan2(p.y - BH.y, p.x - BH.x), t0: T, z: p.z }); } // como mucho un destello cada 380 ms, para que cada uno se note
+            if (T - lastFeed > 380 && !root.dataset.vt) { lastFeed = T; BH.flash = 1; feeds.push({ a: Math.atan2(p.y - BH.y, p.x - BH.x), t0: T, z: p.z }); if (!BH.trago || T - BH.trago.t0 > 1900) BH.trago = { t0: T, a: Math.atan2(p.y - BH.y, p.x - BH.x) }; } // como mucho un destello cada 380 ms, para que cada uno se note
             const e = Math.random(); p.x = e < .5 ? -30 : W + 30; p.y = rnd(0, H); p.vx = p.vy = 0; p.glow = 0; p.sg = 0; } } else p.sg = 0; }
       else { p.sg = 0; const gx = p.x - BH.x, gy = p.y - BH.y, gd = Math.hypot(gx, gy) || 1, RR = BH.r * 3.2; // agujero blanco: nada entra, empuja hacia afuera
         if (gd < RR) { const k = (1 - gd / RR) ** 2; p.vx += gx / gd * k * .5; p.vy += gy / gd * k * .5; } }
@@ -1689,132 +1712,25 @@ const net = (() => {
 })();
 net.start();
 
-/* modo oscuro: Gargantúa trazado en vivo. Cada píxel lanza un rayo de luz que se curva alrededor del agujero (Schwarzschild, rs = 1):
-   el disco de acreción aparece doblado sobre y bajo la sombra, el lado que se acerca brilla más (Doppler), el anillo de fotones
-   bordea la sombra y el gas gira más rápido cuanto más adentro (Kepler). El cursor mueve la cámara (inclinación y giro).
-   window.__bh.ig (0–1) enciende el disco de afuera hacia adentro: lo usa la absorción del botón de tema */
+/* el agujero de la portada: negro en oscuro, blanco en claro. El dibujo vive en assets/agujero.js, el mismo de los juegos: el disco aparece
+   doblado sobre y bajo la sombra, el lado que se acerca brilla más (Doppler) y el gas gira más rápido cuanto más adentro (Kepler).
+   El cursor mueve la cámara (inclinación y giro). window.__bh.ig (0–1) enciende el disco de afuera hacia adentro y gs es su tamaño: los usa el botón de tema */
 window.__bh = (() => {
   const root = document.documentElement, cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = 'position:fixed;left:0;top:0;z-index:0;pointer-events:none;display:none;will-change:transform';
-  const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
-  if (!gl) return null; // sin WebGL la red dibuja su agujero en 2D
-  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
-  const pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec2 R, C; uniform float S, T, EL, ROLL, IG, WH, FL;
-const float DC = 24., RIN = 2.4, ROUT = 13.;
-float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float pn(vec2 p,float P){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float i0=mod(i.x,P),i1=mod(i.x+1.,P);
-  return mix(mix(hs(vec2(i0,i.y)),hs(vec2(i1,i.y)),f.x),mix(hs(vec2(i0,i.y+1.)),hs(vec2(i1,i.y+1.)),f.x),f.y);}
-float pf(vec2 p,float P){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*pn(p,P);p*=2.;P*=2.;a*=.5;}return s;}
-vec3 ramp(float x){ // brasa: carmesí, naranjo, blanco cálido
-  vec3 c=mix(vec3(.30,.01,.04),vec3(.92,.12,.10),smoothstep(0.,.3,x));
-  c=mix(c,vec3(1.,.46,.16),smoothstep(.25,.65,x));
-  c=mix(c,vec3(1.,.83,.58),smoothstep(.6,1.05,x));
-  return mix(c,vec3(1.,.97,.93),smoothstep(1.,1.6,x));}
-vec3 ink(float x){ // agujero blanco: tinta del mármol del modo claro (añil, carmesí, coral, rubor)
-  vec3 c=mix(vec3(.30,.28,.62),vec3(.72,.07,.16),smoothstep(.05,.4,x));
-  c=mix(c,vec3(.96,.45,.36),smoothstep(.35,.8,x));
-  c=mix(c,vec3(1.,.86,.82),smoothstep(.8,1.3,x));
-  return mix(c,vec3(1.),smoothstep(1.3,1.9,x));}
-vec4 disk(vec3 p,vec3 v){
-  float r=length(p.xz);
-  if(r<RIN||r>ROUT) return vec4(0.);
-  float eb=mix(ROUT+1.5,RIN-1.,IG), ew=mix(RIN-2.5,ROUT+1.,IG); // negro: se enciende de afuera hacia adentro; blanco: brota del centro hacia afuera
-  float form=mix(smoothstep(eb,eb+2.5,r),1.-smoothstep(ew,ew+2.5,r),WH)*smoothstep(0.,.15,IG);
-  float th=atan(p.z,p.x)/6.2831853, w=pow(r,-1.5);
-  float a=th-T*w*mix(.9,-.6,WH), fl=WH*T*.8; // en el blanco el gas sale en espiral
-  float n=pf(vec2(a*12.,(r-fl)*2.2),12.), m=pf(vec2(a*4.+n*.3,(r-fl)*.7+7.),4.);
-  float dens=(.5+.7*n)*(.9+.1*sin(r*5.+n*6.))*(.65+.6*m);
-  float x=RIN/r, temp=pow(x,.75)*pow(max(1.-sqrt(x*.97),0.),.25)*3.4;
-  vec3 vel=normalize(vec3(-p.z,0.,p.x))*sqrt(.5/r)*(1.-.3*WH)+normalize(vec3(p.x,0.,p.z))*.3*WH;
-  float b2=dot(vel,vel), dop=sqrt(1.-b2)/(1.+dot(vel,normalize(v)));
-  float g=dop*sqrt(max(1.-1./r,.05)), I=temp*pow(g,2.5)*dens*(1.+1.3*FL*(1.-WH)*smoothstep(7.,RIN,r)); // destello: la estrella tragada enciende el borde interno
-  float al=clamp(dens*(1.25-r/ROUT),0.,1.)*smoothstep(RIN,RIN+.5,r)*(1.-smoothstep(ROUT-4.,ROUT,r))*form;
-  return vec4(WH>.5?ink(I*.9):ramp(I*.9)*I*1.4,min(al*1.15,1.));}
-void main(){
-  vec2 px=gl_FragCoord.xy, q=(px-C)/S;
-  float cr=cos(ROLL),sr=sin(ROLL); q=mat2(cr,sr,-sr,cr)*q;
-  vec3 p=vec3(0.,sin(EL),-cos(EL))*DC, fw=normalize(-p), rt=normalize(cross(vec3(0.,1.,0.),fw)), up=cross(fw,rt);
-  vec3 v=normalize(fw+(rt*q.x+up*q.y)*(2.598/DC));
-  vec3 L=cross(p,v); float h2=dot(L,L);
-  vec4 acc=vec4(0.); float haze=0., ring=0., ig=smoothstep(0.,1.,IG); bool hole=false;
-  for(int i=0;i<${LOW ? 96 : 150};i++){
-    float r=length(p);
-    if(r<1.){hole=true;break;}
-    if(r>DC*1.2&&dot(p,v)>0.) break;
-    if(acc.a>.98) break;
-    float dt=clamp(.065*r,.02,1.5);
-    v+=-.75*h2*p/(r*r*r*r*r)*dt; // leapfrog: medio paso de velocidad, paso de posición, medio paso de velocidad
-    vec3 np=p+v*dt; float nr=length(np);
-    v+=-.75*h2*np/(nr*nr*nr*nr*nr)*dt;
-    if(p.y*np.y<0.){ vec3 xp=mix(p,np,p.y/(p.y-np.y)); vec4 d=disk(xp,v); acc.rgb+=(1.-acc.a)*d.rgb*d.a; acc.a+=(1.-acc.a)*d.a; }
-    float rr=length(np.xz);
-    if(WH>.5){ // chorros: el agujero blanco expulsa materia por los polos
-      float jy=abs(np.y), jw=.2+.11*jy, jd=exp(-rr*rr/(jw*jw))*smoothstep(1.3,2.6,jy)*exp(-jy*.11);
-      if(jd>.01){ float jn=pf(vec2(np.x*2.4+np.z*1.7,jy*2.2-T*3.),1e4), k=jn*jn*1.8, da=clamp(jd*(.15+k)*dt*1.3,0.,1.)*ig; // nudos de materia que suben por el chorro
-        acc.rgb+=(1.-acc.a)*ink(.35+1.1*jd*k)*da; acc.a+=(1.-acc.a)*da; }
-    }
-    haze+=dt*exp(-abs(np.y)*1.1)*(RIN*RIN/(rr*rr+1.))*smoothstep(RIN-1.5,RIN+.5,rr)*(1.-acc.a); // resplandor del gas alrededor del plano
-    ring+=dt*exp(-pow((r-1.5)*14.,2.))*(1.-acc.a);
-    p=np;
-  }
-  vec2 e=min(px,R-px)/R; float ef=smoothstep(0.,.14,e.x)*smoothstep(0.,.2,e.y), bq=length(q);
-  if(WH>.5){ // del horizonte sólo sale luz: núcleo blanco, resplandor, sombra de lente añil para que se lea sobre el papel y borde de tinta
-    vec4 o=acc; float ca=smoothstep(0.,.25,IG);
-    if(hole){ vec3 core=mix(vec3(1.,.9,.88),vec3(1.),smoothstep(1.,.2,bq)); o.rgb+=(1.-o.a)*core*ca; o.a+=(1.-o.a)*ca; }
-    float gw=(.7+.3*FL)*exp(-max(bq-1.,0.)*7.)*smoothstep(.97,1.01,bq)*ca; o.rgb+=(1.-o.a)*gw; o.a+=(1.-o.a)*gw;
-    float an=atan(q.y,q.x)/6.2831853, ry=pn(vec2(an*28.,bq*1.4-T*.7),28.)*pn(vec2(an*11.+3.,bq*.8-T*.4),11.); // rayos de luz que salen del núcleo
-    float rs=pow(ry,1.6)*1.1*exp(-max(bq-1.,0.)*1.5)*smoothstep(.99,1.1,bq)*ca; o.rgb+=(1.-o.a)*vec3(1.,.95,.93)*rs; o.a+=(1.-o.a)*rs;
-    float sd=.5*exp(-max(bq-1.,0.)*1.5)*smoothstep(.98,1.06,bq)*ca; o.rgb+=(1.-o.a)*vec3(.16,.1,.28)*sd; o.a+=(1.-o.a)*sd;
-    float rk=exp(-pow((bq-1.006)*(34.-14.*FL),2.))*.85*ca; // al expulsar, el borde se ensancha un instante o=o*(1.-rk)+vec4(vec3(.55,.05,.12),1.)*rk;
-    gl_FragColor=o*ef; return;
-  }
-  if(hole){haze*=.25;ring=0.;} // dentro de la sombra no sale luz: sólo el gas que queda delante
-  float pr=exp(-pow((bq-1.012)*30.,2.))+.3*exp(-pow((bq-1.04)*8.,2.)); // anillo de fotones: fino, pegado al borde de la sombra
-  vec3 col=acc.rgb+vec3(1.,.3,.1)*haze*.14*ig+vec3(1.,.78,.55)*(ring*.3+pr*.6)*(.15+.85*ig)*(1.+2.2*FL);
-  col=1.-exp(-col*1.25);
-  float a=hole?1.:clamp(max(acc.a,max(col.r,max(col.g,col.b))),0.,1.);
-  gl_FragColor=vec4(min(col,vec3(a)),a)*ef;
-}`));
-  gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const U = {}; ['R', 'C', 'S', 'T', 'EL', 'ROLL', 'IG', 'WH', 'FL'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+  const motor = window.Agujero && Agujero.motor(cv);
+  if (!motor) return null; // sin WebGL la red dibuja su agujero en 2D
   document.getElementById('net').after(cv); // sobre las estrellas: la sombra (o el núcleo blanco) es opaca y las tapa
-  let cw = 0, ch = 0, sc = LOW ? .6 : Math.min(devicePixelRatio || 1, 2), lastT = 0, slow = 0; // resolución real de la pantalla (hasta 2x): los aros finos salen nítidos
   const api = {
-    ig: 1, gs: 1, // gs: tamaño del agujero (crece durante la absorción)
+    ig: 1, gs: 1,
     draw(bh, now) {
       const on = bh.y + bh.r * 4 > 0 && bh.y - bh.r * 4 < innerHeight; // oscuro: agujero negro; claro: agujero blanco
       cv.style.display = on ? 'block' : 'none';
       if (!on) return true;
-      const wh = root.dataset.theme === 'light' ? 1 : 0;
+      const wh = root.dataset.theme === 'light' ? 1 : 0, t = now || performance.now(), tr = bh.trago, dt = tr ? (t - tr.t0) / 1000 : 9;
       if (wh !== api.wh) { api.wh = wh; const n = document.getElementById('net'); if (wh) n.before(cv); else n.after(cv); } // negro: tapa a las estrellas que se traga; blanco: las expulsadas pasan por delante
-      const red = root.dataset.motion === 'reduce', w = Math.round(bh.r * 11), h = Math.round(bh.r * (wh ? 7.4 : 5.6)); // el blanco es más alto: lleva chorros
-      const gap = now - lastT;
-      if (now && lastT && !red && gap < 150) { // calidad adaptable: si el equipo no da abasto, baja la resolución interna (pausas largas = pestaña en segundo plano, no cuentan)
-        slow = slow * .95 + (gap > 28 ? 1 : 0) * .05; // bajo ~35 cuadros por segundo sostenidos, baja la resolución interna
-        if (slow > .6 && sc > (LOW ? .3 : .5)) { sc *= .85; slow = 0; cw = 0; }
-      }
-      lastT = now || 0;
-      const x0 = Math.max(0, Math.round(bh.x - w / 2)), vw = Math.max(1, Math.min(innerWidth, Math.round(bh.x + w / 2)) - x0); // sólo la parte que cabe en pantalla
-      if (vw !== cw || h !== ch) { cw = vw; ch = h; cv.width = Math.round(vw * sc); cv.height = Math.round(h * sc); cv.style.width = vw + 'px'; cv.style.height = h + 'px'; gl.viewport(0, 0, cv.width, cv.height); }
-      cv.style.transform = 'translate3d(' + x0 + 'px,' + (bh.y - h / 2) + 'px,0)';
-      const t = red ? 40 : (now || performance.now()) / 1000;
-      gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2f(U.C, (bh.x - x0) * cv.width / vw, cv.height / 2); gl.uniform1f(U.S, bh.r * sc * api.gs);
-      gl.uniform1f(U.T, t); gl.uniform1f(U.EL, .05 + (bh.sq || .075) * .9); gl.uniform1f(U.ROLL, bh.tilt || 0); gl.uniform1f(U.IG, api.ig); gl.uniform1f(U.WH, wh); gl.uniform1f(U.FL, Math.min(1, bh.flash || 0));
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      return true;
+      return motor.pinta({ x: bh.x, y: bh.y, r: bh.r, t, claro: !!wh, brillo: wh ? 1 : .8, destello: (bh.flash || 0) * (wh ? 1 : .6), /* más luz taparía el nombre */ quieto: root.dataset.motion === 'reduce', el: .05 + (bh.sq || .075) * .9, roll: bh.tilt || 0, ig: api.ig, gs: api.gs, trago: !wh && dt >= 0 && dt < 2.4 ? { t: dt, a: tr.a, g: -1, f: .24 } : null });
     }
   };
   return api;
@@ -1897,7 +1813,6 @@ function heroIn() {
     .from('#navbody > ul li, #navbody .nav-cta > *', { y: -26, opacity: 0, scale: .9, duration: .7, stagger: .05, clearProps: 'transform,opacity' }, .08)
     .from('h1 .ln:nth-child(1)>span', { xPercent: -16, yPercent: 110, rotate: -3, duration: 1, clearProps: 'transform' }, .05)
     .from('h1 .ln:nth-child(2)>span', { xPercent: 16, yPercent: 110, rotate: 3, duration: 1, clearProps: 'transform' }, .17)
-    .from('.avail', { x: -50, opacity: 0, duration: .8, clearProps: 'transform,opacity' }, .55)
     .from('.lede', { y: 36, opacity: 0, duration: .8, clearProps: 'transform,opacity' }, .65)
     .from('.cta .btn', { y: 44, x: 26, opacity: 0, scale: .92, duration: .8, stagger: .09, clearProps: 'transform,opacity' }, .72)
     .from('.marquee', { y: 50, opacity: 0, duration: .9, clearProps: 'transform,opacity' }, .8);
@@ -1940,7 +1855,7 @@ function initScroll() {
   });
   // cada proyecto: lo de adentro entra escalonado, con tiempos distintos
   $$('.project').forEach(pr => {
-    const q = pr.querySelectorAll('.tagrow, .copy p, .copy li, .stack, .links'); q.forEach(e => e.setAttribute('data-enter', ''));
+    const q = pr.querySelectorAll('.tagrow, .cifra, .copy > p, .copy-a > p, .copy li, .stack, .links'); q.forEach(e => e.setAttribute('data-enter', ''));
     G.from(q, { y: 26, opacity: 0, duration: .8, ease: 'power3.out', stagger: { each: .06, ease: 'power2.out' }, scrollTrigger: { trigger: pr, start: 'top 78%', once: true } });
   });
   $$('.reveal').forEach(el => {
@@ -2087,9 +2002,14 @@ initScroll();
 (() => {
   const tabs = [...document.querySelectorAll('[data-ut]')], panes = [...document.querySelectorAll('.ufc-pane')];
   tabs.forEach(t => t.onclick = () => {
-    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.setAttribute('aria-pressed', on); });
+    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; });
     panes.forEach((p, i) => p.hidden = i != t.dataset.ut);
     window.ScrollTrigger && ScrollTrigger.refresh();
+  });
+  tabs[0].parentNode.addEventListener('keydown', e => {
+    const n = tabs.length, i = tabs.indexOf(e.target), j = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
+    if (i < 0 || j === undefined) return;
+    e.preventDefault(); tabs[j].click(); tabs[j].focus();
   });
 })();
 
@@ -2151,6 +2071,74 @@ initScroll();
   }
   let quiere = d.open;  // el estado pedido: mientras cierra, details sigue abierto
   sum.addEventListener('click', e => { e.preventDefault(); plegar(quiere = !quiere); });
+})();
+
+/* ---------- Se pueden tocar: al llegar a una demo, la brasa de su frase vuela al control, hace el gesto una vez y vuelve ----------
+   No deja rastro: devuelve todo a como estaba. Si la persona toca o mueve el mouse ahí, se quita al instante. */
+(() => {
+  const PARA = {}, dormir = (g, ms) => new Promise((ok, no) => { const t = setTimeout(() => g.fin ? no(PARA) : ok(), ms); g.corta.push(() => { clearTimeout(t); no(PARA); }); });
+  const quieto = () => root.dataset.motion === 'reduce';
+  let ocupada = false;
+  const GESTOS = {
+    async ufc(g) { const b = $('#ufcfight .u-abrir'); await g.ir(b); await g.tocar(b); },
+    async velo(g) {
+      const r = $('#eq').querySelectorAll('input')[4], v0 = +r.value, pone = v => { r.value = v; r.dispatchEvent(new Event('input')); };
+      const y = v => { const q = r.getBoundingClientRect(); return [q.left + q.width / 2, q.bottom - 7 - (v + 12) / 24 * (q.height - 14)]; };
+      g.deshace.push(() => pone(v0)); await g.ir(y(v0)); await g.tocar();
+      for (const [a, b, ms] of [[v0, 12, 620], [12, 12, 260], [12, -10, 760], [-10, v0, 520]]) await g.seguir(ms, k => { const v = a + (b - a) * k; pone(v); return y(v); });
+    },
+    async divine(g) {
+      const box = $('#seats'), vivo = $('#povl'); vivo.setAttribute('aria-live', 'off'); g.deshace.push(() => vivo.setAttribute('aria-live', 'polite'));
+      g.vuelve.push(() => box.dispatchEvent(new Event('mouseleave')));
+      for (const [f, c] of [[5, 2], [3, 5], [1, 9]]) {
+        const s = [...box.querySelectorAll(`[data-k^="${f}-"]`)].filter(b => !b.disabled && !b.classList.contains('gap')).sort((a, b) => Math.abs(a.dataset.k.split('-')[1] - c) - Math.abs(b.dataset.k.split('-')[1] - c))[0];
+        await g.ir(s, 460); s.dispatchEvent(new Event('mouseover', { bubbles: true })); await g.tocar(s); await dormir(g, 620);
+      }
+    },
+    async rocas(g) { const b = $('#snap'), v = $('#viewer'); await g.ir(b); await g.tocar(b); if (!v.classList.contains('aim')) return; v.classList.remove('aim'); g.deshace.push(() => v.classList.add('aim')); await dormir(g, 1100); },
+    async voybus(g) {
+      const b = $('#vbask'); await g.ir(b); await g.tocar(b); b.click(); const q = $('#vbreqs button'); g.deshace.push(() => q.isConnected && q.click());
+      await dormir(g, 420); await g.ir(q, 620); await dormir(g, 420); await g.tocar(q);
+    },
+  };
+  document.querySelectorAll('[data-prueba]').forEach(m => {
+    const frase = m.querySelector('.prueba'), brasa = frase.querySelector('.brasa'), caja = frase.nextElementSibling;
+    const lista = () => { frase.classList.add('ya'); g?.para(); };
+    let g = null, hecha = false, espera = 0;
+    // la persona ya lo está probando: la brasa se apaga y la chispa se va
+    ['pointerdown', 'keydown'].forEach(t => m.addEventListener(t, e => { if (e.isTrusted && !frase.contains(e.target)) { hecha = true; lista(); } }, true));
+    m.addEventListener('pointermove', e => { if (e.isTrusted && (e.movementX || e.movementY) && g) g.para(); }, true);
+    async function hace() {
+      hecha = ocupada = true; frase.classList.add('fuera');
+      const pieza = c => { const n = document.createElement('i'); n.className = 'chispa ' + c; n.setAttribute('aria-hidden', 'true'); m.append(n); return n; };
+      const onda = pieza('onda'), cola = [.78, .58, .4].map(k => { const n = pieza('cola'); n.style.opacity = k * .7; n.style.scale = k; return n; }), luz = pieza('');
+      const local = d => { let x = d[0], y = d[1]; if (d.getBoundingClientRect) { const q = d.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; } const o = m.getBoundingClientRect(), k = o.width / m.offsetWidth || 1; return [(x - o.left) / k, (y - o.top) / k]; };
+      const hist = []; let pos = local(brasa), raf = 0;
+      const pone = p => { pos = p; hist.unshift(p); hist.length = Math.min(hist.length, 14); luz.style.transform = `translate(${p[0]}px,${p[1]}px)`; cola.forEach((n, i) => { const q = hist[Math.min(hist.length - 1, (i + 1) * 3)]; n.style.transform = `translate(${q[0]}px,${q[1]}px)`; }); };
+      const yo = g = {
+        fin: false, corta: [], deshace: [], vuelve: [],
+        para() { if (yo.fin) return; yo.fin = true; cancelAnimationFrame(raf); yo.corta.forEach(f => f()); },
+        seguir: (ms, f) => new Promise((ok, no) => { yo.corta.push(() => no(PARA)); let t0; const paso = t => { if (yo.fin) return; t0 ??= t; const u = Math.min(1, (t - t0) / ms), e = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2; pone(local(f(e))); u < 1 ? raf = requestAnimationFrame(paso) : ok(); }; raf = requestAnimationFrame(paso); }),
+        ir(d, ms = 760) { const a = pos, o = m.getBoundingClientRect(), k = o.width / m.offsetWidth || 1, f = () => { const b = local(d), L = Math.hypot(b[0] - a[0], b[1] - a[1]), alto = Math.min(90, L * .22); return [a, b, [(a[0] + b[0]) / 2 + alto * .5, (a[1] + b[1]) / 2 - alto]]; };
+          return yo.seguir(ms, e => { const [p, q, c] = f(), v = 1 - e, o2 = m.getBoundingClientRect(); return [0, 1].map(i => (v * v * p[i] + 2 * v * e * c[i] + e * e * q[i]) * k + (i ? o2.top : o2.left)); }); },
+        async tocar(el) {
+          luz.animate([{ scale: 1 }, { scale: .55, offset: .4 }, { scale: 1.25, offset: .7 }, { scale: 1 }], { duration: 300, easing: 'ease-out' });
+          onda.style.transform = `translate(${pos[0]}px,${pos[1]}px)`; onda.animate([{ scale: .6, opacity: .9 }, { scale: 4.2, opacity: 0 }], { duration: 560, delay: 110, easing: 'cubic-bezier(.23,1,.32,1)' });
+          el?.animate([{ scale: 1 }, { scale: .96, offset: .4 }, { scale: 1 }], { duration: 300, easing: 'ease-out' }); await dormir(yo, 230);
+        },
+      };
+      pone(pos);
+      try { await dormir(yo, 60); await GESTOS[m.dataset.prueba](yo); yo.vuelve.forEach(f => f()); await yo.ir(brasa, 700); } catch (e) { if (e !== PARA) console.error(e); }
+      yo.fin = true; yo.deshace.forEach(f => f()); [luz, onda, ...cola].forEach(n => { n.animate([{ opacity: getComputedStyle(n).opacity }, { opacity: 0 }], { duration: 140 }).onfinish = () => n.remove(); });
+      frase.classList.remove('fuera'); g = null; ocupada = false;
+    }
+    // cuando la frase y el control ya están a la vista y quietos, de a una demo a la vez
+    const ve = new IntersectionObserver(([e]) => {
+      clearInterval(espera); if (hecha) { ve.disconnect(); return; } if (!e.isIntersecting || quieto()) return;
+      espera = setInterval(() => { if (hecha || quieto()) return clearInterval(espera); const q = frase.getBoundingClientRect(), c = caja.getBoundingClientRect(); if (ocupada || document.hidden || root.dataset.vt || q.top < 60 || Math.min(c.bottom, c.top + 420) > innerHeight) return; clearInterval(espera); hace(); }, 650);
+    }, { rootMargin: '0px 0px -25% 0px' });
+    ve.observe(frase);
+  });
 })();
 
 /* ---------- CV: en el visor de artefactos los enlaces de descarga no funcionan; se usa su capacidad downloads ---------- */
