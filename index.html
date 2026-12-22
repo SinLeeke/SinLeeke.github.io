@@ -208,7 +208,7 @@ h1 .ln>span{display:block}
 @media (max-width:560px){.cta{grid-template-columns:1fr 1fr}.cta .btn{padding:0 10px}.cta .btn[href^="#"]{grid-column:1/-1}} /* celular: los dos CV comparten fila */
 
 /* sobre mí: foto redonda con anillo, texto a dos columnas */
-.about{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:inset 0 3px 0 var(--btn);padding:clamp(24px,4.5vw,64px)}
+.about{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start;position:relative;isolation:isolate;--velo:-72px}
 @media (max-width:760px){.about{grid-template-columns:1fr;justify-items:start}.about .avatar{justify-self:center}} /* celular: foto centrada sobre el texto */
 .avatar{position:relative;width:clamp(180px,22vw,280px);aspect-ratio:1;margin:12px}
 .avatar .pic{position:absolute;inset:0;border-radius:50%;overflow:hidden;box-shadow:0 0 0 6px var(--bg),0 0 0 8px var(--accent);background:var(--surface-2)}
@@ -263,10 +263,29 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 @media (hover:hover){.firma .vista:hover{border-color:var(--text)}}
 
 /* proyectos */
-.about,.project{background:color-mix(in srgb,var(--surface) 97%,transparent)}
-[data-contrast="high"] :is(.about,.project){background:var(--surface)}
-.project{display:grid;grid-template-columns:5fr 7fr;gap:56px;padding:56px;margin-top:28px;border:1px solid var(--line);border-radius:10px;background:var(--surface);position:relative}
-.project.wide{grid-template-columns:1fr;gap:40px}
+/* sin caja: el contenido va sobre el cielo, con un velo de bordes suaves para que se lea */
+.project{display:grid;grid-template-columns:5fr 7fr;gap:clamp(36px,4.4vw,64px) clamp(40px,5vw,80px);position:relative;isolation:isolate}
+.project+.project{margin-top:clamp(120px,15vw,230px)}
+.project::before,.about::before{content:"";position:absolute;inset:var(--velo,150px) -64px -72px;z-index:-1;background:var(--bg);opacity:.86;pointer-events:none;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 64px calc(100% - 64px),transparent),linear-gradient(transparent,#000 90px calc(100% - 90px),transparent);-webkit-mask-composite:source-in;
+  mask:linear-gradient(90deg,transparent,#000 64px calc(100% - 64px),transparent),linear-gradient(transparent,#000 90px calc(100% - 90px),transparent);mask-composite:intersect}
+[data-contrast="high"] :is(.about,.project)::before{opacity:1}
+.cab{grid-column:1/-1}
+.cab h3{font:900 clamp(44px,7.2vw,104px)/.94 var(--display);font-stretch:122%;letter-spacing:-.045em}
+/* la luz de cada proyecto */
+[data-luz="verde"]{--accent:#0F7A41;--accent-hi:#0F7A41;--accent-dk:#0B5C31;--btn:#0F7A41}
+[data-luz="oro"]{--accent:#875700;--accent-hi:#875700;--accent-dk:#684300;--btn:#875700}
+[data-luz="cobre"]{--accent:#0B716D;--accent-hi:#0B716D;--accent-dk:#085653;--btn:#0B716D}
+[data-luz="azul"]{--accent:#1B57C4;--accent-hi:#1B57C4;--accent-dk:#144397;--btn:#1B57C4}
+[data-theme="dark"] [data-luz="verde"]{--accent:#3DDC84;--accent-hi:#3DDC84;--accent-dk:#7CEBAE;--btn:#3DDC84;--on-btn:#06140C}
+[data-theme="dark"] [data-luz="oro"]{--accent:#F2B84B;--accent-hi:#F2B84B;--accent-dk:#F8D38C;--btn:#F2B84B;--on-btn:#1A1203}
+[data-theme="dark"] [data-luz="cobre"]{--accent:#3FD0C2;--accent-hi:#3FD0C2;--accent-dk:#86E4DA;--btn:#3FD0C2;--on-btn:#041513}
+[data-theme="dark"] [data-luz="azul"]{--accent:#76ABFF;--accent-hi:#76ABFF;--accent-dk:#A8CAFF;--btn:#76ABFF;--on-btn:#05101F}
+/* letras que se estiran hacia el agujero: cada una crece desde su base */
+.pal{display:inline-block;white-space:nowrap}.le{display:inline-block;transform-origin:50% 86%}
+/* la explicación acompaña mientras pasa la demo */
+@media (min-width:961px) and (min-height:700px){.project:not(.wide) .copy{position:sticky;top:108px;align-self:start}}
+.project.wide{grid-template-columns:1fr}
 .project.wide .copy{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:end}
 .project.wide .copy-b ul{margin-top:0}
 .pnum{color:var(--accent-hi)}
@@ -519,6 +538,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 /* rocas */
 .rock{background:var(--surface);border:1px solid var(--line-2);padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
 .phone{background:#020202;border:1px solid var(--line-2);border-radius:32px;padding:18px;aspect-ratio:9/17;max-height:460px;display:flex;flex-direction:column;justify-self:center;width:100%;max-width:250px;box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+[data-theme="light"] .phone{--text:#F3F0EC;--ink-soft:#D3C9CB;--mute:#AB9FA3;--line:#3A2229;--line-2:#85686F;--surface:#160E11;--surface-2:#21141A;--accent:#3FD0C2;--accent-hi:#3FD0C2;color:var(--text)}
 .phone .top{display:flex;justify-content:space-between;color:var(--mute);font-size:11px}
 .viewer{flex:1;margin:14px 0;border-radius:16px;background:#090808;position:relative;overflow:hidden;border:1px solid var(--line)}
 /* recuadro de detección: abarca el encuadre y se cierra sobre la roca al analizarla */
@@ -594,7 +614,8 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 .skills p{margin-top:10px;font-size:17px}
 
 /* contacto */
-.contact{padding:var(--s-sec) 0 48px;overflow:hidden}
+.contact{padding:calc(var(--s-sec)*1.5) 0 48px;overflow:hidden}
+@media (max-width:700px){.contact{padding-top:min(92vw,400px)}.contact .mail[href^=mailto]{font-size:4.2vw;white-space:nowrap}} /* celular: el agujero queda arriba del texto */
 .contact h2{font-size:clamp(40px,6.4vw,92px);line-height:1.05;letter-spacing:-.025em;max-width:11em}
 .contact h2 .acc{color:var(--accent-hi)}
 .mail{display:inline-block;max-width:100%;overflow-wrap:anywhere;margin-top:40px;font-size:clamp(18px,3vw,40px);font-weight:700;font-stretch:110%;text-decoration:none;letter-spacing:-.01em}
@@ -606,7 +627,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
   .wrap{width:calc(100% - 40px)}
   .project,.project.flip,.rock,.hero-foot{grid-template-columns:1fr}
   .project.flip .copy{order:0}
-  .project{padding:36px 28px;gap:36px}
+  .project{gap:32px}.project::before,.about::before{inset:var(--velo,110px) -20px -60px;-webkit-mask:none;mask:none;opacity:1;--v:color-mix(in srgb,var(--bg) 86%,transparent);background:linear-gradient(transparent,var(--v) 70px calc(100% - 70px),transparent)}[data-contrast="high"] :is(.about,.project)::before{--v:var(--bg)}
   .project.wide .copy{grid-template-columns:1fr;gap:0}
   .project.wide .copy-b ul{margin-top:22px}
   .cta{justify-content:flex-start}
@@ -665,9 +686,9 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     <a class="mark" href="#top">Juan José Gómez<span>.</span></a>
     <div id="navbody">
       <ul>
-        <li><a href="#sobre-mi" data-en="About me">Sobre mí</a></li>
         <li><a href="#proyectos" data-en="Projects">Proyectos</a></li>
         <li><a href="#juegos" data-en="Games">Juegos</a></li>
+        <li><a href="#sobre-mi" data-en="About me">Sobre mí</a></li>
         <li><a href="#experiencia" data-en="Experience">Experiencia</a></li>
         <li><a href="#habilidades" data-en="Skills">Habilidades</a></li>
         <li><a href="assets/CV_JuanGomez_Datos_IA.pdf" target="_blank" rel="noopener">CV ↓</a></li>
@@ -717,21 +738,6 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     <span>Python</span><span>React</span><span>TypeScript</span><span>XGBoost</span><span>ASP.NET Core</span><span>React Native</span><span>PostgreSQL</span><span>FastAPI</span><span>Docker</span><span>Expo</span><span>Java</span><span>C++</span>
   </div>
 </div>
-<section id="sobre-mi">
-  <div class="wrap">
-    <div class="sec-head"><h2 data-en="About me">Sobre mí</h2></div>
-    <div class="about">
-      <div class="avatar"><span class="pic"><img src="assets/img/juan.jpg" alt="Juan José Gómez Vergara" width="400" height="400" loading="lazy"></span></div>
-      <div>
-        <p class="lead" data-en="I like building things someone will use the next day. A small solution, if it solves a real problem, is already worth it.">Me gusta construir cosas que alguien use al día siguiente. Una solución chica, si resuelve un problema real, ya vale la pena.</p>
-        <p data-en="I study Computer Engineering and Informatics at UCN, in Antofagasta. Many of my projects start as a script for a single task and end up as full platforms that anyone can install and run on their own computer.">Estudio Ingeniería en Computación e Informática en la UCN, en Antofagasta. Muchos de mis proyectos parten como un script para una sola tarea y terminan siendo plataformas completas que cualquiera puede instalar y correr en su propio computador.</p>
-        <p data-en="What interests me most right now is data science and artificial intelligence: training models, measuring whether they really get it right, and working with agents that code alongside me. I am also a programming teaching assistant, and teaching forces me to understand well what I do.">Lo que más me atrae ahora es la ciencia de datos y la inteligencia artificial: entrenar modelos, medir si de verdad aciertan y trabajar con agentes que programan conmigo. También soy ayudante de programación, y enseñar me obliga a entender bien lo que hago.</p>
-        <div class="facts-row mono"><span data-en="UCN · graduating 2027">UCN · egreso 2027</span><span data-en="Python teaching assistant">Ayudante de Python</span><span data-en="Data &amp; AI">Datos e IA</span><span>Antofagasta, Chile</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section id="proyectos">
   <div class="wrap">
     <div class="sec-head">
@@ -742,10 +748,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     <div class="pstack">
     <!-- UFC -->
     <article class="project wide" id="ufc">
+      <div class="cab">
+        <div class="tagrow"><span class="mono pnum">01 / 05</span><span class="mono badge">Machine learning</span><span class="mono mute" data-en="Personal project · 2026">Proyecto personal · 2026</span></div>
+        <h3 data-en="UFC fight predictor">Predictor de peleas de UFC</h3>
+      </div>
       <div class="copy">
         <div class="copy-a">
-          <div class="tagrow"><span class="mono pnum">01 / 05</span><span class="mono badge">Machine learning</span><span class="mono mute" data-en="Personal project · 2026">Proyecto personal · 2026</span></div>
-          <h3 data-en="UFC fight predictor">Predictor de peleas de UFC</h3>
           <div class="cifra"><b data-en="66%">66 %</b><p><span data-en="correct on 628 fights it had never seen.">de acierto en 628 peleas que nunca había visto.</span> <a class="ulink" href="https://github.com/SinLeeke/ufcpredictionmodel#readme" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
           <p data-en="Predicts the winner and the method of each fight, and compares it with the real result.">Predice el ganador y el método de cada pelea, y lo compara con el resultado real.</p>
         </div>
@@ -828,10 +836,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     </article>
 
     <!-- Velo -->
-    <article class="project flip">
-      <div class="copy">
+    <article class="project flip" data-luz="verde">
+      <div class="cab">
         <div class="tagrow"><span class="mono pnum">02 / 05</span><span class="mono badge" data-en="Desktop · Rust">Escritorio · Rust</span><span class="mono mute" data-en="Personal project · 2026">Proyecto personal · 2026</span></div>
         <h3>Velo</h3>
+      </div>
+      <div class="copy">
         <div class="cifra"><b data-en="1,097">1.097</b><p><span data-en="automated tests, none failing.">pruebas automáticas y ninguna falla.</span> <a class="ulink" href="https://github.com/SinLeeke/velo#pruebas" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
         <p data-en="Desktop client for Spotify in Rust and Qt Quick. Version 0.10.1 with a Windows installer.">Cliente de escritorio para Spotify en Rust y Qt Quick. Versión 0.10.1 con instalador para Windows.</p>
         <ul><li data-en="Synced lyrics, queue and Spotify Connect.">Letras sincronizadas, cola y Spotify Connect.</li><li data-en="Bar or wave visualizer and a 10-band equalizer.">Visualizador en barras u ondas y ecualizador de 10 bandas.</li><li data-en="Updates verified with SHA-256.">Actualizaciones verificadas con SHA-256.</li></ul>
@@ -866,10 +876,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     </article>
 
     <!-- La Divine -->
-    <article class="project">
-      <div class="copy">
+    <article class="project" data-luz="oro">
+      <div class="cab">
         <div class="tagrow"><span class="mono pnum">03 / 05</span><span class="mono badge">Full-stack</span><span class="mono mute" data-en="Software Engineering · UCN · 2026">Ingeniería de Software · UCN · 2026</span></div>
         <h3>Teatro La Divine</h3>
+      </div>
+      <div class="copy">
         <div class="cifra"><b>447</b><p><span data-en="seats across 5 areas, each one selectable.">butacas en 5 zonas, y cada una se puede elegir.</span></p></div>
         <p data-en="Ticket booking for a real client, in a team of 4. I was the full-stack developer.">Reserva de entradas para un cliente real, en un equipo de 4. Fui desarrollador full-stack.</p>
         <ul><li data-en="Seats are locked during payment and released after 10 minutes.">Bloqueo de asientos durante el pago, liberados a los 10 minutos.</li><li data-en="3D view from the seat with React Three Fiber.">Vista 3D desde el asiento con React Three Fiber.</li><li data-en="Test payments and JWT with role-based permissions.">Pagos de prueba y JWT con permisos por rol.</li></ul>
@@ -903,10 +915,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     </article>
 
     <!-- Rocas -->
-    <article class="project flip">
-      <div class="copy">
+    <article class="project flip" data-luz="cobre">
+      <div class="cab">
         <div class="tagrow"><span class="mono pnum">04 / 05</span><span class="mono badge" data-en="Mobile + API">Móvil + API</span><span class="mono mute" data-en="Mobile Solutions Development · UCN · 2026">Desarrollo de Soluciones Móviles · UCN · 2026</span></div>
         <h3 data-en="Rocks">Rocas</h3>
+      </div>
+      <div class="copy">
         <div class="cifra"><b>484</b><p><span data-en="automated tests, all passing.">pruebas automáticas y todas pasan.</span></p></div>
         <p data-en="Mobile app to recognize rocks with the camera. I built the backend and the app.">App móvil para reconocer rocas con la cámara. Hice el backend y la app.</p>
         <ul><li data-en="Express API with collection, achievements and recognition via GeoDex.">API en Express con colección, logros y reconocimiento vía GeoDex.</li><li data-en="Guest mode with 10 uses; signing up keeps the progress.">Modo invitado con 10 usos; al registrarse conserva el progreso.</li><li data-en="Expo with TanStack Query, SecureStore and Jest tests.">Expo con TanStack Query, SecureStore y pruebas en Jest.</li></ul>
@@ -941,10 +955,12 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     </article>
 
     <!-- VoyBus -->
-    <article class="project">
-      <div class="copy">
+    <article class="project" data-luz="azul">
+      <div class="cab">
         <div class="tagrow"><span class="mono pnum">05 / 05</span><span class="mono badge wip" data-en="In development">En desarrollo</span><span class="mono mute" data-en="Team project · UCN · 2026">Proyecto en equipo · UCN · 2026</span></div>
         <h3>VoyBus</h3>
+      </div>
+      <div class="copy">
         <div class="cifra"><b>746</b><p><span data-en="stops and 13 official lines in Antofagasta.">paraderos y 13 líneas oficiales de Antofagasta.</span> <a class="ulink" href="https://github.com/Hunter-G23/VoyBusProyect/blob/main/backend/src/database/data/antofagasta.json" data-en="See the source ↗" target="_blank" rel="noopener noreferrer">Ver de dónde sale ↗</a></p></div>
         <p data-en="Bus app for Antofagasta: the passenger requests a stop and the driver receives it.">App de buses para Antofagasta: el pasajero solicita su parada y el conductor la recibe.</p>
         <ul><li data-en="Passenger, driver and administrator roles.">Roles de pasajero, conductor y administrador.</li><li data-en="GTFS data; simulated positions while there is no GPS.">Datos GTFS; posiciones simuladas mientras no hay GPS.</li><li data-en="Google sign-in, SMS with Twilio and e2e tests with Playwright.">Ingreso con Google, SMS con Twilio y pruebas e2e con Playwright.</li></ul>
@@ -1026,6 +1042,21 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <p data-en="Rocks keep coming to Clawd. You decide who can take each one before they melt.">Clawd recibe rocas sin parar. Tú decides quién aguanta cada una antes de que se fundan.</p>
         <div class="j-pie"><a class="btn accent" href="juegos/cuota-al-limite/" aria-label="Jugar Cuota al límite" data-en-aria="Play Quota at the limit"><span data-en="Play">Jugar</span></a><span class="mute" data-record="jj-juego-cuota" hidden></span></div>
       </article>
+    </div>
+  </div>
+</section>
+
+<section id="sobre-mi">
+  <div class="wrap">
+    <div class="sec-head"><h2 data-en="About me">Sobre mí</h2></div>
+    <div class="about">
+      <div class="avatar"><span class="pic"><img src="assets/img/juan.jpg" alt="Juan José Gómez Vergara" width="400" height="400" loading="lazy"></span></div>
+      <div>
+        <p class="lead" data-en="I like building things someone will use the next day. A small solution, if it solves a real problem, is already worth it.">Me gusta construir cosas que alguien use al día siguiente. Una solución chica, si resuelve un problema real, ya vale la pena.</p>
+        <p data-en="I study Computer Engineering and Informatics at UCN, in Antofagasta. Many of my projects start as a script for a single task and end up as full platforms that anyone can install and run on their own computer.">Estudio Ingeniería en Computación e Informática en la UCN, en Antofagasta. Muchos de mis proyectos parten como un script para una sola tarea y terminan siendo plataformas completas que cualquiera puede instalar y correr en su propio computador.</p>
+        <p data-en="What interests me most right now is data science and artificial intelligence: training models, measuring whether they really get it right, and working with agents that code alongside me. I am also a programming teaching assistant, and teaching forces me to understand well what I do.">Lo que más me atrae ahora es la ciencia de datos y la inteligencia artificial: entrenar modelos, medir si de verdad aciertan y trabajar con agentes que programan conmigo. También soy ayudante de programación, y enseñar me obliga a entender bien lo que hago.</p>
+        <div class="facts-row mono"><span data-en="UCN · graduating 2027">UCN · egreso 2027</span><span data-en="Python teaching assistant">Ayudante de Python</span><span data-en="Data &amp; AI">Datos e IA</span><span>Antofagasta, Chile</span></div>
+      </div>
     </div>
   </div>
 </section>
@@ -1368,8 +1399,15 @@ const net = (() => {
     (adj[bi] || []).forEach(j => pulses.push({ a: bi, b: j, t: 0, hops: 7 }));
   }
 
+  /* la luz del proyecto que está en pantalla tiñe el cielo; fuera de los proyectos vuelve al rojo */
+  const LUZ = { verde: 146, oro: 40, cobre: 176, azul: 216 }, luz = window.__luz = { h: 350, k: 0, a: 350, ka: 0, t: 0,
+    paso(ya) { const n = performance.now(), f = ya ? 1 : 1 - Math.exp(-Math.min(120, n - this.t) / 360), d = ((this.a - this.h) % 360 + 540) % 360 - 180; this.h += d * f; this.k += (this.ka - this.k) * f; this.t = n; } };
+  if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { es.forEach(e => { e.target.enc = e.isIntersecting; }); const pr = $$('.project').filter(e => e.enc).pop(); if (!pr && $('.pstack').enc) return; const l = pr?.dataset.luz; /* entre dos proyectos se queda la luz del último */ luz.a = LUZ[l] ?? 350; luz.ka = l ? 1 : 0; if (still()) { aur = null; dirty = true; dispatchEvent(new Event('luz')); } }, { rootMargin: '-35% 0px -28% 0px' }); [...$$('.project'), $('.pstack')].forEach(e => io.observe(e)); }
+
   /* oscuro: red viva con auroras que cambian de color, pulsos con estela, ondas visibles y cursor luminoso */
-  function placeBH() { BH.r = Math.min(W, H) * (W < 700 ? .17 : .13); BH.x = W * (W < 700 ? .5 : .74); BH.y = H * (W < 700 ? .27 : .52) - scrollY; } // la deriva la hace CSS (.bhd); aquí sólo el scroll
+  const pie = { y: 1e9, h: 0 }, midePie = () => { const f = $('#contacto'), z = +getComputedStyle(document.body).zoom || 1; pie.y = f.getBoundingClientRect().top + scrollY; pie.h = f.offsetHeight * z; };
+  addEventListener('load', midePie); if (window.ResizeObserver) new ResizeObserver(midePie).observe(document.body); // el agujero vuelve al final, detrás de "Escríbeme"
+  function placeBH() { BH.r = Math.min(W, H) * (W < 700 ? .17 : .13); BH.x = W * (W < 700 ? .5 : .74); BH.y = H * (W < 700 ? .27 : .52) - scrollY; if (scrollY + H > pie.y) { BH.x = W * (W < 700 ? .5 : .79); BH.y = pie.y + (W < 700 ? Math.min(W * .5, 215) : pie.h * .4) - scrollY; } } // la deriva la hace CSS (.bhd); aquí sólo el scroll
   function bhState() {
     const ty = mouse.on ? mouse.y / H - .5 : 0, tx = mouse.on ? mouse.x / W - .5 : 0;
     BH.sq += ((.055 + Math.abs(ty) * .5) - BH.sq) * .05; BH.tilt += ((-.04 + tx * .32) - BH.tilt) * .05; BH.flash *= .93;
@@ -1377,7 +1415,7 @@ const net = (() => {
   function dark(now) {
     const L = root.dataset.theme === 'light';
     placeBH();
-    const hueAt = (x, y) => 350 + 24 * Math.sin((x + y) * .0021 + T * .0007);
+    luz.paso(still()); const hueAt = (x, y) => luz.h + 24 * Math.sin((x + y) * .0021 + T * .0007);
     ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
     if (!L && (!aur || aur.width !== (W >> 2) || T - aurT > 48)) { // auroras: se dibujan a un cuarto de resolución y se reutilizan unos cuadros
@@ -1385,7 +1423,7 @@ const net = (() => {
       const a2 = aur.getContext('2d'), w4 = aur.width, h4 = aur.height; a2.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 3; k++) {
         const cx = w4 * (.5 + .4 * Math.sin(T * .00012 * (k + 1) + k * 2.1)), cy = h4 * (.5 + .36 * Math.cos(T * .00010 * (k + 1.4) + k)), r = Math.max(w4, h4) * (.32 + .09 * k);
-        const hue = 345 + 22 * Math.sin(T * .00028 + k * 2.2), g = a2.createRadialGradient(cx, cy, 0, cx, cy, r);
+        const hue = luz.h - 5 + 22 * Math.sin(T * .00028 + k * 2.2), g = a2.createRadialGradient(cx, cy, 0, cx, cy, r);
         g.addColorStop(0, hsl(hue, 90, 40, .17)); g.addColorStop(.55, hsl(hue + 14, 85, 34, .06)); g.addColorStop(1, hsl(hue, 90, 45, 0));
         a2.fillStyle = g; a2.fillRect(0, 0, w4, h4);
       }
@@ -1656,7 +1694,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R, M; uniform float T, V, S; uniform vec3 K;
+uniform vec2 R, M; uniform float T, V, S; uniform vec3 K; uniform vec4 Q;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
@@ -1671,7 +1709,8 @@ void main(){
   vec3 paper=vec3(.953,.953,.94);
   float side=smoothstep(-.5*asp,.5*asp,uv.x)*.6+.4; // más suave a la izquierda, donde está el texto
   float tint=smoothstep(.2-.12*g,.65-.1*g,f)*(.5+.22*g)*side*S;
-  vec3 col=paper*mix(vec3(1.),pal(f*1.3+r.x*.8)*.9+.1,tint);
+  vec3 tn=pal(f*1.3+r.x*.8); tn=mix(tn,Q.rgb*(.5+.8*dot(tn,vec3(.333))),Q.a); // tinta del color del proyecto
+  vec3 col=paper*mix(vec3(1.),tn*.9+.1,tint);
   float d=abs(fract(f*6.)-.5); col=mix(col,vec3(.09,.1,.13),smoothstep(.47,.5,d)*(.13+.08*g)*side*S);
   float gr=h(gl_FragCoord.xy+T); col-=(gr-.5)*.012;
   gl_FragColor=vec4(clamp(col,0.,1.),1.);
@@ -1681,7 +1720,7 @@ void main(){
   gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const uR = gl.getUniformLocation(pr, 'R'), uM = gl.getUniformLocation(pr, 'M'), uT = gl.getUniformLocation(pr, 'T'), uK = gl.getUniformLocation(pr, 'K'), uV = gl.getUniformLocation(pr, 'V'), uS = gl.getUniformLocation(pr, 'S');
+  const uR = gl.getUniformLocation(pr, 'R'), uM = gl.getUniformLocation(pr, 'M'), uT = gl.getUniformLocation(pr, 'T'), uK = gl.getUniformLocation(pr, 'K'), uV = gl.getUniformLocation(pr, 'V'), uS = gl.getUniformLocation(pr, 'S'), uQ = gl.getUniformLocation(pr, 'Q');
   const root = document.documentElement; let on = false, raf = 0, sraf = 0, mx = 9, my = 9, sx = 9, sy = 9, lx = 9, ly = 9, sp = 0, kx = 0, ky = 0, kt = -99;
   const t0 = performance.now(), reduced = () => root.dataset.motion === 'reduce';
   // mármol suave: en equipos modestos va a .6 de resolución y no se nota
@@ -1689,7 +1728,8 @@ void main(){
   const draw = () => {
     const t = reduced() ? 7 : (performance.now() - t0) / 1000 * .35; // tiempo lento: deriva calmada
     sx += (mx - sx) * .04; sy += (my - sy) * .04; sp += (Math.min(1, Math.hypot(sx - lx, sy - ly) * 14) - sp) * .03; lx = sx; ly = sy;
-    gl.uniform2f(uR, cv.width, cv.height); gl.uniform2f(uM, sx, sy); gl.uniform1f(uT, t); gl.uniform1f(uV, sp); gl.uniform1f(uS, Math.max(.2, Math.min(1, 1.25 - scrollY / innerHeight * 1.1))); gl.uniform3f(uK, kx, ky, kt); // el mármol se calma al bajar, para que las tarjetas no choquen con él
+    const z = window.__luz, q = i => { const k = (i + (z ? z.h : 0) / 30 + 720) % 12; return .56 - .4 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; gl.uniform4f(uQ, q(0), q(8), q(4), z ? z.k * .8 : 0);
+    gl.uniform2f(uR, cv.width, cv.height); gl.uniform2f(uM, sx, sy); gl.uniform1f(uT, t); gl.uniform1f(uV, sp); gl.uniform1f(uS, Math.max(.2 + (z ? z.k * .3 : 0), Math.min(1, 1.25 - scrollY / innerHeight * 1.1))); gl.uniform3f(uK, kx, ky, kt); // el mármol se calma al bajar, para que las tarjetas no choquen con él
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const loop = () => { if (!on) return; if (!document.hidden) draw(); if (!reduced()) raf = requestAnimationFrame(loop); };
@@ -1702,6 +1742,7 @@ void main(){
   addEventListener('pointermove', e => { mx = (e.clientX - innerWidth / 2) / innerHeight; my = (innerHeight / 2 - e.clientY) / innerHeight; });
   onTap(e => { kx = (e.clientX - innerWidth / 2) / innerHeight; ky = (innerHeight / 2 - e.clientY) / innerHeight; kt = reduced() ? -99 : (performance.now() - t0) / 1000 * .4; });
   addEventListener('resize', () => { if (on) { size(); draw(); } });
+  addEventListener('luz', () => { if (on && reduced()) requestAnimationFrame(draw); });
   addEventListener('scroll', () => { if (on && reduced() && !sraf) sraf = requestAnimationFrame(() => { sraf = 0; if (on && reduced()) draw(); }); }, { passive: true });
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-motion'] });
   sync();
@@ -1752,11 +1793,23 @@ function initScroll() {
     el.setAttribute('data-enter', '');
     G.from(el, { y: 20, opacity: 0, duration: .5, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
   });
-  // títulos: suben desde una máscara, una vez
-  $$('main h2').filter(el => !el.closest('[data-moment]')).forEach(el => {
-    el.setAttribute('data-enter', '');
-    G.from(el, { yPercent: 40, opacity: 0, clipPath: 'inset(0 0 100% 0)', duration: .9, ease: 'expo.out', clearProps: 'clipPath', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
+  // títulos: cada letra llega estirada hacia el agujero y se arma en su lugar, al ritmo de la bajada. Las de la derecha, más cerca de él, se estiran más.
+  // El título se separa en letras justo antes de aparecer y vuelve a ser texto normal al terminar: así no pesa el resto de la visita
+  const titulos = $$('main h2, .project h3').filter(el => !el.closest('[data-moment]'));
+  const parte = h => {
+    const anda = n => [...n.childNodes].forEach(x => {
+      if (x.nodeType === 1) return anda(x); if (x.nodeType !== 3) return;
+      x.replaceWith(...x.data.split(/(\s+)/).filter(Boolean).map(w => { if (/^\s/.test(w)) return w; const p = document.createElement('span'); p.className = 'pal'; p.append(...Array.from(w, l => { const e = document.createElement('span'); e.className = 'le'; e.textContent = l; return e; })); return p; }));
+    });
+    h.antes = h.innerHTML; h.setAttribute('aria-label', h.textContent); anda(h); return h.querySelectorAll('.le');
+  };
+  const une = h => { if (!h.arma) return; h.arma.kill(); h.va?.kill(); h.arma = h.va = null; if (h.querySelector('.le')) h.innerHTML = h.antes; h.removeAttribute('aria-label'); h.st?.kill(); };
+  titulos.forEach(h => {
+    h.st = ST.create({ trigger: h, start: 'top 104%', end: 'top 58%',
+      onEnter() { if (h.arma) return; const L = parte(h), n = L.length; h.arma = G.fromTo(L, { scaleY: i => 1.7 + 2.6 * i / n, scaleX: i => .82 - .3 * i / n, opacity: 0 }, { scaleY: 1, scaleX: 1, opacity: 1, ease: 'power2.out', stagger: .07, paused: true }); },
+      onUpdate(t) { if (h.arma) h.va = G.to(h.arma, { progress: t.progress, duration: .5, ease: 'power2.out', overwrite: true, onComplete: () => { if (t.progress === 1) une(h); } }); } });
   });
+  new MutationObserver(() => titulos.forEach(une)).observe(root, { attributes: true, attributeFilter: ['data-lang', 'data-motion'] }); // otro idioma o sin movimiento: texto entero al instante
   // cada proyecto: lo de adentro entra escalonado, con tiempos distintos
   $$('.project').forEach(pr => {
     const q = pr.querySelectorAll('.tagrow, .cifra, .copy > p, .copy-a > p, .copy li, .stack, .links'); q.forEach(e => e.setAttribute('data-enter', ''));
@@ -2098,7 +2151,7 @@ initScroll();
     l.append(r, h); eq.append(l);
   });
   const c = $('#vz-c'), ctx = c.getContext('2d'), N = 48, lv = new Float32Array(N);  // 48 bandas, como VisualizerBand.qml
-  let mode = 'bars', playing = true, vis = false, raf;
+  let mode = 'bars', playing = true, vis = false, raf, tema = '', tono = '';
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
     mode = b.dataset.mode; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (!playing || reduce) draw(performance.now());
@@ -2115,7 +2168,8 @@ initScroll();
     for (let i = 0; i < N; i++) lv[i] += ((playing ? target(i, t) : reduce ? target(i, 900) : .02) - lv[i]) * (reduce ? 1 : .18);
     ctx.clearRect(0, 0, w, h);
     // como Velo: degradado de la cresta a la base
-    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#FF3B44'); g.addColorStop(1, 'rgba(216,27,36,.12)');
+    if (tema !== root.dataset.theme) { tema = root.dataset.theme; tono = getComputedStyle(c).getPropertyValue('--accent').trim(); }
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, tono); g.addColorStop(1, tono + '1F');
     ctx.fillStyle = g;
     if (mode === 'bars') {
       const bw = w / N;
@@ -2128,7 +2182,7 @@ initScroll();
       ctx.lineTo(w, pts[N - 1][1]); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < N; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2); }
-      ctx.lineTo(w, pts[N - 1][1]); ctx.strokeStyle = '#FF3B44'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.lineTo(w, pts[N - 1][1]); ctx.strokeStyle = tono; ctx.lineWidth = 2; ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
