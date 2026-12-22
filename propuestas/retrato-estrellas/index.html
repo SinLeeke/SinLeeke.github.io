@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-lang="es" data-motion="normal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juan José Gómez</title>
+<link rel="icon" href="data:,">
+<script>
+(function () {
+  var d = document.documentElement;
+  var q = new URLSearchParams(location.search);
+  var t = q.get('theme');
+  var l = q.get('lang');
+  var m = q.get('motion');
+  d.dataset.theme = t === 'light' ? 'light' : 'dark';
+  d.dataset.lang = l === 'en' ? 'en' : 'es';
+  d.lang = d.dataset.lang;
+  var rm = m === 'reduce' || (!m && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  d.dataset.motion = rm ? 'reduce' : 'normal';
+})();
+</script>
+<style>
+:root {
+  --bg: #0A0708;
+  --accent: #FF4A52;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #F6F2F1;
+  --accent: #B8141C;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+}
+#stage:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -4px;
+}
+</style>
+</head>
+<body>
+<canvas id="stage" tabindex="0" role="application" aria-label="Retrato interactivo de Juan José Gómez formado por estrellas. Mueve el puntero o usa las flechas para atraer estrellas; toca o pulsa Espacio para lanzar una onda; pulsa R para volver a formarlo."></canvas>
+<script>
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+  const cv = document.getElementById('stage');
+  const ctx = cv.getContext('2d', { alpha: false });
+
+  const ARIA = {
+    es: 'Retrato interactivo de Juan José Gómez formado por estrellas. Mueve el puntero o usa las flechas para atraer estrellas; toca o pulsa Espacio para lanzar una onda; pulsa R para volver a formarlo.',
+    en: 'Interactive star-constellation portrait of Juan José Gómez. Move the pointer or use arrow keys to attract stars; tap or press Space to send a ripple wave; press R to reassemble.'
+  };
+
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const hsl = (h, s, l, a) => `hsla(${h},${s}%,${l}%,${a})`;
+
+  // Deterministic fast hash for blue-noise jitter and organic variation
+  function hash2(x, y) {
+    let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+    n = (n ^ (n >>> 13)) * 1274126177;
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+
+  let W = 0, H = 0, D = 1;
+  let S = 500, OX = 0, OY = 0, SCALE = 1;
+  let isMobile = false;
+  let inView = true;
+  let rafId = 0;
+  let running = false;
+  let T = 0;
+  let lastNow = 0;
+  let introStart = 0;
+  let introActive = false;
+
+  // Source image analysis buffers (400x400)
+  const IW = 400, IH = 400;
+  // Crop framing: head + neck + upper shoulders, centered on Juan's face (x≈198, y≈148)
+  const CROP_X = 58, CROP_Y = 28, CROP_S = 280;
+  let imgReady = false;
+  let alphaBuf = null, lumBuf = null, enhBuf = null, edgeBuf = null, rimBuf = null, tanX = null, tanY = null;
+
+  // Portrait constellation stars & links
+  let stars = [];
+  let links = [];
+  let rimAnchors = [];
+
+  // Ambient background network (same cosmic world as index.html dark())
+  let bgStars = [];
+  let dust = [];
+  let rings = [];
+  let pulses = [];
+  let aur = null, aurT = -999;
+
+  // Pre-rendered glow sprites (avoids costly shadowBlur in per-star loop)
+  const sprites = {};
+  function makeGlow(r, g, b, innerA) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g2 = c.getContext('2d');
+    const gr = g2.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, `rgba(${r},${g},${b},${innerA})`);
+    gr.addColorStop(0.32, `rgba(${r},${g},${b},${innerA * 0.42})`);
+    gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    g2.fillStyle = gr;
+    g2.fillRect(0, 0, 32, 32);
+    return c;
+  }
+  sprites.ivory = makeGlow(255, 247, 237, 0.85);
+  sprites.ember = makeGlow(255, 117, 41, 0.92);
+  sprites.crimson = makeGlow(255, 74, 82, 0.88);
+  sprites.ink = makeGlow(184, 20, 28, 0.65);
+
+  // Pointer / touch / keyboard gravity mass
+  const ptr = {
+    x: -1e4, y: -1e4,
+    sx: 0, sy: 0,
+    on: false,
+    down: false,
+    kb: false,
+    downX: 0, downY: 0, downT: 0
+  };
+  const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+
+  const isLight = () => root.dataset.theme === 'light';
+  const isReduced = () => root.dataset.motion === 'reduce';
+
+  function updateAria() {
+    cv.setAttribute('aria-label', ARIA[root.dataset.lang === 'en' ? 'en' : 'es']);
+  }
+  updateAria();
+
+  function applySettings(cfg) {
+    let changed = false;
+    let motionChanged = false;
+    if (cfg.theme === 'dark' || cfg.theme === 'light') {
+      if (root.dataset.theme !== cfg.theme) {
+        root.dataset.theme = cfg.theme;
+        changed = true;
+      }
+    }
+    if (cfg.lang === 'es' || cfg.lang === 'en') {
+      if (root.dataset.lang !== cfg.lang) {
+        root.dataset.lang = cfg.lang;
+        root.lang = cfg.lang;
+        updateAria();
+      }
+    }
+    if (cfg.motion === 'reduce' || cfg.motion === 'normal' || cfg.motion === 'no-preference') {
+      const m = cfg.motion === 'reduce' ? 'reduce' : 'normal';
+      if (root.dataset.motion !== m) {
+        root.dataset.motion = m;
+        changed = true;
+        motionChanged = true;
+      }
+    }
+    if (motionChanged && isReduced()) {
+      snapToRest();
+      stopLoop();
+      draw(T);
+    } else if (changed) {
+      if (isReduced()) {
+        draw(T);
+      } else {
+        ensureLoop();
+      }
+    }
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.data && typeof e.data === 'object') applySettings(e.data);
+  });
+
+  const mqMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  if (mqMotion.addEventListener) {
+    mqMotion.addEventListener('change', (e) => {
+      const q = new URLSearchParams(location.search);
+      if (!q.get('motion')) applySettings({ motion: e.matches ? 'reduce' : 'normal' });
+    });
+  }
+
+  function snapToRest() {
+    introActive = false;
+    rings.length = 0;
+    pulses.length = 0;
+    ptr.on = false;
+    ptr.kb = false;
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      s.x = s.hx;
+      s.y = s.hy;
+      s.vx = 0;
+      s.vy = 0;
+      s.g = 0;
+      s.arrived = 1;
+    }
+  }
+
+  // Extract pixel luminance, alpha-weighted local contrast, Sobel edges & silhouette rim from juan.png
+  function analyzeImage(img) {
+    const oc = document.createElement('canvas');
+    oc.width = IW;
+    oc.height = IH;
+    const octx = oc.getContext('2d', { willReadFrequently: true });
+    octx.drawImage(img, 0, 0, IW, IH);
+    const data = octx.getImageData(0, 0, IW, IH).data;
+
+    const N = IW * IH;
+    alphaBuf = new Float32Array(N);
+    lumBuf = new Float32Array(N);
+    enhBuf = new Float32Array(N);
+    edgeBuf = new Float32Array(N);
+    rimBuf = new Float32Array(N);
+    tanX = new Float32Array(N);
+    tanY = new Float32Array(N);
+
+    for (let i = 0; i < N; i++) {
+      const o = i * 4;
+      const a = data[o + 3] / 255;
+      alphaBuf[i] = a;
+      lumBuf[i] = (0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2]) / 255;
+    }
+
+    // Separable alpha-weighted Gaussian blur (radius 3) for clean local contrast without edge halos
+    const tmp = new Float32Array(N);
+    const blur = new Float32Array(N);
+    const ker = [0.06, 0.15, 0.24, 0.30, 0.24, 0.15, 0.06];
+    for (let y = 0; y < IH; y++) {
+      const row = y * IW;
+      for (let x = 0; x < IW; x++) {
+        let sum = 0, wsum = 0;
+        for (let k = -3; k <= 3; k++) {
+          const xx = clamp(x + k, 0, IW - 1);
+          const idx = row + xx;
+          const w = ker[k + 3] * alphaBuf[idx];
+          sum += lumBuf[idx] * w;
+          wsum += w;
+        }
+        tmp[row + x] = wsum > 1e-4 ? sum / wsum : lumBuf[row + x];
+      }
+    }
+    for (let y = 0; y < IH; y++) {
+      for (let x = 0; x < IW; x++) {
+        let sum = 0, wsum = 0;
+        for (let k = -3; k <= 3; k++) {
+          const yy = clamp(y + k, 0, IH - 1);
+          const idx = yy * IW + x;
+          const w = ker[k + 3] * alphaBuf[idx];
+          sum += tmp[idx] * w;
+          wsum += w;
+        }
+        const i = y * IW + x;
+        blur[i] = wsum > 1e-4 ? sum / wsum : lumBuf[i];
+        // Unsharp micro-contrast: clarifies eyes, lashes, nostrils, lips, goatee without moving any feature
+        enhBuf[i] = clamp(lumBuf[i] + 0.68 * (lumBuf[i] - blur[i]), 0, 1);
+      }
+    }
+
+    // Sobel gradient (interior features) + alpha silhouette rim
+    for (let y = 2; y < IH - 2; y++) {
+      for (let x = 2; x < IW - 2; x++) {
+        const i = y * IW + x;
+        const a = alphaBuf[i];
+        if (a < 0.15) continue;
+
+        const minA = Math.min(
+          alphaBuf[i - 2], alphaBuf[i + 2],
+          alphaBuf[i - IW * 2], alphaBuf[i + IW * 2],
+          alphaBuf[i - IW * 2 - 2], alphaBuf[i - IW * 2 + 2],
+          alphaBuf[i + IW * 2 - 2], alphaBuf[i + IW * 2 + 2]
+        );
+        if (a > 0.45 && minA < 0.25) {
+          rimBuf[i] = clamp((a - minA) * 1.25, 0, 1);
+        }
+
+        // Interior Sobel only where neighborhood is opaque (keeps silhouette from swamping facial edges)
+        if (minA > 0.65) {
+          const tl = lumBuf[i - IW - 1], tc = lumBuf[i - IW], tr = lumBuf[i - IW + 1];
+          const ml = lumBuf[i - 1],                           mr = lumBuf[i + 1];
+          const bl = lumBuf[i + IW - 1], bc = lumBuf[i + IW], br = lumBuf[i + IW + 1];
+          const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+          const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+          const mag = Math.hypot(gx, gy);
+          edgeBuf[i] = clamp(mag * 1.35, 0, 1);
+          if (mag > 1e-4) {
+            // Edge tangent is perpendicular to luminance gradient
+            tanX[i] = -gy / mag;
+            tanY[i] = gx / mag;
+          }
+        }
+      }
+    }
+    imgReady = true;
+  }
+
+  function sampleBuf(buf, x, y) {
+    const x0 = clamp(Math.floor(x), 0, IW - 2);
+    const y0 = clamp(Math.floor(y), 0, IH - 2);
+    const fx = x - x0, fy = y - y0;
+    const i = y0 * IW + x0;
+    const a = buf[i] * (1 - fx) + buf[i + 1] * fx;
+    const b = buf[i + IW] * (1 - fx) + buf[i + IW + 1] * fx;
+    return a * (1 - fy) + b * fy;
+  }
+
+  function computeLayout() {
+    D = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    isMobile = W < 700;
+    cv.width = Math.round(W * D);
+    cv.height = Math.round(H * D);
+    ctx.setTransform(D, 0, 0, D, 0, 0);
+
+    // Frame head + shoulders generously without feeling cramped or leaving the viewport empty
+    S = isMobile
+      ? Math.min(W * 0.96, H * 0.68, 440)
+      : Math.min(W * 0.72, H * 0.86, 660);
+    SCALE = S / CROP_S;
+    OX = (W - S) * 0.5;
+    OY = (H - S) * 0.48;
+    ptr.sx = W * 0.5;
+    ptr.sy = H * 0.5;
+  }
+
+  function srcToScreen(sx, sy) {
+    return [OX + (sx - CROP_X) * SCALE, OY + (sy - CROP_Y) * SCALE];
+  }
+
+  function buildBackground() {
+    const count = isMobile ? 68 : Math.min(145, Math.max(84, Math.round((W * H) / 8600)));
+    bgStars = [];
+    const [fcx, fcy] = srcToScreen(198, 146);
+    const keepOutX = S * 0.27;
+    const keepOutY = S * 0.34;
+    for (let i = 0; i < count; i++) {
+      let x = hash2(i, 5) * W;
+      let y = hash2(i, 7) * H;
+      // Keep ambient stars outside the face/hair oval so random stars never puncture facial features
+      const ex = (x - fcx) / keepOutX, ey = (y - fcy) / keepOutY;
+      const ed = Math.hypot(ex, ey);
+      if (ed < 1.05) {
+        const ang = Math.atan2(ey, ex || 0.01);
+        x = clamp(fcx + Math.cos(ang) * keepOutX * (1.12 + hash2(i, 41) * 0.6), 12, W - 12);
+        y = clamp(fcy + Math.sin(ang) * keepOutY * (1.12 + hash2(i, 43) * 0.6), 12, H - 12);
+      }
+      const z = 0.28 + hash2(i, 11) * 0.72;
+      const ang = hash2(i, 23) * Math.PI * 2;
+      const sp = (0.07 + hash2(i, 37) * 0.24) * z;
+      bgStars.push({
+        x, y, z,
+        vx: 0, vy: 0,
+        dx: Math.cos(ang) * sp,
+        dy: Math.sin(ang) * sp,
+        r: 0.55 + z * 1.45,
+        g: 0,
+        accent: hash2(i, 53) < 0.08,
+        X: 0, Y: 0
+      });
+    }
+    const dCount = isMobile ? 75 : 180;
+    dust = [];
+    for (let i = 0; i < dCount; i++) {
+      dust.push({
+        x: hash2(i + 500, 1) * W,
+        y: hash2(i + 500, 2) * H,
+        z: 0.08 + hash2(i + 500, 3) * 0.28,
+        s: 0.025 + hash2(i + 500, 4) * 0.11
+      });
+    }
+  }
+
+  function buildConstellation(triggerEntrance) {
+    if (!imgReady) return;
+
+    // Single seamless blue-noise hex lattice across the entire head (no density seam across bangs/forehead!)
+    const stepHead = isMobile ? 2.18 : 1.92;
+    const stepSuit = isMobile ? 3.15 : 2.75;
+    const list = [];
+
+    function addHexRegion(xMin, xMax, yMin, yMax, step, isHeadPass) {
+      const dy = step * 0.8660254;
+      let rowIdx = 0;
+      for (let sy = yMin; sy <= yMax; sy += dy, rowIdx++) {
+        const xOff = (rowIdx & 1) ? step * 0.5 : 0;
+        let colIdx = 0;
+        for (let sx = xMin + xOff; sx <= xMax; sx += step, colIdx++) {
+          const jx = (hash2(colIdx * 13 + (isHeadPass ? 7 : 31), rowIdx * 17) - 0.5) * step * 0.64;
+          const jy = (hash2(colIdx * 19, rowIdx * 23 + (isHeadPass ? 11 : 43)) - 0.5) * step * 0.64;
+          const px = sx + jx;
+          const py = sy + jy;
+
+          if (px < CROP_X + 2 || px > CROP_X + CROP_S - 2 || py < CROP_Y + 2 || py > CROP_Y + CROP_S - 2) continue;
+
+          // Smooth curved boundary below chin/neck (tucks cleanly under chin at center, curves up over collar tips at sides)
+          const jawCurveY = 211 - Math.min(26, Math.pow(Math.abs(px - 198) / 36, 2) * 16);
+          const inHead = py <= jawCurveY && px >= 126 && px <= 270;
+          if (isHeadPass && !inHead) continue;
+          if (!isHeadPass && inHead) continue;
+
+          const a = sampleBuf(alphaBuf, px, py);
+          if (a < 0.36) continue;
+
+          // Elliptical bust dissolve on lower suit/shoulders so portrait emerges naturally from space
+          const dxC = (px - 198) / 138;
+          const dyC = Math.max(0, (py - 208) / 92);
+          const bustD = Math.hypot(dxC * 0.82, dyC);
+          const shoulderFade = inHead ? 1 : clamp(1 - smoothstep(0.32, 1.04, bustD), 0, 1);
+          if (shoulderFade < 0.04) continue;
+
+          // Probabilistic thinning on shoulders so the suit dissolves into sparse stars
+          if (!inHead && shoulderFade < 0.96 && hash2(colIdx * 29 + 3, rowIdx * 31 + 5) > Math.pow(shoulderFade, 0.78)) continue;
+
+          const lum = sampleBuf(lumBuf, px, py);
+          const enh = sampleBuf(enhBuf, px, py);
+          const edge = sampleBuf(edgeBuf, px, py);
+          const rim = sampleBuf(rimBuf, px, py);
+          const tx = sampleBuf(tanX, px, py);
+          const ty = sampleBuf(tanY, px, py);
+
+          // Region flags purely from spatial zones of juan-recorte.png (no altered features)
+          const isHairZone = inHead && (py < 126 || (py < 146 && (px < 149 || px > 247)));
+          const isSuitZone = !inHead;
+          const isEyeZone = px >= 150 && px <= 246 && py >= 124 && py <= 146;
+
+          // Strongly tame bright white shirt collar (including soft feather where collar meets neck)
+          const collarBlend = smoothstep(jawCurveY - 12, jawCurveY + 14, py);
+          const collarAtten = lerp(1, 0.28, collarBlend);
+
+          const [hx, hy] = srcToScreen(px, py);
+          const seed = hash2(colIdx * 41 + 9, rowIdx * 47 + 13);
+
+          // Entrance start: scattered in the cosmic background along radial burst from face center
+          const [fcx, fcy] = srcToScreen(198, 148);
+          const ang = Math.atan2(hy - fcy, hx - fcx) + (seed - 0.5) * 1.15;
+          const distFromFace = Math.hypot(hx - fcx, hy - fcy);
+          const scatterR = Math.max(W, H) * (0.38 + hash2(colIdx * 53, rowIdx * 59) * 0.52);
+          const startX = fcx + Math.cos(ang) * (distFromFace * 0.5 + scatterR);
+          const startY = fcy + Math.sin(ang) * (distFromFace * 0.5 + scatterR);
+
+          // Stagger: eyes & face core arrive first, hair & shoulders coalesce right after
+          const delay = clamp((distFromFace / (S * 0.52)) * 0.42 + seed * 0.24, 0, 0.78);
+
+          list.push({
+            sx: px, sy: py,
+            hx, hy,
+            x: triggerEntrance ? startX : hx,
+            y: triggerEntrance ? startY : hy,
+            vx: 0, vy: 0,
+            lum,
+            enh,
+            edge,
+            rim,
+            tx, ty,
+            fade: shoulderFade,
+            collarAtten,
+            isFace: inHead && !isHairZone,
+            isHair: isHairZone,
+            isSuit: isSuitZone,
+            isEye: isEyeZone,
+            mag: 0.76 + seed * 0.44, // subtle astronomical magnitude variation so it reads as stars, not halftone
+            warm: seed > 0.94,       // rare warm ember/crimson star tint tying into the site's network
+            z: 0.45 + seed * 0.55,
+            ph: seed * Math.PI * 2,
+            delay,
+            arrived: triggerEntrance ? 0 : 1,
+            g: 0,
+            node: false
+          });
+        }
+      }
+    }
+
+    addHexRegion(126, 270, 44, 218, stepHead, true);
+    addHexRegion(CROP_X + 2, CROP_X + CROP_S - 2, 188, CROP_Y + CROP_S - 2, stepSuit, false);
+
+    stars = list;
+
+    // Build refined constellation links ONLY where they help read eyes, brows, nose, mouth, jaw & silhouette
+    const candidates = [];
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const inEyeMouth = s.sx >= 146 && s.sx <= 250 && s.sy >= 120 && s.sy <= 212;
+      const score =
+        s.edge * (s.isEye ? 2.6 : inEyeMouth ? 2.0 : 1.25) +
+        s.rim * (s.isSuit ? 0.9 : 1.75) +
+        (s.isEye ? 0.25 : 0) +
+        (inEyeMouth && s.lum < 0.34 ? 0.28 : 0) +
+        (s.isSuit && s.fade < 0.75 ? 0.26 : 0);
+      if (score > 0.32) candidates.push({ i, score });
+    }
+    candidates.sort((a, b) => b.score - a.score);
+
+    const cell = 10;
+    const grid = new Map();
+    const gKey = (gx, gy) => ((gx + 512) << 10) | (gy + 512);
+    const nodes = [];
+
+    for (let k = 0; k < candidates.length; k++) {
+      const idx = candidates[k].i;
+      const s = stars[idx];
+      const minDist = s.isEye ? 3.8 : s.isFace ? 4.5 : (s.rim > 0.3 ? 5.6 : 8.2);
+      const minD2 = minDist * minDist;
+      const gx = Math.floor(s.sx / cell), gy = Math.floor(s.sy / cell);
+      let tooClose = false;
+      for (let oy = -1; oy <= 1 && !tooClose; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          const arr = grid.get(gKey(gx + ox, gy + oy));
+          if (!arr) continue;
+          for (let j = 0; j < arr.length; j++) {
+            const o = stars[arr[j]];
+            const dx = s.sx - o.sx, dy = s.sy - o.sy;
+            if (dx * dx + dy * dy < minD2) { tooClose = true; break; }
+          }
+          if (tooClose) break;
+        }
+      }
+      if (tooClose) continue;
+      s.node = true;
+      nodes.push(idx);
+      const key = gKey(gx, gy);
+      let arr = grid.get(key);
+      if (!arr) { arr = []; grid.set(key, arr); }
+      arr.push(idx);
+    }
+
+    // Connect constellation nodes along edge tangents / contours (max 2-3 clean links per node)
+    const linkList = [];
+    const seen = new Set();
+    const deg = new Uint8Array(stars.length);
+    const maxLink = 13.0;
+
+    for (let n = 0; n < nodes.length; n++) {
+      const i = nodes[n];
+      const a = stars[i];
+      const gx = Math.floor(a.sx / cell), gy = Math.floor(a.sy / cell);
+      const best = [];
+      for (let oy = -2; oy <= 2; oy++) {
+        for (let ox = -2; ox <= 2; ox++) {
+          const arr = grid.get(gKey(gx + ox, gy + oy));
+          if (!arr) continue;
+          for (let m = 0; m < arr.length; m++) {
+            const j = arr[m];
+            if (j <= i) continue;
+            const b = stars[j];
+            const dx = b.sx - a.sx, dy = b.sy - a.sy;
+            const d = Math.hypot(dx, dy);
+            if (d < 3.2 || d > maxLink) continue;
+
+            const nx = dx / d, ny = dy / d;
+            const alignA = Math.abs(nx * a.tx + ny * a.ty);
+            const alignB = Math.abs(nx * b.tx + ny * b.ty);
+            const bothRim = a.rim > 0.25 && b.rim > 0.25;
+            const align = bothRim ? 0.92 : (alignA + alignB) * 0.5;
+            if (!bothRim && align < 0.44 && d > 7.2) continue;
+
+            const lumSim = 1 - Math.abs(a.lum - b.lum);
+            const w = align * 0.65 + lumSim * 0.35 - (d / maxLink) * 0.45;
+            best.push({ j, d, w, bothRim });
+          }
+        }
+      }
+      best.sort((u, v) => v.w - u.w);
+      let added = 0;
+      for (let bIdx = 0; bIdx < best.length && added < 2; bIdx++) {
+        const c = best[bIdx];
+        if (deg[i] >= 3 || deg[c.j] >= 3) continue;
+        const ek = i < c.j ? i * 65536 + c.j : c.j * 65536 + i;
+        if (seen.has(ek)) continue;
+        seen.add(ek);
+        deg[i]++;
+        deg[c.j]++;
+        const b = stars[c.j];
+        const strength = clamp(
+          ((a.edge + b.edge) * 0.5 + (c.bothRim ? 0.48 : 0)) * (1 - c.d / (maxLink * 1.15)),
+          0.12, 1
+        );
+        linkList.push({
+          a: i,
+          b: c.j,
+          s: strength,
+          rim: c.bothRim,
+          face: a.isFace && b.isFace,
+          fade: Math.min(a.fade, b.fade)
+        });
+        added++;
+      }
+    }
+
+    links = linkList;
+    rimAnchors = nodes.filter((idx) => stars[idx].rim > 0.35 || (stars[idx].isSuit && stars[idx].fade < 0.65));
+
+    if (triggerEntrance && !isReduced()) {
+      introStart = T;
+      introActive = true;
+    } else {
+      snapToRest();
+    }
+  }
+
+  function updateLayoutKeepStars() {
+    if (!stars.length) return;
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const [hx, hy] = srcToScreen(s.sx, s.sy);
+      const dx = s.x - s.hx, dy = s.y - s.hy;
+      s.hx = hx;
+      s.hy = hy;
+      if (isReduced()) {
+        s.x = hx;
+        s.y = hy;
+      } else {
+        s.x = hx + dx;
+        s.y = hy + dy;
+      }
+    }
+  }
+
+  function triggerWave(x, y) {
+    if (isReduced()) return;
+    rings.push({
+      x, y,
+      r: 0,
+      v: isMobile ? 8.2 : 10.5,
+      maxR: Math.max(S * 1.12, 460)
+    });
+    // Launch bright traveling pulses along nearby constellation links
+    let spawned = 0;
+    const rad = S * 0.24;
+    for (let i = 0; i < links.length && spawned < 14; i++) {
+      const lk = links[i];
+      const a = stars[lk.a];
+      const d = Math.hypot(a.x - x, a.y - y);
+      if (d < rad && Math.random() < 0.28) {
+        pulses.push({ lk: i, t: 0, dir: Math.random() < 0.5 ? 1 : -1, hops: 4 });
+        spawned++;
+      }
+    }
+    ensureLoop();
+  }
+
+  function replayEntrance() {
+    if (isReduced() || !imgReady) return;
+    const [fcx, fcy] = srcToScreen(198, 148);
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const ang = Math.atan2(s.hy - fcy, s.hx - fcx) + (Math.sin(s.ph * 3) * 0.55);
+      const distFromFace = Math.hypot(s.hx - fcx, s.hy - fcy);
+      const scatterR = Math.max(W, H) * (0.38 + (s.z - 0.45) * 0.85);
+      s.x = fcx + Math.cos(ang) * (distFromFace * 0.45 + scatterR);
+      s.y = fcy + Math.sin(ang) * (distFromFace * 0.45 + scatterR);
+      s.vx = 0;
+      s.vy = 0;
+      s.arrived = 0;
+      s.g = 0.25;
+    }
+    introStart = T;
+    introActive = true;
+    ensureLoop();
+  }
+
+  // Aurora background cache (matches index.html dark() lines 1483-1493)
+  function drawAurora(now) {
+    const w4 = Math.max(1, W >> 2), h4 = Math.max(1, H >> 2);
+    if (!aur || aur.width !== w4 || aur.height !== h4 || now - aurT > 48) {
+      if (!aur) aur = document.createElement('canvas');
+      aur.width = w4;
+      aur.height = h4;
+      aurT = now;
+      const a2 = aur.getContext('2d');
+      a2.clearRect(0, 0, w4, h4);
+      a2.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 3; k++) {
+        const cx = w4 * (0.5 + 0.38 * Math.sin(now * 0.00012 * (k + 1) + k * 2.1));
+        const cy = h4 * (0.5 + 0.34 * Math.cos(now * 0.00010 * (k + 1.4) + k));
+        const r = Math.max(w4, h4) * (0.34 + 0.09 * k);
+        const hue = 346 + 20 * Math.sin(now * 0.00026 + k * 2.2);
+        const g = a2.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, hsl(hue, 88, 38, 0.14));
+        g.addColorStop(0.55, hsl(hue + 14, 82, 30, 0.05));
+        g.addColorStop(1, hsl(hue, 88, 40, 0));
+        a2.fillStyle = g;
+        a2.fillRect(0, 0, w4, h4);
+      }
+    }
+    ctx.drawImage(aur, 0, 0, W, H);
+  }
+
+  function stepPhysics(dt) {
+    const fdt = clamp(dt / 16.6667, 0.5, 2.2);
+
+    // Keyboard gravity mass movement
+    if (ptr.kb) {
+      const kSpd = (isMobile ? 4.5 : 6.2) * fdt;
+      if (keys.ArrowLeft) ptr.x -= kSpd;
+      if (keys.ArrowRight) ptr.x += kSpd;
+      if (keys.ArrowUp) ptr.y -= kSpd;
+      if (keys.ArrowDown) ptr.y += kSpd;
+      ptr.x = clamp(ptr.x, 12, W - 12);
+      ptr.y = clamp(ptr.y, 12, H - 12);
+    }
+
+    // Smooth parallax cursor
+    ptr.sx += ((ptr.on ? ptr.x : W * 0.5) - ptr.sx) * 0.05 * fdt;
+    ptr.sy += ((ptr.on ? ptr.y : H * 0.5) - ptr.sy) * 0.05 * fdt;
+
+    // Update ambient dust
+    for (let i = 0; i < dust.length; i++) {
+      const d = dust[i];
+      d.x += d.s * fdt;
+      if (d.x > W + 10) d.x = -10;
+    }
+
+    // Update ambient background network (exact gravity style of index.html dark())
+    const bgR = 230;
+    for (let i = 0; i < bgStars.length; i++) {
+      const p = bgStars[i];
+      if (ptr.on) {
+        const dx = ptr.x - p.X, dy = ptr.y - p.Y;
+        const d = Math.hypot(dx, dy);
+        if (d < bgR && d > 1) {
+          const f = (1 - d / bgR) * 0.06 * p.z * fdt;
+          p.vx += (dx / d) * f;
+          p.vy += (dy / d) * f;
+          p.g = Math.max(p.g, (1 - d / bgR) * 0.9);
+        }
+      }
+      const dr = Math.pow(0.965, fdt);
+      p.vx = p.vx * dr + p.dx * (1 - dr);
+      p.vy = p.vy * dr + p.dy * (1 - dr);
+      p.x += p.vx * fdt;
+      p.y += p.vy * fdt;
+      if (p.x < -30) p.x = W + 30;
+      if (p.x > W + 30) p.x = -30;
+      if (p.y < -30) p.y = H + 30;
+      if (p.y > H + 30) p.y = -30;
+      p.g *= Math.pow(0.955, fdt);
+    }
+
+    // Update expanding tap/click ripple waves
+    for (let rIdx = rings.length - 1; rIdx >= 0; rIdx--) {
+      const r = rings[rIdx];
+      r.r += r.v * fdt;
+      r.v *= Math.pow(0.988, fdt);
+      if (r.r > r.maxR) rings.splice(rIdx, 1);
+    }
+
+    // Update constellation pulses
+    for (let pIdx = pulses.length - 1; pIdx >= 0; pIdx--) {
+      const pl = pulses[pIdx];
+      pl.t += 0.055 * fdt;
+      if (pl.t >= 1) {
+        const lk = links[pl.lk];
+        if (lk) {
+          const endIdx = pl.dir > 0 ? lk.b : lk.a;
+          stars[endIdx].g = Math.max(stars[endIdx].g, 0.85);
+        }
+        pulses.splice(pIdx, 1);
+      }
+    }
+
+    // Update portrait stars: entrance convergence + pointer gravity + ripple wave + inertial spring return
+    const pullR = Math.min(185, S * 0.34);
+    const pullR2 = pullR * pullR;
+    const elapsed = (T - introStart) * 0.001;
+    let allArrived = true;
+
+    const kSpring = 0.056;
+    const damp = Math.pow(0.84, fdt);
+    const glowDecay = Math.pow(0.935, fdt);
+
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+
+      if (introActive) {
+        if (elapsed < s.delay) {
+          // Gently drift in background before its cue
+          s.x += Math.cos(s.ph + T * 0.0008) * 0.25 * fdt;
+          s.y += Math.sin(s.ph + T * 0.0008) * 0.25 * fdt;
+          allArrived = false;
+          continue;
+        }
+        const u = clamp((elapsed - s.delay) / 1.35, 0, 1);
+        const pull = (0.045 + u * u * 0.14) * fdt;
+        const dx = s.hx - s.x, dy = s.hy - s.y;
+        // Subtle spiral arc as stars arrive from the void
+        const swirl = (1 - u) * 0.018 * fdt;
+        s.vx = (s.vx + dx * pull - dy * swirl) * Math.pow(0.82, fdt);
+        s.vy = (s.vy + dy * pull + dx * swirl) * Math.pow(0.82, fdt);
+        s.x += s.vx * fdt;
+        s.y += s.vy * fdt;
+        const dist2 = dx * dx + dy * dy;
+        s.g = Math.max(s.g * glowDecay, clamp(Math.sqrt(dist2) / (S * 0.45), 0, 0.72) * (1 - u * 0.55));
+        if (dist2 > 0.35 || u < 1) {
+          allArrived = false;
+        } else {
+          s.x = s.hx;
+          s.y = s.hy;
+          s.vx = 0;
+          s.vy = 0;
+          s.arrived = 1;
+        }
+        continue;
+      }
+
+      // Pointer/finger/keyboard gravitational mass (same spirit as index.html dark(), balanced by home spring)
+      let ax = (s.hx - s.x) * kSpring;
+      let ay = (s.hy - s.y) * kSpring;
+
+      if (ptr.on) {
+        const dx = ptr.x - s.x;
+        const dy = ptr.y - s.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < pullR2 && d2 > 4) {
+          const d = Math.sqrt(d2);
+          const fall = 1 - d / pullR;
+          const force = fall * fall * (ptr.down ? 2.45 : 1.75) * (0.65 + s.z * 0.55);
+          const nx = dx / d, ny = dy / d;
+          // Radial attraction + whisper of orbital swirl
+          ax += nx * force - ny * force * 0.16;
+          ay += ny * force + nx * force * 0.16;
+          s.g = Math.max(s.g, fall * (ptr.down ? 1.0 : 0.88));
+        }
+      }
+
+      // Ripple waves sweeping across the face
+      for (let rIdx = 0; rIdx < rings.length; rIdx++) {
+        const r = rings[rIdx];
+        const dx = s.x - r.x, dy = s.y - r.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const band = 34;
+        const diff = Math.abs(d - r.r);
+        if (diff < band) {
+          const crest = (1 - diff / band) * (1 - r.r / r.maxR);
+          const kick = crest * 1.45 * (0.6 + s.z * 0.5);
+          ax += (dx / d) * kick;
+          ay += (dy / d) * kick;
+          s.g = Math.max(s.g, clamp(crest * 1.35, 0, 1));
+        }
+      }
+
+      s.vx = (s.vx + ax * fdt) * damp;
+      s.vy = (s.vy + ay * fdt) * damp;
+      s.x += s.vx * fdt;
+      s.y += s.vy * fdt;
+
+      // Snap tiny residual jitter so resting face stays razor-sharp
+      if (!ptr.on && !rings.length && Math.abs(s.hx - s.x) < 0.04 && Math.abs(s.hy - s.y) < 0.04 && Math.abs(s.vx) < 0.02 && Math.abs(s.vy) < 0.02) {
+        s.x = s.hx;
+        s.y = s.hy;
+        s.vx = 0;
+        s.vy = 0;
+      }
+
+      s.g *= glowDecay;
+      if (s.g < 0.006) s.g = 0;
+    }
+
+    if (introActive && allArrived) {
+      introActive = false;
+    }
+  }
+
+  // Bucketed high-speed Canvas 2D renderer for both Dark (stars) and Light (ink on paper)
+  const BUCKETS = 14;
+  const bStars = Array.from({ length: BUCKETS }, () => []);
+  const bHot = [];
+
+  function draw(now) {
+    const L = isLight();
+    const still = isReduced();
+    const hueAt = (x, y) => 350 + 22 * Math.sin((x + y) * 0.0021 + now * 0.0007);
+
+    // 1. Base site background
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = L ? '#F6F2F1' : '#0A0708';
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Subtle atmospheric depth (dark auroras / light warm paper halo)
+    if (!L) {
+      ctx.globalCompositeOperation = 'lighter';
+      drawAurora(now);
+      // Soft dark warm ember vignette behind portrait so stars sing without brightening the black
+      const [fcx, fcy] = srcToScreen(198, 152);
+      const pg = ctx.createRadialGradient(fcx, fcy, S * 0.04, fcx, fcy, S * 0.62);
+      pg.addColorStop(0, 'rgba(77, 3, 10, 0.13)');
+      pg.addColorStop(0.55, 'rgba(42, 6, 12, 0.05)');
+      pg.addColorStop(1, 'rgba(10, 7, 8, 0)');
+      ctx.fillStyle = pg;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const [fcx, fcy] = srcToScreen(198, 152);
+      const pg = ctx.createRadialGradient(fcx, fcy, S * 0.06, fcx, fcy, S * 0.68);
+      pg.addColorStop(0, 'rgba(255, 253, 252, 0.55)');
+      pg.addColorStop(0.65, 'rgba(246, 242, 241, 0)');
+      pg.addColorStop(1, 'rgba(221, 201, 203, 0.16)');
+      ctx.fillStyle = pg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const ox = (ptr.sx - W * 0.5) * -0.032;
+    const oy = (ptr.sy - H * 0.5) * -0.032;
+
+    // 3. Ambient cosmic dust
+    ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
+    for (let i = 0; i < dust.length; i++) {
+      const d = dust[i];
+      ctx.fillStyle = L ? `rgba(23,25,28,${(d.z * 0.28).toFixed(3)})` : `rgba(243,240,236,${(d.z * 0.42).toFixed(3)})`;
+      ctx.fillRect(d.x + ox * d.z, d.y + oy * d.z, 1, 1);
+    }
+
+    // 4. Ambient background constellation network (same world as index.html)
+    const LINK = isMobile ? 92 : 118;
+    for (let i = 0; i < bgStars.length; i++) {
+      const p = bgStars[i];
+      p.X = p.x + ox * p.z;
+      p.Y = p.y + oy * p.z;
+    }
+
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < bgStars.length; i++) {
+      const p = bgStars[i];
+      for (let j = i + 1; j < bgStars.length; j++) {
+        const q = bgStars[j];
+        const dx = p.X - q.X, dy = p.Y - q.Y;
+        if (dx > LINK || dx < -LINK || dy > LINK || dy < -LINK) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > LINK) continue;
+        const g = Math.max(p.g, q.g);
+        const al = (1 - d / LINK) * 0.24 * Math.min(p.z, q.z);
+        const h = hueAt(p.X, p.Y);
+        ctx.strokeStyle = L
+          ? (g > 0.12 ? hsl(h, 85, 42, Math.min(0.85, al * 1.4 + g * 0.5)) : `rgba(38,30,62,${(al * 1.15).toFixed(3)})`)
+          : (g > 0.12 ? hsl(h, 100, 62, Math.min(0.9, al + g * 0.55)) : hsl(h, 72, 74, al));
+        ctx.beginPath();
+        ctx.moveTo(p.X, p.Y);
+        ctx.lineTo(q.X, q.Y);
+        ctx.stroke();
+      }
+    }
+
+    // Bridge portrait outer rim anchors seamlessly into nearby background network stars
+    const bridgeR = isMobile ? 74 : 96;
+    ctx.lineWidth = 0.65;
+    for (let i = 0; i < bgStars.length; i++) {
+      const bp = bgStars[i];
+      let drawn = 0;
+      for (let j = 0; j < rimAnchors.length && drawn < 2; j += 3) {
+        const ps = stars[rimAnchors[j]];
+        const dx = bp.X - ps.x, dy = bp.Y - ps.y;
+        if (dx > bridgeR || dx < -bridgeR || dy > bridgeR || dy < -bridgeR) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > bridgeR || d < 12) continue;
+        const al = (1 - d / bridgeR) * 0.16 * ps.fade;
+        const g = Math.max(bp.g, ps.g);
+        ctx.strokeStyle = L
+          ? (g > 0.15 ? `rgba(184,20,28,${(al + g * 0.35).toFixed(3)})` : `rgba(38,30,62,${(al * 1.25).toFixed(3)})`)
+          : (g > 0.15 ? `rgba(255,95,82,${(al + g * 0.4).toFixed(3)})` : `rgba(235,190,192,${al.toFixed(3)})`);
+        ctx.beginPath();
+        ctx.moveTo(bp.X, bp.Y);
+        ctx.lineTo(ps.x, ps.y);
+        ctx.stroke();
+        drawn++;
+      }
+    }
+
+    // Draw ambient background stars (fade gently if drifting across the head silhouette)
+    const [hcx, hcy] = srcToScreen(198, 146);
+    const hRx = S * 0.24, hRy = S * 0.31;
+    for (let i = 0; i < bgStars.length; i++) {
+      const p = bgStars[i];
+      const ed = Math.hypot((p.X - hcx) / hRx, (p.Y - hcy) / hRy);
+      const maskA = smoothstep(0.82, 1.18, ed);
+      if (maskA < 0.04) continue;
+      const g = p.g;
+      const h = hueAt(p.X, p.Y);
+      const br = still ? 1 : (1 + 0.18 * Math.sin(now * 0.0025 + p.x));
+      if (g > 0.08) {
+        ctx.fillStyle = hsl(h, 94, L ? 42 : 66, (0.55 + g * 0.45) * maskA);
+      } else if (p.accent) {
+        ctx.fillStyle = L ? `rgba(184,20,28,${(0.62 * maskA).toFixed(3)})` : `rgba(255,96,82,${(0.72 * maskA).toFixed(3)})`;
+      } else {
+        ctx.fillStyle = L
+          ? `rgba(23,25,28,${((0.28 + 0.45 * p.z) * maskA).toFixed(3)})`
+          : `rgba(243,240,236,${((0.25 + 0.52 * p.z) * maskA).toFixed(3)})`;
+      }
+      ctx.beginPath();
+      ctx.arc(p.X, p.Y, p.r * br + g * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Portrait fine constellation lines (eyes, brows, nose, mouth, jaw & silhouette)
+    if (links.length) {
+      const lQuiet1 = [], lQuiet2 = [], lHot = [];
+      for (let i = 0; i < links.length; i++) {
+        const lk = links[i];
+        const a = stars[lk.a], b = stars[lk.b];
+        // Hide stretched lines during far entrance flight; let them crystallize as stars converge
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const maxDist = S * 0.11;
+        if (dx * dx + dy * dy > maxDist * maxDist) continue;
+        const g = Math.max(a.g, b.g);
+        if (g > 0.09) lHot.push(lk);
+        else if (lk.s > 0.46 || lk.rim) lQuiet2.push(lk);
+        else lQuiet1.push(lk);
+      }
+
+      ctx.lineWidth = isMobile ? 0.55 : 0.68;
+      if (lQuiet1.length) {
+        ctx.strokeStyle = L ? 'rgba(38, 30, 52, 0.16)' : 'rgba(232, 184, 188, 0.14)';
+        ctx.beginPath();
+        for (let i = 0; i < lQuiet1.length; i++) {
+          const a = stars[lQuiet1[i].a], b = stars[lQuiet1[i].b];
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+        }
+        ctx.stroke();
+      }
+      if (lQuiet2.length) {
+        ctx.strokeStyle = L ? 'rgba(23, 25, 28, 0.28)' : 'rgba(248, 212, 206, 0.27)';
+        ctx.beginPath();
+        for (let i = 0; i < lQuiet2.length; i++) {
+          const a = stars[lQuiet2[i].a], b = stars[lQuiet2[i].b];
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+        }
+        ctx.stroke();
+      }
+      if (lHot.length) {
+        ctx.lineWidth = isMobile ? 0.85 : 1.0;
+        for (let i = 0; i < lHot.length; i++) {
+          const a = stars[lHot[i].a], b = stars[lHot[i].b];
+          const g = Math.max(a.g, b.g);
+          ctx.strokeStyle = L
+            ? `rgba(184, 20, 28, ${clamp(0.24 + g * 0.65, 0, 0.92).toFixed(3)})`
+            : `rgba(255, ${Math.round(88 + g * 92)}, ${Math.round(74 + g * 48)}, ${clamp(0.22 + g * 0.72, 0, 0.95).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 6. Portrait stars (dark) / ink dots on paper (light)
+    for (let b = 0; b < BUCKETS; b++) bStars[b].length = 0;
+    bHot.length = 0;
+    const warmNodes = [];
+
+    const rScale = Math.pow(SCALE / 2.0, 0.82);
+
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const twinkle = still ? 1 : (1 + 0.045 * Math.sin(now * 0.0022 + s.ph));
+      const nodeBoost = s.node ? 1.14 : 1;
+
+      let weight, rad;
+      if (!L) {
+        // DARK MODE: luminance drives star brightness & size; sky breathes cleanly between stars
+        if (s.isHair) {
+          const sheen = smoothstep(0.11, 0.36, s.enh);
+          weight = (0.11 + sheen * 0.34 + s.rim * 0.44 + s.edge * 0.16) * s.fade;
+          rad = (0.42 + sheen * 0.46 + s.rim * 0.50) * rScale * s.mag;
+        } else {
+          const eyeLift = s.isEye ? 0.06 : 0;
+          const v = clamp((s.enh - 0.15 + eyeLift) / 0.68, 0, 1);
+          const vCurve = Math.pow(v, 1.15);
+          const rimW = s.isSuit ? s.rim * 0.12 : s.rim * 0.28;
+          weight = (vCurve * 0.96 + rimW + s.edge * 0.08 * v) * s.collarAtten * s.fade * twinkle;
+          // Crisp stellar radii with dark negative space between points so it reads as stars, not halftone
+          rad = (0.34 + Math.pow(v, 1.14) * 1.24 + (s.isSuit ? 0 : s.rim * 0.22)) * rScale * s.mag * nodeBoost * (s.isSuit ? 0.72 : 1);
+        }
+      } else {
+        // LIGHT MODE: fine pen-and-ink stippling on paper — darkness drives dot size & ink density
+        const d = clamp((0.84 - s.enh) / 0.72, 0, 1);
+        const dCurve = Math.pow(d, 0.96);
+        const suitScale = s.isSuit ? 0.56 : 1;
+        const hairCap = s.isHair ? 0.82 : 1;
+        weight = clamp((dCurve * 0.95 + s.edge * 0.20 + (s.isSuit ? s.rim * 0.12 : s.rim * 0.24)) * suitScale * s.fade, 0, 1);
+        rad = (0.30 + Math.pow(d, 1.02) * 1.16 * hairCap + (s.isSuit ? 0 : s.rim * 0.16)) * rScale * s.mag * (s.isSuit ? 0.78 : 1);
+      }
+
+      if (weight < 0.035 && s.g < 0.06) continue;
+
+      if (s.g > 0.06) {
+        bHot.push(s, rad + s.g * 1.15 * rScale, weight);
+      } else if (s.warm && s.node && weight > 0.32 && !s.isHair && !s.isEye) {
+        warmNodes.push(s.x, s.y, rad * 1.18, weight);
+      } else {
+        const bi = clamp(Math.floor(weight * (BUCKETS - 0.01)), 0, BUCKETS - 1);
+        bStars[bi].push(s.x, s.y, rad);
+      }
+    }
+
+    // Render resting buckets in 14 fast batched draw calls
+    ctx.globalCompositeOperation = 'source-over';
+    for (let b = 0; b < BUCKETS; b++) {
+      const arr = bStars[b];
+      if (!arr.length) continue;
+      const t = (b + 0.5) / BUCKETS;
+      if (!L) {
+        // Dark mode palette: dim deep crimson-ash -> warm rose-ivory -> #F3F0EC -> radiant #FFF7ED
+        let r, g, bl, al;
+        if (t < 0.35) {
+          const u = t / 0.35;
+          r = Math.round(lerp(148, 212, u));
+          g = Math.round(lerp(70, 168, u));
+          bl = Math.round(lerp(78, 172, u));
+          al = lerp(0.16, 0.45, u);
+        } else if (t < 0.78) {
+          const u = (t - 0.35) / 0.43;
+          r = Math.round(lerp(212, 243, u));
+          g = Math.round(lerp(168, 240, u));
+          bl = Math.round(lerp(172, 236, u));
+          al = lerp(0.45, 0.92, u);
+        } else {
+          const u = (t - 0.78) / 0.22;
+          r = Math.round(lerp(243, 255, u));
+          g = Math.round(lerp(240, 244, u));
+          bl = Math.round(lerp(236, 224, u));
+          al = lerp(0.92, 1.0, u);
+        }
+        ctx.fillStyle = `rgba(${r},${g},${bl},${al.toFixed(3)})`;
+      } else {
+        // Light mode palette: whisper sepia-graphite -> charcoal ink -> rich #17191C ink
+        const r = Math.round(lerp(72, 23, t));
+        const g = Math.round(lerp(62, 25, t));
+        const bl = Math.round(lerp(66, 28, t));
+        const al = lerp(0.10, 0.95, Math.pow(t, 0.90));
+        ctx.fillStyle = `rgba(${r},${g},${bl},${al.toFixed(3)})`;
+      }
+      ctx.beginPath();
+      for (let i = 0; i < arr.length; i += 3) {
+        const x = arr[i], y = arr[i + 1], rad = arr[i + 2];
+        ctx.moveTo(x + rad, y);
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    // Rare subtle signature ember/crimson constellation stars (tying portrait into the portfolio's live network)
+    if (warmNodes.length) {
+      ctx.fillStyle = L ? 'rgba(184, 20, 28, 0.72)' : 'rgba(255, 198, 148, 0.95)';
+      ctx.beginPath();
+      for (let i = 0; i < warmNodes.length; i += 4) {
+        const x = warmNodes[i], y = warmNodes[i + 1], rad = warmNodes[i + 2];
+        ctx.moveTo(x + rad, y);
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    // Subtle soft starlight halo on the peak brightest stars in dark mode (sprites, zero shadowBlur)
+    if (!L) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.28;
+      const peakArr = bStars[BUCKETS - 1];
+      for (let i = 0; i < peakArr.length; i += 6) {
+        const x = peakArr[i], y = peakArr[i + 1], rad = peakArr[i + 2];
+        const sz = rad * 4.6;
+        ctx.drawImage(sprites.ivory, x - sz * 0.5, y - sz * 0.5, sz, sz);
+      }
+      ctx.globalAlpha = 0.22;
+      for (let i = 0; i < warmNodes.length; i += 4) {
+        const x = warmNodes[i], y = warmNodes[i + 1], rad = warmNodes[i + 2];
+        const sz = rad * 5.2;
+        ctx.drawImage(sprites.ember, x - sz * 0.5, y - sz * 0.5, sz, sz);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Render energized stars (pulled by pointer gravity or lit by ripple wave)
+    if (bHot.length) {
+      ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
+      for (let i = 0; i < bHot.length; i += 3) {
+        const s = bHot[i];
+        const rad = bHot[i + 1];
+        const weight = bHot[i + 2];
+        const g = s.g;
+        if (!L) {
+          // Gargantúa ember ramp: #EB1F1A -> #FF7529 -> #FFD494 -> #FFF7ED
+          const h = lerp(356, 36, clamp(g * 1.1, 0, 1)) % 360;
+          const l = lerp(56, 86, g);
+          ctx.fillStyle = hsl(h, 96, l, clamp(0.45 + weight * 0.4 + g * 0.55, 0, 1));
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+          if (g > 0.28) {
+            const sz = rad * (4.2 + g * 3.2);
+            ctx.globalAlpha = g * 0.55;
+            ctx.drawImage(g > 0.62 ? sprites.ember : sprites.crimson, s.x - sz * 0.5, s.y - sz * 0.5, sz, sz);
+            ctx.globalAlpha = 1;
+          }
+        } else {
+          // Light mode energized ink: #B8141C crimson ink flare
+          const al = clamp(0.32 + weight * 0.5 + g * 0.5, 0, 0.98);
+          ctx.fillStyle = `rgba(184, 20, 28, ${al.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+          if (g > 0.42) {
+            const sz = rad * 4.5;
+            ctx.globalAlpha = g * 0.24;
+            ctx.drawImage(sprites.ink, s.x - sz * 0.5, s.y - sz * 0.5, sz, sz);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    // 7. Traveling pulses along constellation edges
+    if (pulses.length) {
+      ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < pulses.length; i++) {
+        const pl = pulses[i];
+        const lk = links[pl.lk];
+        if (!lk) continue;
+        const a = stars[pl.dir > 0 ? lk.a : lk.b];
+        const b = stars[pl.dir > 0 ? lk.b : lk.a];
+        const t1 = pl.t;
+        const t0 = Math.max(0, t1 - 0.42);
+        const x0 = lerp(a.x, b.x, t0), y0 = lerp(a.y, b.y, t0);
+        const x1 = lerp(a.x, b.x, t1), y1 = lerp(a.y, b.y, t1);
+        ctx.strokeStyle = L ? 'rgba(184, 20, 28, 0.78)' : 'rgba(255, 212, 148, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+    }
+
+    // 8. Expanding wave rings (matching index.html dark() rings)
+    if (rings.length) {
+      ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
+      for (let i = 0; i < rings.length; i++) {
+        const r = rings[i];
+        const a = clamp(1 - r.r / r.maxR, 0, 1);
+        ctx.strokeStyle = L
+          ? `rgba(184, 20, 28, ${(a * 0.42).toFixed(3)})`
+          : hsl((342 + r.r * 0.08) % 360, 96, 66, a * 0.48);
+        ctx.lineWidth = 2.0 * a + 0.4;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 9. Pointer gravitational glow & tether lines (same signature as index.html dark())
+    if (ptr.on && !still) {
+      ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
+      const ch = hueAt(ptr.x, ptr.y);
+      const rad = 140;
+      const cg = ctx.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, rad);
+      if (L) {
+        cg.addColorStop(0, 'rgba(184, 20, 28, 0.14)');
+        cg.addColorStop(1, 'rgba(184, 20, 28, 0)');
+      } else {
+        cg.addColorStop(0, hsl(ch, 100, 60, 0.20));
+        cg.addColorStop(1, hsl(ch, 100, 60, 0));
+      }
+      ctx.fillStyle = cg;
+      ctx.fillRect(ptr.x - rad, ptr.y - rad, rad * 2, rad * 2);
+
+      // Subtle gravitational tethers to nearest constellation nodes
+      const tetherR = Math.min(135, S * 0.26);
+      ctx.lineWidth = 0.75;
+      let tCount = 0;
+      for (let i = 0; i < stars.length && tCount < 22; i++) {
+        const s = stars[i];
+        if (!s.node) continue;
+        const dx = ptr.x - s.x, dy = ptr.y - s.y;
+        if (dx > tetherR || dx < -tetherR || dy > tetherR || dy < -tetherR) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > tetherR || d < 4) continue;
+        const al = (1 - d / tetherR) * (L ? 0.36 : 0.42);
+        ctx.strokeStyle = L ? `rgba(184,20,28,${al.toFixed(3)})` : hsl(ch, 96, 66, al);
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(ptr.x, ptr.y);
+        ctx.stroke();
+        tCount++;
+      }
+
+      // Keyboard cursor indicator so keyboard users see where their gravity mass sits
+      if (ptr.kb) {
+        ctx.strokeStyle = L ? '#B8141C' : '#FF4A52';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(ptr.x, ptr.y, 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function frame(now) {
+    rafId = 0;
+    if (!running || document.hidden || !inView) return;
+    const dt = lastNow ? now - lastNow : 16.67;
+    lastNow = now;
+    T += clamp(dt, 0, 50);
+
+    if (isReduced()) {
+      draw(T);
+      running = false;
+      return;
+    }
+
+    stepPhysics(dt);
+    draw(T);
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function ensureLoop() {
+    if (isReduced()) {
+      draw(T);
+      return;
+    }
+    if (running || document.hidden || !inView) return;
+    running = true;
+    lastNow = 0;
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function stopLoop() {
+    running = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  // Visibility & off-screen pause
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopLoop();
+    else if (!isReduced() && inView) ensureLoop();
+  });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      const vis = entries[0] && entries[0].isIntersecting;
+      inView = !!vis;
+      if (!inView) stopLoop();
+      else if (isReduced()) draw(T);
+      else ensureLoop();
+    }, { threshold: 0.02 }).observe(cv);
+  }
+
+  // Pointer & touch interactions
+  cv.addEventListener('pointerdown', (e) => {
+    const r = cv.getBoundingClientRect();
+    ptr.x = e.clientX - r.left;
+    ptr.y = e.clientY - r.top;
+    ptr.on = true;
+    ptr.down = true;
+    ptr.kb = false;
+    ptr.downX = ptr.x;
+    ptr.downY = ptr.y;
+    ptr.downT = performance.now();
+    if (e.pointerType !== 'mouse' && cv.setPointerCapture) {
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    if (!isReduced()) ensureLoop();
+  });
+
+  cv.addEventListener('pointermove', (e) => {
+    const r = cv.getBoundingClientRect();
+    ptr.x = e.clientX - r.left;
+    ptr.y = e.clientY - r.top;
+    ptr.on = true;
+    ptr.kb = false;
+    if (!isReduced()) ensureLoop();
+  });
+
+  cv.addEventListener('pointerup', (e) => {
+    const r = cv.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    const moved = Math.hypot(x - ptr.downX, y - ptr.downY);
+    const dt = performance.now() - ptr.downT;
+    ptr.down = false;
+    if (moved < 24 && dt < 420) triggerWave(x, y);
+    if (e.pointerType !== 'mouse') ptr.on = false;
+  });
+
+  cv.addEventListener('pointercancel', () => {
+    ptr.down = false;
+    ptr.on = false;
+  });
+
+  cv.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse' && !ptr.kb) {
+      ptr.on = false;
+      ptr.down = false;
+    }
+  });
+
+  // Keyboard interactions (arrows move gravity mass, Space/Enter launches wave, R reassembles, Esc releases)
+  cv.addEventListener('keydown', (e) => {
+    if (e.key in keys) {
+      e.preventDefault();
+      keys[e.key] = true;
+      if (!ptr.kb) {
+        const [fcx, fcy] = srcToScreen(198, 148);
+        ptr.x = fcx;
+        ptr.y = fcy;
+        ptr.kb = true;
+      }
+      ptr.on = true;
+      if (!isReduced()) ensureLoop();
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      const [fcx, fcy] = srcToScreen(198, 148);
+      triggerWave(ptr.kb ? ptr.x : fcx, ptr.kb ? ptr.y : fcy);
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      replayEntrance();
+    } else if (e.key === 'Escape') {
+      ptr.on = false;
+      ptr.kb = false;
+    }
+  });
+
+  cv.addEventListener('keyup', (e) => {
+    if (e.key in keys) keys[e.key] = false;
+  });
+
+  cv.addEventListener('blur', () => {
+    keys.ArrowUp = keys.ArrowDown = keys.ArrowLeft = keys.ArrowRight = false;
+    if (ptr.kb) { ptr.kb = false; ptr.on = false; }
+  });
+
+  // Resize handling
+  let rTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(rTimer);
+    rTimer = setTimeout(() => {
+      const prevMobile = isMobile;
+      computeLayout();
+      buildBackground();
+      if (imgReady) {
+        if (prevMobile !== isMobile) buildConstellation(false);
+        else updateLayoutKeepStars();
+      }
+      draw(T);
+    }, 80);
+  });
+
+  // Boot: load Juan's real cutout photo and build the constellation
+  computeLayout();
+  buildBackground();
+  draw(0);
+
+  const img = new Image();
+  img.onload = () => {
+    analyzeImage(img);
+    buildConstellation(!isReduced());
+    draw(T);
+    if (!isReduced()) ensureLoop();
+  };
+  img.src = 'juan.png';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Propuestas para sinleeke.github.io</title>
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<script>
+(function(){var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('jj-prefs')||'{}')}catch(e){}
+d.dataset.theme=s.theme||'dark';d.dataset.motion=s.motion||(matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'normal');
+d.dataset.lang='es';try{sessionStorage.setItem('jj-intro','1')}catch(e){}})()
+</script>
+<link rel="stylesheet" href="pagina.css">
+</head>
+<body>
+<a class="salta" href="#frase">Saltar a las propuestas</a>
+<header class="barra">
+  <nav aria-label="Ideas"><a href="#frase">Frase</a><a href="#juego">Juego</a><a href="#numeros">Números</a><a href="#muro">Muro</a><a href="#retrato">Retrato</a><a href="#preguntas">Preguntas</a></nav>
+  <div class="mandos">
+    <button type="button" id="tema">Claro</button>
+    <button type="button" id="idioma" aria-pressed="false">Inglés</button>
+    <button type="button" id="mov" aria-pressed="false">Sin movimiento</button>
+    <a class="btn" href="#elecciones" id="cuenta">0 de 5 elegidas</a>
+  </div>
+</header>
+
+<main>
+<section class="abre">
+  <h1>Cinco ideas para elegir</h1>
+  <p>Todo lo que se mueve aquí está vivo: tócalo. Marca lo que te gusta y al final copias tus elecciones con un botón. No he cambiado nada de tu sitio.</p>
+</section>
+
+<section id="frase">
+  <h2>Una frase</h2>
+  <p class="porque">Reemplaza a “Disponible para práctica” y al párrafo de la portada. Tu nombre sigue gigante arriba, así que la frase no lo repite. Elige una y mírala puesta en tu sitio.</p>
+  <div class="practica">
+    <label for="lugar">¿Dónde haces tu práctica?</label>
+    <input id="lugar" type="text" maxlength="60" autocomplete="off" placeholder="Empresa, o el rubro si no puedes nombrarla">
+    <label class="chk"><input type="checkbox" id="sinlugar"> No mencionarla</label>
+  </div>
+  <div class="par">
+  <div class="frases" id="frases" role="radiogroup" aria-label="Frases para la portada"></div>
+  <div class="marco sitio" data-id="portada" data-src="../index.html" data-w="1440" data-h="860" data-titulo="Tu portada con la frase elegida"></div>
+  </div>
+</section>
+
+<section id="juego">
+  <h2>Algo para jugar</h2>
+  <div class="dos">
+    <div>
+      <h3>Que se note que las demos se tocan</h3>
+      <p>Al llegar a una demo, una chispa del agujero cae sobre un control y hace la primera jugada sola, una vez. Después queda un botón con la acción escrita, hasta que la tocas.</p>
+      <p>En la portada, el botón principal lleva directo al juego. Con “reducir movimiento” la chispa no aparece y queda solo el botón.</p>
+    </div>
+    <dl class="verbos">
+      <div><dt>UFC</dt><dd>Arma una pelea</dd></div>
+      <div><dt>Velo</dt><dd>Mueve las bandas</dd></div>
+      <div><dt>La Divine</dt><dd>Siéntate en la sala</dd></div>
+      <div><dt>Rocas</dt><dd>Identifica una roca</dd></div>
+      <div><dt>VoyBus</dt><dd>Avísale al conductor</dd></div>
+    </dl>
+  </div>
+  <h3>El minijuego: elige 2 para prototipar</h3>
+  <p class="porque">Cuatro ideas de cada modelo, escritas sin ver las de los demás. Las marcadas como “mi voto” son las que yo haría.</p>
+  <div id="juegos" class="juegos"></div>
+</section>
+
+<section id="numeros">
+  <h2>Números reales</h2>
+  <p class="porque">Uno por proyecto, junto a su nombre. Desmarca los que no quieras. Descargas y estrellas quedan fuera porque hoy son pocas.</p>
+  <div id="cifras" class="cifras"></div>
+</section>
+
+<section id="muro">
+  <h2>El muro de visitas</h2>
+  <p class="porque">Haz una tarjeta en cada uno, ojalá también en tamaño celular. Lo que envíes aquí no se guarda.</p>
+  <div class="opciones" data-grupo="muro">
+    <article><div class="cab"><h3>El cielo</h3><p>Dibujas con luz dentro del agujero negro. Al enviarla, el agujero la expulsa y queda en el cielo, unida a las demás.</p></div>
+      <div class="marco" data-id="muro-cielo" data-src="muro-cielo/index.html" data-h="860" data-titulo="Muro: el cielo"></div></article>
+    <article><div class="cab"><h3>La obra</h3><p>Dibujas en pixel art. Clawd toma tu tarjeta y la clava en un muro que crece fila por fila.</p></div>
+      <div class="marco" data-id="muro-obra" data-src="muro-obra/index.html" data-h="860" data-titulo="Muro: la obra"></div></article>
+  </div>
+
+  <h3>Dónde se guardan</h3>
+  <div class="tabla"><table>
+    <thead><tr><th scope="col">Opción</th><th scope="col">Costo</th><th scope="col">Lo bueno</th><th scope="col">Lo malo</th><th scope="col">Elige</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Cloudflare <small>mi recomendación</small></th><td>$0 hasta 100.000 visitas al muro por día y 500 MB: más de 100.000 tarjetas</td><td>No se duerme. Si se pasa del límite, falla hasta el otro día, pero no te cobra.</td><td>Tienes que crear una cuenta gratis. Son unas 100 líneas de código aparte del sitio.</td><td><label class="chk"><input type="radio" name="guardar" value="Cloudflare"> Esta</label></td></tr>
+      <tr><th scope="row">Supabase</th><td>$0 con 500 MB, o US$25 al mes</td><td>Trae un panel para ver las tarjetas como planilla.</td><td>El plan gratis se pausa si en una semana casi nadie lo usa, y ahí el muro se cae.</td><td><label class="chk"><input type="radio" name="guardar" value="Supabase"> Esta</label></td></tr>
+    </tbody></table></div>
+
+  <h3>Cómo evitas dibujos ofensivos</h3>
+  <div class="tabla"><table>
+    <thead><tr><th scope="col">Defensa</th><th scope="col">Costo</th><th scope="col">Qué hace</th><th scope="col">Usar</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Tú apruebas <small>imprescindible</small></th><td>$0 y unos segundos por tarjeta</td><td>Nadie más ve una tarjeta hasta que la apruebas desde una página privada en tu celular. Quien la hizo la ve al tiro, con el aviso de que falta tu visto bueno.</td><td><label class="chk"><input type="checkbox" name="defensa" value="Yo apruebo cada una" checked> Sí</label></td></tr>
+      <tr><th scope="row">Freno a los robots <small>recomendado</small></th><td>$0 con Cloudflare Turnstile</td><td>Comprueba que es una persona, casi siempre sin preguntar nada, y limita cuántas tarjetas manda cada una.</td><td><label class="chk"><input type="checkbox" name="defensa" value="Freno a los robots" checked> Sí</label></td></tr>
+      <tr><th scope="row">Filtro automático <small>más adelante</small></th><td>Menos de US$1 cada 1.000 tarjetas (estimación mía con Claude Haiku 5.5)</td><td>Una IA mira el dibujo y el texto y esconde lo feo antes de que lo veas tú. No es perfecto, así que ayuda pero no reemplaza tu aprobación. Vale la pena solo si llegan muchas.</td><td><label class="chk"><input type="checkbox" name="defensa" value="Filtro automático"> Sí</label></td></tr>
+    </tbody></table></div>
+  <p class="fuentes">Precios vistos el 21-12-2026 en <a href="https://developers.cloudflare.com/workers/platform/limits/">Workers</a>, <a href="https://developers.cloudflare.com/d1/platform/limits/">D1</a>, <a href="https://developers.cloudflare.com/turnstile/plans/">Turnstile</a>, <a href="https://supabase.com/pricing">Supabase</a> y <a href="https://platform.claude.com/docs/en/models/haiku-5-5/overview">Claude Haiku 5.5</a>.</p>
+</section>
+
+<section id="retrato">
+  <h2>Solo tú</h2>
+  <p class="porque">Los tres salen de tu foto actual, que mide 400 × 400: tus rasgos no se tocaron. Con una foto más grande se verán mejor.</p>
+  <div class="opciones" data-grupo="retrato">
+    <article><div class="cab"><h3>Órbitas</h3><p>Tu cara está hecha de la misma luz que gira alrededor del agujero. De lado es un disco; de frente apareces tú.</p></div>
+      <div class="marco" data-id="retrato-orbitas" data-src="retrato-orbitas/index.html" data-h="720" data-titulo="Retrato: órbitas"></div></article>
+    <article><div class="cab"><h3>Constelación</h3><p>Las estrellas del fondo se juntan y te forman. El puntero las atrae con la gravedad del sitio.</p></div>
+      <div class="marco" data-id="retrato-estrellas" data-src="retrato-estrellas/index.html" data-h="720" data-titulo="Retrato: constelación"></div></article>
+    <article><div class="cab"><h3>Eclipse</h3><p>Tu foto de verdad, iluminada por el agujero que tienes detrás. El puntero mueve la luz.</p></div>
+      <div class="marco" data-id="retrato-eclipse" data-src="retrato-eclipse/index.html" data-h="720" data-titulo="Retrato: eclipse"></div></article>
+  </div>
+  <h3>Qué necesito de ti</h3>
+  <ul class="pide" id="pide"></ul>
+</section>
+
+<section id="preguntas">
+  <h2>Lo que no sé de ti</h2>
+  <p class="porque">Responde lo que quieras. Va incluido cuando copies tus elecciones.</p>
+  <div class="preguntas" id="lista-preguntas"></div>
+</section>
+
+<section id="elecciones">
+  <h2>Tus elecciones</h2>
+  <pre id="resumen" tabindex="0" aria-label="Resumen de tus elecciones"></pre>
+  <button type="button" class="btn grande" id="copiar">Copiar mis elecciones</button>
+  <p id="aviso" role="status"></p>
+</section>
+</main>
+<script src="datos.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

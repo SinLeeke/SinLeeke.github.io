@@ -1,0 +1,32 @@
+{
+ "pasos": [
+  {
+   "id": "muro-cielo",
+   "rol": "builder",
+   "dificultad": "alta",
+   "modelo": "claude:opus:high",
+   "archivos": [
+    "propuestas/muro-cielo/"
+   ],
+   "encargo": "Lee primero `propuestas/brief.md` completo y mira las imágenes de `propuestas/base/`. Eres el diseñador y quien programa: las decisiones visuales son tuyas dentro de ese mundo. No edites index.html ni nada fuera de tu carpeta. El index.html muestra la sección completa: título, muro con tarjetas y la forma de hacer una. Una tarjeta lleva un mensaje (hasta 90 caracteres), un dibujo o los dos, y un nombre opcional. Hacer una toma menos de 20 segundos, sin cuenta, y en el celular se hace con el pulgar: dibujar no debe mover la página, y hay deshacer y borrar. Cuida el momento en que la tarjeta queda puesta en el muro: es el premio. Después de enviarla, el autor la ve en su lugar con un aviso claro de que los demás la verán cuando Juan la apruebe. Guarda solo en memoria (sin servidor), con el dibujo como trazos o celdas en JSON de menos de 4 KB, y deja `crearTarjeta(datos)` y `leerTarjetas()` separadas para conectar un servidor después. Pon unas 14 tarjetas de muestra dibujadas por código, variadas y creíbles como dibujos de visitas, sin nombres de personas reales, y una línea discreta que diga que son de ejemplo. Los mensajes se leen sin abrir nada, a 14 px o más. Con teclado y lector de pantalla se pueden recorrer las tarjetas y escribir una. Diseña también el muro vacío y el envío sin contenido. No copies el muro de polaroids con chinches. La idea a desarrollar: dibujas dentro del agujero. La sombra del agujero negro, un círculo negro con su anillo encendido, es la superficie donde se dibuja con luz: el trazo sale al rojo blanco y se enfría a brasa. Al enviarla, el agujero expulsa la tarjeta y queda en el cielo del sitio, unida por líneas a sus vecinas como una constelación que crece con cada visita. El muro es ese cielo: se arrastra con el dedo o el mouse, con inercia, y las más nuevas brillan más. En claro es el agujero blanco y se dibuja con tinta roja. Resuelve que se lea de un vistazo y que no sea un mapa donde uno se pierde. Mira también `propuestas/muro-obra/` (la otra propuesta de muro): la tuya tiene que ser claramente distinta en mecánica y en imagen, y compartir el mismo formato de datos si te sirve. Las tarjetas de ejemplo suenan a visitas de verdad (un saludo, un chiste, un dibujo torpe), no a elogios del sitio.",
+   "verificar": "node pruebas/propuesta.mjs muro-cielo",
+   "comandos": [
+    "node *"
+   ]
+  },
+  {
+   "id": "retrato-estrellas",
+   "rol": "builder",
+   "dificultad": "alta",
+   "modelo": "antigravity:gemini-4-neon-high",
+   "archivos": [
+    "propuestas/retrato-estrellas/"
+   ],
+   "encargo": "Lee `propuestas/brief.md`. Tu primera versión ya está en `propuestas/retrato-estrellas/`: corrígela, no partas de cero salvo que convenga. Edita solo esa carpeta. Lo que falla, visto en las capturas: en oscuro los ojos desaparecen dentro de una franja negra y la cara parece un antifaz, no se reconoce a Juan; la cabeza ocupa solo unos 190 px de los 1440; el fondo tiene una mancha café y rejilla visible; en claro los ojos y la nariz casi no están. Lo que tiene que pasar: que cualquiera que lo conozca diga 'es Juan' en un segundo, en los dos temas y también a 390 px. La vara de calidad es `propuestas/retrato-orbitas/` (ábrela y mírala): ahí los ojos, la nariz y la boca se leen. Cómo llegar: cabeza y hombros ocupan cerca del 80 % del alto. Entre 12.000 y 22.000 estrellas finas (0,6 a 1,7 px) dibujadas de una vez (WebGL con gl.POINTS o ImageData), con la densidad y el brillo siguiendo la luminancia de la foto después de subir el contraste local de la cara, para que iris, blanco del ojo, párpado, cejas, aletas de la nariz y labios queden separados. Ninguna línea cruza los ojos ni la boca: las líneas viven en pelo, hombros y cielo. El pelo es oscuro, con pocas estrellas que sigan los mechones y un borde encendido. Fondo liso #0A0708 u #F6F2F1. Unas pocas estrellas grandes en brasa dan el acento. Se conserva lo bueno: gravedad del puntero, onda al tocar, llegada desde el fondo, teclado, temas, idiomas y movimiento reducido. Los rasgos no se inventan ni se deforman en reposo. Comprueba con la vista: reduce tu captura a 120 px de ancho, ponla al lado de la foto y mira si es la misma persona; itera hasta que lo sea. Actualiza `propuesta.md`.",
+   "verificar": "node pruebas/propuesta.mjs retrato-estrellas",
+   "comandos": [
+    "node *"
+   ]
+  }
+ ]
+}

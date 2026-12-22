@@ -1,0 +1,18 @@
+{
+ "pasos": [
+  {
+   "id": "juegos-carbon",
+   "rol": "builder",
+   "dificultad": "alta",
+   "modelo": "antigravity:gemini-4-carbon-high",
+   "archivos": [
+    "propuestas/juegos/carbon.md"
+   ],
+   "encargo": "Lee `propuestas/brief.md` y las secciones de proyectos de `index.html` (líneas 707-970). Propón 4 ideas de minijuego propio para el portafolio de Juan, sin código. El porqué: en vez de mirar capturas, la gente prueba algo hecho por él y le dan ganas de repetir. Cada idea: un nombre corto y exactamente 3 líneas: (1) qué haces con el dedo o el mouse, (2) por qué quieres repetir, (3) por qué solo calza en el sitio de Juan. Se entiende sin instrucciones en 5 segundos, una partida dura menos de un minuto y funciona con dedo, mouse y teclado. Que las 4 sean distintas entre sí en mecánica, no solo en tema, y que al menos dos no usen el agujero negro. Prohibido: adivinar peleas de la UFC, trivia y clones de juegos clásicos (nada de snake, tetris, breakout, flappy, memorice, asteroids, 2048, pong ni sus variantes disfrazadas). Descarta tus primeras ideas obvias antes de escribir. Escribe solo el archivo pedido, en español simple, con un título de nivel 2 por idea y las 3 líneas debajo. Archivo: `propuestas/juegos/carbon.md`.",
+   "verificar": "node -e \"const t=require('fs').readFileSync('propuestas/juegos/carbon.md','utf8');const n=(t.match(/^## /gm)||[]).length;if(n!==4){console.log('deben ser 4 ideas, hay '+n);process.exit(1)}console.log('OK 4 ideas')\"",
+   "comandos": [
+    "node *"
+   ]
+  }
+ ]
+}

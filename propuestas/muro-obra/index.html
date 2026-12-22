@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-lang="es" data-motion="normal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El muro de la obra</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      var q = new URLSearchParams(location.search);
+      var theme = q.get('theme') === 'light' ? 'light' : 'dark';
+      var lang = q.get('lang') === 'en' ? 'en' : 'es';
+      var m = q.get('motion');
+      var motion = m === 'reduce' ? 'reduce'
+        : m === 'normal' ? 'normal'
+        : (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'normal');
+      d.dataset.theme = theme;
+      d.dataset.lang = lang;
+      d.dataset.motion = motion;
+      d.lang = lang;
+    })();
+  </script>
+</head>
+<body>
+  <main class="obra-shell" id="muro-obra">
+    <header class="obra-head">
+      <div class="obra-title-wrap">
+        <h1 class="obra-title" id="t-titulo">El muro de la <span>obra</span></h1>
+        <p class="obra-lead" id="t-subtitulo">Deja un mensaje corto o un dibujo en 12 por 12. Clawd lo lleva a la hilada libre y lo clava en el muro.</p>
+      </div>
+      <div class="obra-head-actions">
+        <span class="obra-count" id="muro-contador" aria-live="polite">14 ladrillos</span>
+        <button type="button" class="btn accent btn-mobile-toggle" id="btn-abrir-banco" aria-expanded="false" aria-controls="banco-obra">
+          Poner un ladrillo
+        </button>
+      </div>
+    </header>
+
+    <div class="aviso-muro" id="aviso-muro" role="status" aria-live="polite" hidden></div>
+
+    <div class="obra-layout">
+      <section class="obra-zona-muro" aria-labelledby="t-titulo">
+        <div class="clawd-bar">
+          <canvas id="clawd-canvas" aria-label="Clawd con casco en la hilada activa del muro"></canvas>
+        </div>
+        <div class="muro-marco" id="muro-marco">
+          <div class="muro-hiladas" id="muro-hiladas"></div>
+        </div>
+        <div class="muro-pie">
+          <p class="nota-ejemplos" id="t-ejemplos">Las tarjetas iniciales son de ejemplo para mostrar el muro.</p>
+          <button type="button" class="btn-link" id="btn-toggle-vacio">Ver muro vacío</button>
+        </div>
+      </section>
+
+      <aside class="obra-banco cerrado-movil" id="banco-obra" aria-labelledby="t-banco">
+        <div class="banco-head">
+          <h2 class="banco-title" id="t-banco">Tu ladrillo</h2>
+          <span class="banco-hint" id="t-tiempo">Sin cuenta, en segundos</span>
+        </div>
+
+        <form id="form-ladrillo" novalidate>
+          <div class="pixel-bloque">
+            <div class="campo-top">
+              <label for="pixel-editor" id="t-lbl-dibujo">Dibujo pixel art (opcional)</label>
+              <span class="contador" id="t-teclado-hint">12×12</span>
+            </div>
+            <div class="pixel-marco">
+              <div class="pixel-canvas-wrap" id="pixel-wrap">
+                <canvas
+                  id="pixel-editor"
+                  width="216"
+                  height="216"
+                  tabindex="0"
+                  role="application"
+                  aria-describedby="pixel-ayuda"
+                ></canvas>
+                <span class="sr-only" id="pixel-ayuda">Usa flechas para moverte por la grilla de 12 por 12, espacio o enter para pintar o borrar, teclas 1 a 6 para cambiar de color y Z para deshacer.</span>
+              </div>
+
+              <div class="pixel-herramientas">
+                <div class="paleta" id="paleta-colores" role="group" aria-label="Colores del sitio"></div>
+              </div>
+            </div>
+            <div class="pixel-acciones">
+              <button type="button" class="tool-btn" id="btn-goma" aria-pressed="false">Goma</button>
+              <button type="button" class="tool-btn" id="btn-deshacer" disabled>Deshacer</button>
+              <button type="button" class="tool-btn" id="btn-borrar" disabled>Borrar</button>
+            </div>
+          </div>
+
+          <div class="campo">
+            <div class="campo-top">
+              <label for="campo-mensaje" id="t-lbl-mensaje">Mensaje (opcional)</label>
+              <span class="contador" id="contador-mensaje">0 / 90</span>
+            </div>
+            <textarea
+              id="campo-mensaje"
+              name="mensaje"
+              rows="2"
+              maxlength="90"
+              placeholder="Una línea corta para el muro..."
+            ></textarea>
+          </div>
+
+          <div class="campo">
+            <div class="campo-top">
+              <label for="campo-autor" id="t-lbl-autor">Firma (opcional)</label>
+            </div>
+            <input
+              id="campo-autor"
+              name="autor"
+              type="text"
+              maxlength="24"
+              autocomplete="nickname"
+              placeholder="Anónimo si lo dejas vacío"
+            >
+          </div>
+
+          <div class="banco-enviar">
+            <button type="submit" class="btn accent" id="btn-clavar">Clavar en el muro</button>
+            <div class="aviso-form" id="aviso-form" role="alert" aria-live="assertive"></div>
+          </div>
+        </form>
+      </aside>
+    </div>
+
+    <div class="sr-only" id="sr-live" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <script defer src="datos.js"></script>
+  <script defer src="clawd.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
