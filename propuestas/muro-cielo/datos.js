@@ -1,6 +1,6 @@
 /* Datos del cielo, solo en memoria. La vista usa leerTarjetas() y crearTarjeta(datos): para conectar un servidor se cambia
    el interior de esas dos funciones. Una tarjeta es {id, mensaje, autor, dibujo, color, estado, ejemplo, creada};
-   dibujo = {w:256, h:192, trazos:[[color, grosor, x, y, dx, dy, dx, dy…]…]}: enteros, cada punto como diferencia con el anterior. */
+   dibujo = {w:256, h:192, trazos:[[color, grosor, x, y, dx, dy, dx, dy…]…]}: enteros, grosor de 2 a 44, cada punto como diferencia con el anterior. */
 window.CieloDatos = (() => {
   'use strict';
   const ANCHO = 256, ALTO = 192, MAX_MENSAJE = 90, MAX_AUTOR = 24, TOPE = 4096;
@@ -42,14 +42,15 @@ window.CieloDatos = (() => {
     }
     return null;
   }
+  const esColor = c => Number.isInteger(c) && (c >= 0 && c < 8 || c >= 0x1000000 && c <= 0x1FFFFFF); // de la fila, o inventado
   function limpiar(d) {
     if (!d || !Array.isArray(d.trazos)) return null;
-    const ok = decodificar({ trazos: d.trazos.filter(t => Array.isArray(t) && t.length > 3 && t.length % 2 === 0 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < 8 && t[1] >= 0 && t[1] < 4) });
+    const ok = decodificar({ trazos: d.trazos.filter(t => Array.isArray(t) && t.length > 3 && t.length % 2 === 0 && t.every(Number.isInteger) && esColor(t[0]) && t[1] >= 2 && t[1] <= 44) });
     return ok.length ? { w: ANCHO, h: ALTO, trazos: ok.map(codificar) } : null;
   }
   // el color que más se nota en el dibujo: con ese brilla su estrella
   function dominante(d) {
-    const s = {}; decodificar(d).forEach(({ c, g, p }) => { let l = 6; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); s[c] = (s[c] || 0) + l * (g + 1); });
+    const s = {}; decodificar(d).forEach(({ c, g, p }) => { let l = 6; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); s[c] = (s[c] || 0) + l * Math.sqrt(g); });
     const k = Object.keys(s).sort((a, b) => s[b] - s[a]); return +(k.find(c => c !== '0') ?? k[0] ?? 2);
   }
 
@@ -73,7 +74,7 @@ window.CieloDatos = (() => {
   // color de cada trazo, en orden; los contornos van con pincel mediano y los detalles con el fino
   const COLOR = { gato: '222774220000', juego: '0000336336', espiral: '46', dino: '7072', mar: '11111166603', pez: '2200663', ovni: '60333117777', lengua: '100144', mono: '10013111116600' };
   const GRUESO = { gato: '111000000000', juego: '1111111111', espiral: '10', dino: '1111', mar: '11111122211', pez: '1111111', ovni: '11111000000', lengua: '111121', mono: '10001111111100' };
-  const dibujo = n => D[n] ? { w: ANCHO, h: ALTO, trazos: D[n].map((p, i) => codificar({ c: +COLOR[n][i], g: +GRUESO[n][i], p: p.map(q => [128 + (q[0] - 128) * .82, q[1] * .82]) })) } : null;
+  const dibujo = n => D[n] ? { w: ANCHO, h: ALTO, trazos: D[n].map((p, i) => codificar({ c: +COLOR[n][i], g: [3, 6, 12, 24][GRUESO[n][i]], p: p.map(q => [128 + (q[0] - 128) * .82, q[1] * .82]) })) } : null;
   // de la más antigua a la más nueva: [mensaje es, en, dibujo, nombre es, en]
   const MUESTRAS = [
     ['Hola, soy la primera. Dejé la puerta abierta.', 'Hi, I\'m the first one. I left the door open.'],
@@ -100,7 +101,7 @@ window.CieloDatos = (() => {
   // queda pendiente hasta que Juan la apruebe → POST /tarjetas (el servidor debe repetir esta validación)
   async function crearTarjeta(datos) {
     const texto = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
-    const t = { id: 'v-' + Date.now().toString(36) + propias.length, mensaje: texto(datos.mensaje, MAX_MENSAJE), autor: texto(datos.autor, MAX_AUTOR), dibujo: limpiar(datos.dibujo), color: datos.color >= 0 && datos.color < 8 ? datos.color | 0 : 2, estado: 'pendiente', ejemplo: false, creada: new Date().toISOString() };
+    const t = { id: 'v-' + Date.now().toString(36) + propias.length, mensaje: texto(datos.mensaje, MAX_MENSAJE), autor: texto(datos.autor, MAX_AUTOR), dibujo: limpiar(datos.dibujo), color: esColor(datos.color) ? datos.color : 2, estado: 'pendiente', ejemplo: false, creada: new Date().toISOString() };
     if (t.dibujo) t.color = dominante(t.dibujo);
     if (!t.mensaje && !t.dibujo) throw Object.assign(new Error('vacía'), { code: 'VACIA' });
     if (bytes(t) >= TOPE) throw Object.assign(new Error('muy grande'), { code: 'GRANDE' });

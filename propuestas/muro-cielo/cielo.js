@@ -10,10 +10,10 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
   /* ---------- tarjetas ---------- */
   function figura(d, tam, eti) {
     const t = CieloDatos.decodificar(d); let a = 1e9, b = 1e9, c = -1e9, e = -1e9;
-    t.forEach(q => { const r = Luz.GROSOR[q.g] / 2; q.p.forEach(([u, v]) => { a = Math.min(a, u - r); b = Math.min(b, v - r); c = Math.max(c, u + r); e = Math.max(e, v + r); }); });
+    t.forEach(q => { const r = q.g / 2; q.p.forEach(([u, v]) => { a = Math.min(a, u - r); b = Math.min(b, v - r); c = Math.max(c, u + r); e = Math.max(e, v + r); }); });
     const an = Math.max(c - a, 1), al = Math.max(e - b, 1), k = Math.min(tam / Math.max(an, al), tam / 110), m = 4 / k, s = document.createElementNS(NS, 'svg');
     s.setAttribute('viewBox', `${a - m} ${b - m} ${an + 2 * m} ${al + 2 * m}`); s.setAttribute('width', Math.round(an * k + 8)); s.setAttribute('height', Math.round(al * k + 8)); s.setAttribute('role', 'img'); s.setAttribute('aria-label', eti);
-    ['halo', 'cuerpo'].forEach(n => { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', n); t.forEach(q => { const p = document.createElementNS(NS, 'path'), w = Math.max(Luz.GROSOR[q.g], 2.1 / k); p.setAttribute('d', Luz.camino(q.p)); p.setAttribute('pathLength', 1); p.setAttribute('stroke', `var(--c${q.c})`); p.setAttribute('stroke-width', (n === 'halo' ? w + 7 / k : w).toFixed(1)); g.append(p); }); s.append(g); });
+    ['halo', 'cuerpo'].forEach(n => { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', n); t.forEach(q => { const p = document.createElementNS(NS, 'path'), w = Math.max(q.g, 2.1 / k); p.setAttribute('d', Luz.camino(q.p)); p.setAttribute('pathLength', 1); p.style.setProperty('--o', q.c < 8 ? `var(--c${q.c})` : Luz.color(q.c, 'dark')); p.style.setProperty('--l', q.c < 8 ? `var(--c${q.c})` : Luz.color(q.c, 'light')); p.setAttribute('stroke-width', (n === 'halo' ? w + 7 / k : w).toFixed(1)); g.append(p); }); s.append(g); });
     return s;
   }
   const pon = (tag, clase, texto) => { const n = document.createElement(tag); n.className = clase; n.textContent = texto; return n; };
@@ -32,7 +32,7 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
   function tibieza() { // las estrellas más nuevas brillan más
     const tema = estado().tema; T.forEach((k, i) => { const edad = T.length - 1 - i, h = k.hirviendo ? 1 : .06 + .74 * Math.exp(-edad / 4.2); k.h = h; k.el.classList.toggle('tenue', edad > 5); });
   }
-  const hueco = () => grande ? 226 : 142; // el lugar de Clawd, entre el panel y la tarjeta más nueva
+  const hueco = () => grande ? 262 : 158; // el lugar de Clawd, entre el panel y la tarjeta más nueva
   function componer() {
     const s = seccion.getBoundingClientRect(), v = vista.getBoundingClientRect(); W = s.width; H = s.height; ox = v.left - s.left; oy = v.top - s.top; vw = v.width; vh = v.height;
     D = Math.min(devicePixelRatio || 1, grande ? 1.5 : 2); red.width = W * D; red.height = H * D; mini.width = mini.clientWidth * 2; mini.height = mini.clientHeight * 2;
@@ -158,7 +158,7 @@ window.crearCielo = ({ seccion, vista, lista, red, mini, estado, textos, alMover
     },
     posar(el, t) { const k = T.find(q => q.el === el); if (!k) return; k.nace = t; el.classList.remove('llega'); setTimeout(() => { k.hirviendo = false; tibieza(); }, 500); redibuja(el); },
     nudo(el) { const k = T.find(q => q.el === el); return { x: k.nx, y: k.ny }; },
-    sitio: () => ({ x: -ancho - hueco() * (grande ? .43 : .5), y: vh * (grande ? .46 : .43) }), get ox() { return ox; }, get oy() { return oy; }, get esGrande() { return grande; }, set guia(g) { guia = g; },
+    sitio: () => ({ x: -ancho - hueco() * (grande ? .43 : .5), y: vh * (grande ? .46 : .43) }), get ox() { return ox; }, get oy() { return oy; }, get esGrande() { return grande; }, get alto() { return vh; }, set guia(g) { guia = g; },
     ola(px, py, t) { onda = { x: px, y: py, t }; },
   };
 };

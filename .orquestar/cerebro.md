@@ -17,6 +17,7 @@ Solo lo que no se deduce del código.
 - Juegos para prototipar: Cuota al límite (Gemini 4 Neon) y Última vuelta (Opus).
 - Con número: UFC, Velo, La Divine, rocas y VoyBus. foreman va sin número. La Divine: eran 4, se queda "equipo de 4".
 - Muro: El cielo, con el panel que se desliza a la derecha. No le gusta dibujar dentro del agujero: quiere pinceles de varios tamaños, colores y a Clawd astronauta poniendo la estrella nueva.
+- Muro aprobado ("está perfecto, es justo lo que me imaginaba"). Pidió además: gama completa para crear su color, barra de grosor y un Clawd astronauta espectacular que se toca, se agarra y se zamarrea.
 - Tarjetas en Cloudflare; Juan aprueba cada una y hay freno a los robots.
 - Cierre: "¿Tienes algún trabajo?" o algo así. CV nuevos sin "Práctica".
 - Cambio de tema: no le gustan las animaciones de hoy. Esa parte, y solo esa, con Opus en esfuerzo máximo (`propuestas/transicion/`).

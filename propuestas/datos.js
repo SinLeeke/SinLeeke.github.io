@@ -17,6 +17,6 @@ window.VOTOS = {
   'opus-2': 'Deja un dibujo de tu ciudad y un porcentaje que dan ganas de mejorar.',
 };
 window.NOTAS = {
-  'muro-cielo': 'Rehecho con lo que pediste: hoja propia, 8 colores, 4 pinceles y Clawd astronauta colgando tu estrella. El agujero negro queda solo en la portada.',
+  'muro-cielo': 'Rehecho con lo que pediste: hoja propia, gama completa de colores, barra de grosor y un Clawd astronauta nuevo que cuelga tu estrella y que puedes agarrar y zamarrear. El agujero negro queda solo en la portada.',
   'muro-clawd': 'La hizo Gemini 4 Neon. Lo más débil: 12 × 12 cuadritos dan dibujos simpáticos, pero nadie puede escribir ni dibujar algo fino.',
 };

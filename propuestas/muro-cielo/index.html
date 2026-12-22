@@ -46,10 +46,39 @@ h1{font-weight:900;font-stretch:122%;font-size:64px;line-height:.92;letter-spaci
 .colores span{width:24px;height:24px;background:var(--c)}
 .colores input:checked+span{box-shadow:0 0 0 3px var(--sup),0 0 0 5px var(--tx)}
 .opcion:active span{transform:scale(.88)}
-.grosores{display:flex;margin-right:auto}.grosores .opcion{width:44px}
-.grosores span{width:var(--d);height:var(--d);background:var(--pincel)}
-.grosores .opcion::before{content:"";position:absolute;inset:3px;border-radius:8px;border:2px solid transparent;transition:border-color .18s}
-.grosores .opcion:has(input:checked)::before{border-color:var(--tx)}
+/* el último de la fila abre la gama completa y se queda con el color que inventaste */
+.mas{position:relative;flex:1.15;display:grid;place-items:center;height:44px;padding:0;border:0;background:none}
+.mas i{width:28px;height:28px;border-radius:50%;background:conic-gradient(from 210deg,#FF4148,#FFC24B,#62D98F,#62CBFF,#B49AFF,#FF86B4,#FF4148);display:grid;place-items:center;transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+.mas i::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--propio,var(--sup))}
+.mas[aria-pressed=true] i{box-shadow:0 0 0 3px var(--sup),0 0 0 5px var(--tx)}
+.mas[aria-expanded=true] i{transform:scale(1.14)}
+/* la gama ocupa el papel: todos los colores a lo ancho, de claro a oscuro hacia abajo */
+.gama{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:1fr auto;border-radius:inherit;overflow:hidden;background:var(--sup);transform-origin:93% 100%;animation:abre .26s var(--ease)}
+@keyframes abre{from{clip-path:circle(6% at 93% 104%)}to{clip-path:circle(150% at 93% 104%)}}
+.papel:has(.gama:not([hidden])) #trazo{pointer-events:none} /* un toque mientras se despliega no raya la hoja */
+.campo-color{position:relative;min-height:0}
+#campo{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
+#campo:focus{outline:none}#campo:focus-visible{outline:3px solid var(--tx);outline-offset:-3px}
+#gota{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #17191C,inset 0 0 0 1.5px #17191C;background:var(--gota);pointer-events:none}
+#gota.dedo::after{content:"";position:absolute;left:50%;bottom:34px;width:58px;height:58px;margin-left:-29px;border-radius:50% 50% 50% 50%;background:var(--gota);border:3px solid #fff;box-shadow:0 0 0 1.5px #17191C}
+.mezcla{display:flex;align-items:center;gap:12px;padding:6px 10px 6px 14px}
+.mios{display:flex;gap:2px}.mios:empty{display:none}
+.mios button{width:32px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+.mios button::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--c)}
+.listo{min-height:40px;padding:0 16px;border:0;border-radius:6px;background:var(--tx);color:var(--bg);font-weight:700;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:44px;margin:0;flex:1;min-width:0;width:100%;cursor:pointer;touch-action:none}
+input[type=range]:focus{outline:none}
+#viveza::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--v0),var(--v1))}
+#viveza::-moz-range-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--v0),var(--v1))}
+#viveza::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-6px;border-radius:50%;border:3px solid #fff;background:var(--gota);box-shadow:0 0 0 1.5px #17191C}
+#viveza::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;border:3px solid #fff;background:var(--gota);box-shadow:0 0 0 1.5px #17191C}
+/* el grosor: una cuña que va de fina a gorda, con el color que estás usando */
+.grosor{flex:1;min-width:0;display:flex;align-items:center;margin:0 8px 0 10px;position:relative}
+.grosor::before{content:"";position:absolute;left:0;right:0;top:50%;height:22px;margin-top:-11px;background:var(--pincel);opacity:.42;clip-path:polygon(0 44%,100% 0,100% 100%,0 56%);border-radius:0 6px 6px 0}
+#grosor{position:relative}
+#grosor::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--tx);background:radial-gradient(circle,var(--pincel) calc(var(--punta)*1px),transparent calc(var(--punta)*1px + .8px)) var(--sup)}
+#grosor::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;border:2px solid var(--tx);background:radial-gradient(circle,var(--pincel) calc(var(--punta)*1px),transparent calc(var(--punta)*1px + .8px)) var(--sup)}
+input[type=range]:focus-visible{outline:3px solid var(--tx);outline-offset:-1px;border-radius:9px}
 .opcion:has(input:focus-visible){outline:3px solid var(--tx);outline-offset:-1px;border-radius:9px}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .mano{min-height:44px;padding:0 10px;border:0;border-radius:6px;background:none;font-weight:600;font-size:15px;transition:transform .16s var(--ease),opacity .2s}
@@ -71,12 +100,15 @@ textarea{field-sizing:content;height:auto;min-height:46px;max-height:96px}
 .aviso.bien{color:var(--tx)}
 
 /* el cielo */
+#clawd{position:absolute;left:0;top:0;z-index:2;padding:0;border:0;background:none;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:40px}
+#clawd:active{transform:none}#clawd.agarrado{cursor:grabbing}
 #vista{position:absolute;left:calc(var(--izq) + 430px);right:0;top:0;bottom:0;overflow:hidden;overflow:clip;z-index:1;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent 8px,#000 66px);mask-image:linear-gradient(90deg,transparent 8px,#000 66px)}
 .arrastrando #vista{cursor:grabbing}.sin-visitas #vista{cursor:default}
 #lista{position:absolute;left:0;top:0;width:0;height:0;padding:0;list-style:none;will-change:transform}
 .tarjeta{position:absolute;width:max-content;max-width:236px;padding:20px 4px 4px 16px;border-radius:10px}
 .tarjeta[style*=width]{max-width:none}
 .tarjeta svg{display:block;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tarjeta path{stroke:var(--o)}[data-theme=light] .tarjeta path{stroke:var(--l)}
 .halo{opacity:.13}[data-theme=light] .halo{display:none}
 .tarjeta p{transition:color .3s,opacity .5s}
 .msg{font-weight:600;font-size:17px;line-height:1.32;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
@@ -111,7 +143,7 @@ svg+.msg{margin-top:8px}
   h1{font-size:clamp(34px,10.1vw,64px)}
   .bajada{margin-top:10px}
   .cielo{position:relative}
-  #vista{position:relative;left:auto;height:452px;flex:none;margin-top:8px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+  #vista{position:relative;left:auto;height:464px;flex:none;margin-top:8px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
   .pie{right:20px;left:20px;bottom:2px;gap:6px}
   .pie p{flex:1;margin:0;line-height:1.25}.pie .liga{padding:8px 0;margin:0;display:inline}
   #mini{width:96px}
@@ -122,7 +154,7 @@ svg+.msg{margin-top:8px}
   svg+.msg{margin-top:4px}.autor{margin-top:2px}
   #vacio{left:130px;right:20px;top:42%;padding-left:0}#vacio h2{font-size:24px}#vacio::before{display:none}
 }
-@media (max-width:359px){.grosores .opcion{width:38px}.mano{padding:0 6px;font-size:14px}}
+@media (max-width:359px){.mano{padding:0 6px;font-size:14px}}
 [data-motion=reduce] *{transition-duration:.01ms!important;animation-duration:.01ms!important}
 </style>
 </head>
@@ -153,10 +185,18 @@ svg+.msg{margin-top:8px}
       <div class="papel">
         <canvas id="trazo" tabindex="0" role="application" data-al="lienzo" aria-describedby="ayuda"></canvas>
         <p id="aqui" data-t="aqui" aria-hidden="true">Dibuja aquí</p>
+        <div class="gama" id="gama" hidden>
+          <div class="campo-color"><canvas id="campo" tabindex="0" role="slider" data-al="campo" aria-valuemin="0" aria-valuemax="360"></canvas><i id="gota" aria-hidden="true"></i></div>
+          <div class="mezcla">
+            <div class="mios" id="mios" role="group" data-al="mios"></div>
+            <input type="range" id="viveza" min="0" max="100" value="100" data-al="viveza">
+            <button type="button" class="listo" id="listo" data-t="usar">Usar</button>
+          </div>
+        </div>
       </div>
       <div class="fila colores" id="colores" role="radiogroup" data-al="colores"></div>
       <div class="fila">
-        <div class="grosores" id="grosores" role="radiogroup" data-al="grosores"></div>
+        <label class="grosor"><input type="range" id="grosor" min="0" max="100" value="30" data-al="grosor"></label>
         <button type="button" class="mano" id="deshacer" data-t="deshacer" disabled>Deshacer</button>
         <button type="button" class="mano" id="borrar" data-t="borrar" disabled>Borrar</button>
       </div>
@@ -175,6 +215,7 @@ svg+.msg{margin-top:8px}
       <p class="aviso" id="aviso" role="alert"></p>
     </form>
   </div>
+  <button type="button" id="clawd" data-al="clawd"></button>
   <canvas id="fx" aria-hidden="true"></canvas>
   <p class="oculto" id="voz" aria-live="polite"></p>
 </section>

@@ -1,10 +1,17 @@
-/* La hoja: colores, pinceles, trazo suave y deshacer. Un trazo es {c, g, p}: color, grosor y puntos [x, y, momento] en una hoja de 256 × 192. */
+/* La hoja: colores, pincel, trazo suave y deshacer. Un trazo es {c, g, p}: color, grosor y puntos [x, y, momento] en una hoja de 256 × 192.
+   c de 0 a 7 es un color de la fila; desde PROPIO en adelante es uno inventado por la persona (PROPIO + 0xRRGGBB). */
 window.Luz = (() => {
   'use strict';
-  const AN = 256, AL = 192, GROSOR = [2.8, 6, 12, 24];
+  const AN = 256, AL = 192, PROPIO = 0x1000000, FINO = 2, GORDO = 44;
   // el color se guarda como número: en claro cada uno pasa a su versión oscura para que se lea sobre papel
   const PALETA = { dark: ['#F3F0EC', '#FFC24B', '#FF7529', '#FF4148', '#FF86B4', '#B49AFF', '#62CBFF', '#62D98F'], light: ['#17191C', '#C87A00', '#DE5510', '#C2131B', '#D3357C', '#6A48D6', '#0B7DBB', '#1C8A4C'] };
-  const color = (i, tema) => PALETA[tema][i] || PALETA[tema][2];
+  // un color inventado se muestra tal cual; solo si casi no se ve sobre este papel, se aclara u oscurece lo justo
+  const vistos = {}, brilloDe = p => p.map(v => (v /= 255) <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+  function propio(n, tema) {
+    const k = tema + n; if (vistos[k]) return vistos[k]; const b = n - PROPIO; let p = [b >> 16 & 255, b >> 8 & 255, b & 255]; const osc = tema === 'dark', mal = () => osc ? brilloDe(p) < .062 : brilloDe(p) > .56;
+    for (let i = 0; i < 40 && mal(); i++) p = p.map(v => osc ? v + (255 - v) * .05 : v * .96); return vistos[k] = '#' + p.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  }
+  const color = (i, tema) => i >= PROPIO ? propio(i, tema) : PALETA[tema][i] || PALETA[tema][2];
   // la brasa del sitio, de fría a caliente: la usan las estrellas y las líneas de la constelación
   const RAMPA = { dark: ['#C9231D', '#EB3A1F', '#FF7529', '#FFC27A', '#FFE9CC'], light: ['#8E5A5F', '#9C2F37', '#B8141C', '#D81B24', '#F2473F'] };
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), N = 24, tabla = {};
@@ -20,8 +27,8 @@ window.Luz = (() => {
   }
   function traza(x, t, tema, alfa = 1) {
     const g = new Path2D(camino(t.p)); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = color(t.c, tema);
-    if (tema === 'dark') { x.globalAlpha = .13 * alfa; x.lineWidth = GROSOR[t.g] + 7; x.stroke(g); }
-    x.globalAlpha = alfa; x.lineWidth = GROSOR[t.g]; x.stroke(g); x.globalAlpha = 1;
+    if (tema === 'dark') { x.globalAlpha = .13 * alfa; x.lineWidth = t.g + 7; x.stroke(g); }
+    x.globalAlpha = alfa; x.lineWidth = t.g; x.stroke(g); x.globalAlpha = 1;
   }
 
   const FRESCO = 620; // ms en que un trazo recién hecho todavía brilla
@@ -32,7 +39,7 @@ window.Luz = (() => {
     function rehace() { bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, base.width, base.height); hechos = 0; }
     function medir(ancho, dpr) { cv.width = base.width = Math.round(ancho * dpr); cv.height = base.height = Math.round(ancho * dpr * AL / AN); esc = cv.width / AN; rehace(); }
     function brillo(t, ahora) { // lo recién dibujado se ve encendido y se apaga desde donde empezó
-      const p = t.p; if (quieto() || ahora - p[p.length - 1][2] > FRESCO) return false; x.strokeStyle = '#FFF7ED'; x.lineWidth = GROSOR[t.g] * .5; x.lineCap = 'round';
+      const p = t.p; if (quieto() || ahora - p[p.length - 1][2] > FRESCO) return false; x.strokeStyle = '#FFF7ED'; x.lineWidth = t.g * .5; x.lineCap = 'round';
       for (let i = Math.max(1, p.length - 60); i < p.length; i++) { const a = 1 - (ahora - p[i][2]) / FRESCO; if (a <= 0) continue; x.globalAlpha = a * a * .85; const u = p[Math.max(0, i - 2)], v = p[i - 1], w = p[i]; x.beginPath(); if (i > 1) x.moveTo((u[0] + v[0]) / 2, (u[1] + v[1]) / 2); else x.moveTo(v[0], v[1]); if (i > 1) x.quadraticCurveTo(v[0], v[1], (v[0] + w[0]) / 2, (v[1] + w[1]) / 2); else x.lineTo((v[0] + w[0]) / 2, (v[1] + w[1]) / 2); if (i === p.length - 1) x.lineTo(w[0], w[1]); x.stroke(); }
       x.globalAlpha = 1; return true;
     }
@@ -44,7 +51,7 @@ window.Luz = (() => {
       if (vivo) { traza(x, vivo, tema()); sigue = true; } const u = vivo || trazos[trazos.length - 1]; if (u) sigue = brillo(u, ahora) || sigue;
       if (extra) sigue = extra(x) || sigue;
       const m = lapiz.on ? lapiz : raton; // la punta muestra el tamaño y el color de lo que va a salir
-      if (m && api.activa) { const { c, g } = pincel(), r = GROSOR[g] / 2; x.lineWidth = 1.2; x.strokeStyle = color(c, tema()); x.fillStyle = x.strokeStyle; x.beginPath(); x.arc(m.x, m.y, Math.max(r, 2.2), 0, 7); x.globalAlpha = lapiz.on && lapiz.baja ? 1 : .3; x.fill(); x.globalAlpha = 1; x.stroke(); if (lapiz.on) { x.beginPath(); x.arc(m.x, m.y, Math.max(r, 2.2) + 4, 0, 7); x.stroke(); } }
+      if (m && api.activa) { const { c, g } = pincel(), r = g / 2; x.lineWidth = 1.2; x.strokeStyle = color(c, tema()); x.fillStyle = x.strokeStyle; x.beginPath(); x.arc(m.x, m.y, Math.max(r, 2.2), 0, 7); x.globalAlpha = lapiz.on && lapiz.baja ? 1 : .3; x.fill(); x.globalAlpha = 1; x.stroke(); if (lapiz.on) { x.beginPath(); x.arc(m.x, m.y, Math.max(r, 2.2) + 4, 0, 7); x.stroke(); } }
       return sigue;
     }
     const guarda = () => { hist.push(trazos.slice()); if (hist.length > 60) hist.shift(); };
@@ -81,5 +88,5 @@ window.Luz = (() => {
     });
     return api;
   }
-  return { AN, AL, GROSOR, PALETA, color, calor, camino, traza, crearSuperficie };
+  return { AN, AL, PROPIO, FINO, GORDO, PALETA, color, calor, camino, traza, crearSuperficie };
 })();
