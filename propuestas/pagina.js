@@ -1,47 +1,40 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], raiz = document.documentElement;
 const el = (tag, props = {}, ...hijos) => { const n = Object.assign(document.createElement(tag), props); n.append(...hijos); return n; };
 
-/* {p} es el lugar de la práctica: se escribe arriba y cambia todas las frases */
 const FRASES = [
-  { id: 'corta', nota: 'La más corta. Oficio, ciudad y práctica en 3 segundos.', voto: true,
-    es: ['Hago apps y modelos de datos en Antofagasta', ', hoy como practicante en {p}'], en: ['I build apps and data models in Antofagasta, Chile', ', and I\'m an intern at {p}'] },
-  { id: 'estudiante', nota: 'La más completa: deja claro que todavía estudias.',
-    es: ['Estudio Ingeniería en Computación en Antofagasta, hago apps web y móviles', ' y soy practicante en {p}'], en: ['I study Computer Engineering in Antofagasta, Chile, build web and mobile apps', ', and intern at {p}'] },
+  { id: 'estudiante', nota: 'Dice quién eres hoy y qué sabes hacer, sin que nadie tenga que adivinar.', voto: true,
+    es: 'Estudio Ingeniería en Computación en Antofagasta y hago apps web, móviles y modelos de datos.', en: 'I study Computer Engineering in Antofagasta, Chile, and build web apps, mobile apps and data models.' },
+  { id: 'corta', nota: 'La más corta: se lee en 2 segundos. No dice que estudias.',
+    es: 'Hago apps y modelos de datos en Antofagasta.', en: 'I build apps and data models in Antofagasta, Chile.' },
   { id: 'nombre', nota: 'Tu nombre gigante es el comienzo de la frase: “Juan José Gómez Vergara hace apps…”.',
-    es: ['hace apps completas, de la base de datos a la pantalla', ', y es practicante en {p}'], en: ['builds complete apps, from the database to the screen', ', and is an intern at {p}'] },
-  { id: 'medir', nota: 'Pone por delante los datos: entrenas y además compruebas.',
-    es: ['Soy desarrollador en Antofagasta: hago apps, entreno modelos y mido si de verdad aciertan', ', hoy como practicante en {p}'], en: ['I\'m a developer in Antofagasta, Chile: I build apps, train models and measure whether they really get it right', ', now as an intern at {p}'] },
+    es: 'hace apps completas desde Antofagasta, de la base de datos a la pantalla.', en: 'builds complete apps from Antofagasta, Chile, from the database to the screen.' },
+  { id: 'medir', nota: 'Pone por delante los datos: entrenas modelos y además compruebas.',
+    es: 'Soy desarrollador en Antofagasta: hago apps, entreno modelos y mido si de verdad aciertan.', en: 'I\'m a developer in Antofagasta, Chile: I build apps, train models and measure whether they really get it right.' },
   { id: 'manana', nota: 'Sale de tu propio texto de Sobre mí. La más personal y la que menos dice el oficio.',
-    es: ['Desde Antofagasta, hago software que alguien puede usar al día siguiente', ', hoy también como practicante en {p}'], en: ['From Antofagasta, Chile, I build software someone can use the next day', ', now also as an intern at {p}'] },
+    es: 'Desde Antofagasta, hago software que alguien puede usar al día siguiente.', en: 'From Antofagasta, Chile, I build software someone can use the next day.' },
 ];
 const MODELOS = [['opus', 'Claude Opus (yo)'], ['neon', 'Gemini 4 Neon'], ['carbon', 'Gemini 4 Carbon']];
 const VOTOS = window.VOTOS || {};
 const CIFRAS = window.CIFRAS || [];
 const PREGUNTAS = [
-  ['practica', '¿Qué puedo decir de tu práctica: empresa, cargo, fechas y si ya empezó?'],
-  ['correo', 'Si ya tienes práctica, ¿qué quieres que te escriban? El cierre hoy dice “¿Tienes una práctica? Escríbeme”.'],
-  ['cv', 'Los dos CV se llaman “Practica”. ¿Los dejo así o me mandas versiones nuevas?'],
+  ['correo', 'El cierre de tu sitio dice “¿Tienes una práctica? Escríbeme”. Como ya tienes, ¿para qué quieres que te escriban ahora?'],
+  ['cv', 'Los archivos de tus dos CV dicen “Practica” en el nombre. ¿Los dejo así o me mandas versiones nuevas?'],
   ['divine', 'La Divine dice “equipo de 4”, pero en los commits aparecen 5 personas. ¿Cuántos eran?'],
   ['gusto', '¿Algún juego o sitio que te haya dado ganas de repetir? Me sirve para afinar el tuyo.'],
   ['otro', '¿Algo más que quieras cambiar?'],
 ];
 
 let guardado = {}; try { guardado = JSON.parse(localStorage.getItem('jj-propuestas') || '{}'); } catch (e) {}
-const E = Object.assign({ frase: null, lugar: '', sinlugar: false, juegos: [], sinCifra: [], muro: null, guardar: null, defensa: null, resp: {} }, guardado);
+const E = Object.assign({ frase: null, juegos: [], sinCifra: [], muro: null, guardar: null, defensa: null, resp: {} }, guardado);
 const guarda = () => { try { localStorage.setItem('jj-propuestas', JSON.stringify(E)); } catch (e) {} pinta(); };
 let IDEAS = [];
 
 /* ---------- frases ---------- */
-function frase(f, lang) {
-  const [base, cola] = f[lang], n = el('span');
-  if (E.sinlugar) { n.append(base + '.'); return n; }
-  const [a, b] = cola.split('{p}'), lugar = E.lugar.trim();
-  n.append(base + a, lugar || el('span', { className: 'hueco', textContent: lang === 'es' ? 'tu empresa' : 'your company' }), b + '.');
-  return n;
-}
+const frase = (f, lang) => el('span', { textContent: f[lang] });
+const elegida = () => FRASES.find(x => x.id === E.frase) || FRASES[0];
 function pintaFrases() {
   const caja = $('#frases'); caja.replaceChildren(...FRASES.map(f => {
-    const r = el('input', { type: 'radio', name: 'frase', value: f.id, checked: (E.frase || 'corta') === f.id });
+    const r = el('input', { type: 'radio', name: 'frase', value: f.id, checked: E.frase === f.id });
     r.onchange = () => { E.frase = f.id; guarda(); poneFrase(); };
     const t = frase(f, raiz.dataset.lang); t.className = 't';
     return el('label', {}, r, t, el('span', { className: 'n', textContent: f.nota + (f.voto ? ' Mi voto.' : '') }));
@@ -49,8 +42,7 @@ function pintaFrases() {
 }
 function poneFrase() {
   const d = $('.sitio iframe')?.contentDocument, l = d && $('.lede', d); if (!l) return;
-  const f = FRASES.find(x => x.id === (E.frase || 'corta')), t = frase(f, raiz.dataset.lang), h = $('.hueco', t);
-  if (h) h.style.cssText = 'border-bottom:2px dashed currentColor;opacity:.6';
+  const t = frase(elegida(), raiz.dataset.lang);
   l.removeAttribute('data-en'); l.replaceChildren(d.importNode(t, true));
 }
 
@@ -88,11 +80,6 @@ const cambia = p => { Object.assign(raiz.dataset, p); prefs(p); mandos(); pintaF
 $('#tema').onclick = () => cambia({ theme: raiz.dataset.theme === 'dark' ? 'light' : 'dark' });
 $('#idioma').onclick = () => cambia({ lang: raiz.dataset.lang === 'es' ? 'en' : 'es' });
 $('#mov').onclick = () => cambia({ motion: raiz.dataset.motion === 'reduce' ? 'normal' : 'reduce' });
-
-/* ---------- práctica ---------- */
-$('#lugar').value = E.lugar; $('#sinlugar').checked = E.sinlugar;
-$('#lugar').oninput = e => { E.lugar = e.target.value; if (E.lugar) { E.sinlugar = false; $('#sinlugar').checked = false; } guarda(); pintaFrases(); poneFrase(); };
-$('#sinlugar').onchange = e => { E.sinlugar = e.target.checked; guarda(); pintaFrases(); poneFrase(); };
 
 /* ---------- juegos: se leen de los .md que escribió cada modelo ---------- */
 async function juegos() {
@@ -137,7 +124,7 @@ const TIT = { 'muro-cielo': 'El cielo', 'muro-clawd': 'El muro de Clawd' };
 function resumen() {
   const f = FRASES.find(x => x.id === E.frase), j = E.juegos.map(id => { const i = IDEAS.find(x => x.id === id); return i ? `${i.t} (${i.modelo})` : id; });
   const si = CIFRAS.filter(c => !E.sinCifra.includes(c.p)).map(c => c.p), no = 'sin elegir', resp = PREGUNTAS.filter(([id]) => (E.resp[id] || '').trim()).map(([id, t]) => `- ${t}\n  ${E.resp[id].trim()}`);
-  return ['Mis elecciones', `Frase: ${f ? frase(f, 'es').textContent : no}`, `Juegos para prototipar: ${j.join(' y ') || no}`, `Con número: ${si.join(', ') || 'ninguno'}`,
+  return ['Mis elecciones', `Frase: ${f ? f.es : no}`, `Juegos para prototipar: ${j.join(' y ') || no}`, `Con número: ${si.join(', ') || 'ninguno'}`,
     `Muro: ${TIT[E.muro] || no}`, `Dónde se guarda: ${E.guardar || no}`, `Defensas: ${(E.defensa || $$('[name=defensa]:checked').map(x => x.value)).join(', ') || 'ninguna'}`,
     ...(resp.length ? ['', 'Respuestas', ...resp] : [])].join('\n');
 }

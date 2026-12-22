@@ -9,7 +9,7 @@ Solo lo que no se deduce del código.
 - Se renueva, no se rehace: se quedan agujero negro, red de estrellas, 5 demos, Clawd, negro con rojo, tema claro/oscuro, ES/EN, accesibilidad y los CV.
 - La rama `rediseno` (index de 248 líneas) es un diseño descartado. No copiar de ahí.
 - Solo el jefe (Opus) toca `index.html`. Las propuestas viven en `propuestas/<id>/` y no se publican.
-- Juan ya tiene práctica: el sitio no debe seguir diciendo que la busca. Qué se puede contar de ella lo dice Juan.
+- Juan ya tiene práctica, así que el sitio deja de decir que la busca. Al 2026-12-21 no hay empresa ni problemática definida: no nombrarla ni suponer nada hasta que él lo diga.
 - Cifras: solo las que salen de un repo o de una corrida de pruebas, con su fuente. Si no hay, va sin número.
 
 ## Gusto de Juan (dicho por él)
