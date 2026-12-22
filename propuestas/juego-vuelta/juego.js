@@ -58,7 +58,7 @@
   function fondo() {
     const c = limpia(cFondo), L = claro(); c.fillStyle = L ? '#F6F2F1' : '#0A0708'; c.fillRect(0, 0, W, H);
     const luz = (x, y, r, col) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col[0]})`); g.addColorStop(1, `rgba(${col[1]})`); c.fillStyle = g; c.fillRect(0, 0, W, H); };
-    if (L) Agujero.marmol(c, W, H); else { luz(X, Y, S * 7.5, ['150,24,14,.34', '60,4,10,0']); luz(W * .06, H * .1, Math.max(W, H) * .5, ['58,4,44,.5', '30,2,20,0']); }
+    if (L) Marmol(c, W, H); else { luz(X, Y, S * 7.5, ['150,24,14,.34', '60,4,10,0']); luz(W * .06, H * .1, Math.max(W, H) * .5, ['58,4,44,.5', '30,2,20,0']); }
     for (const [x, y, z] of POLVO) { const [a, b] = px(x, y); c.fillStyle = L ? `rgba(23,25,28,${.08 + z * .16})` : `rgba(243,240,236,${.06 + z * .22})`; c.fillRect(a, b, 1.2, 1.2); }
   }
   /* la red va en su propia capa. T: lo que se acaba de tragar; una ola sale del agujero y la empuja al pasar */

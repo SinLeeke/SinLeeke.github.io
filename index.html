@@ -1068,6 +1068,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 <script type="module" src="assets/moments/moments.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="assets/agujero.js"></script>
 <script>
 const root = document.documentElement;
 const LOW = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4; // celulares y equipos modestos: menos resolución y menos pasos en los shaders
@@ -1509,7 +1510,7 @@ const net = (() => {
         if (gd < RG) { const k = (1 - gd / RG) ** 2; p.vx += gx / gd * k * .16 * p.z - gy / gd * k * .06; p.vy += gy / gd * k * .16 * p.z + gx / gd * k * .06; p.glow = Math.max(p.glow, k * .45);
           p.sg = gd < BH.r * 3 ? 1 - gd / (BH.r * 3) : 0; // marea: cerca del horizonte la estrella se estira
           if (gd < BH.r * .9) { // tragada: destello del anillo y sus restos dan media vuelta por el disco; renace en un borde
-            if (T - lastFeed > 380 && !root.dataset.vt) { lastFeed = T; BH.flash = 1; feeds.push({ a: Math.atan2(p.y - BH.y, p.x - BH.x), t0: T, z: p.z }); } // como mucho un destello cada 380 ms, para que cada uno se note
+            if (T - lastFeed > 380 && !root.dataset.vt) { lastFeed = T; BH.flash = 1; feeds.push({ a: Math.atan2(p.y - BH.y, p.x - BH.x), t0: T, z: p.z }); if (!BH.trago || T - BH.trago.t0 > 1900) BH.trago = { t0: T, a: Math.atan2(p.y - BH.y, p.x - BH.x) }; } // como mucho un destello cada 380 ms, para que cada uno se note
             const e = Math.random(); p.x = e < .5 ? -30 : W + 30; p.y = rnd(0, H); p.vx = p.vy = 0; p.glow = 0; p.sg = 0; } } else p.sg = 0; }
       else { p.sg = 0; const gx = p.x - BH.x, gy = p.y - BH.y, gd = Math.hypot(gx, gy) || 1, RR = BH.r * 3.2; // agujero blanco: nada entra, empuja hacia afuera
         if (gd < RR) { const k = (1 - gd / RR) ** 2; p.vx += gx / gd * k * .5; p.vy += gy / gd * k * .5; } }
@@ -1711,132 +1712,25 @@ const net = (() => {
 })();
 net.start();
 
-/* modo oscuro: Gargantúa trazado en vivo. Cada píxel lanza un rayo de luz que se curva alrededor del agujero (Schwarzschild, rs = 1):
-   el disco de acreción aparece doblado sobre y bajo la sombra, el lado que se acerca brilla más (Doppler), el anillo de fotones
-   bordea la sombra y el gas gira más rápido cuanto más adentro (Kepler). El cursor mueve la cámara (inclinación y giro).
-   window.__bh.ig (0–1) enciende el disco de afuera hacia adentro: lo usa la absorción del botón de tema */
+/* el agujero de la portada: negro en oscuro, blanco en claro. El dibujo vive en assets/agujero.js, el mismo de los juegos: el disco aparece
+   doblado sobre y bajo la sombra, el lado que se acerca brilla más (Doppler) y el gas gira más rápido cuanto más adentro (Kepler).
+   El cursor mueve la cámara (inclinación y giro). window.__bh.ig (0–1) enciende el disco de afuera hacia adentro y gs es su tamaño: los usa el botón de tema */
 window.__bh = (() => {
   const root = document.documentElement, cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = 'position:fixed;left:0;top:0;z-index:0;pointer-events:none;display:none;will-change:transform';
-  const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
-  if (!gl) return null; // sin WebGL la red dibuja su agujero en 2D
-  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
-  const pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec2 R, C; uniform float S, T, EL, ROLL, IG, WH, FL;
-const float DC = 24., RIN = 2.4, ROUT = 13.;
-float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float pn(vec2 p,float P){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float i0=mod(i.x,P),i1=mod(i.x+1.,P);
-  return mix(mix(hs(vec2(i0,i.y)),hs(vec2(i1,i.y)),f.x),mix(hs(vec2(i0,i.y+1.)),hs(vec2(i1,i.y+1.)),f.x),f.y);}
-float pf(vec2 p,float P){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*pn(p,P);p*=2.;P*=2.;a*=.5;}return s;}
-vec3 ramp(float x){ // brasa: carmesí, naranjo, blanco cálido
-  vec3 c=mix(vec3(.30,.01,.04),vec3(.92,.12,.10),smoothstep(0.,.3,x));
-  c=mix(c,vec3(1.,.46,.16),smoothstep(.25,.65,x));
-  c=mix(c,vec3(1.,.83,.58),smoothstep(.6,1.05,x));
-  return mix(c,vec3(1.,.97,.93),smoothstep(1.,1.6,x));}
-vec3 ink(float x){ // agujero blanco: tinta del mármol del modo claro (añil, carmesí, coral, rubor)
-  vec3 c=mix(vec3(.30,.28,.62),vec3(.72,.07,.16),smoothstep(.05,.4,x));
-  c=mix(c,vec3(.96,.45,.36),smoothstep(.35,.8,x));
-  c=mix(c,vec3(1.,.86,.82),smoothstep(.8,1.3,x));
-  return mix(c,vec3(1.),smoothstep(1.3,1.9,x));}
-vec4 disk(vec3 p,vec3 v){
-  float r=length(p.xz);
-  if(r<RIN||r>ROUT) return vec4(0.);
-  float eb=mix(ROUT+1.5,RIN-1.,IG), ew=mix(RIN-2.5,ROUT+1.,IG); // negro: se enciende de afuera hacia adentro; blanco: brota del centro hacia afuera
-  float form=mix(smoothstep(eb,eb+2.5,r),1.-smoothstep(ew,ew+2.5,r),WH)*smoothstep(0.,.15,IG);
-  float th=atan(p.z,p.x)/6.2831853, w=pow(r,-1.5);
-  float a=th-T*w*mix(.9,-.6,WH), fl=WH*T*.8; // en el blanco el gas sale en espiral
-  float n=pf(vec2(a*12.,(r-fl)*2.2),12.), m=pf(vec2(a*4.+n*.3,(r-fl)*.7+7.),4.);
-  float dens=(.5+.7*n)*(.9+.1*sin(r*5.+n*6.))*(.65+.6*m);
-  float x=RIN/r, temp=pow(x,.75)*pow(max(1.-sqrt(x*.97),0.),.25)*3.4;
-  vec3 vel=normalize(vec3(-p.z,0.,p.x))*sqrt(.5/r)*(1.-.3*WH)+normalize(vec3(p.x,0.,p.z))*.3*WH;
-  float b2=dot(vel,vel), dop=sqrt(1.-b2)/(1.+dot(vel,normalize(v)));
-  float g=dop*sqrt(max(1.-1./r,.05)), I=temp*pow(g,2.5)*dens*(1.+1.3*FL*(1.-WH)*smoothstep(7.,RIN,r)); // destello: la estrella tragada enciende el borde interno
-  float al=clamp(dens*(1.25-r/ROUT),0.,1.)*smoothstep(RIN,RIN+.5,r)*(1.-smoothstep(ROUT-4.,ROUT,r))*form;
-  return vec4(WH>.5?ink(I*.9):ramp(I*.9)*I*1.4,min(al*1.15,1.));}
-void main(){
-  vec2 px=gl_FragCoord.xy, q=(px-C)/S;
-  float cr=cos(ROLL),sr=sin(ROLL); q=mat2(cr,sr,-sr,cr)*q;
-  vec3 p=vec3(0.,sin(EL),-cos(EL))*DC, fw=normalize(-p), rt=normalize(cross(vec3(0.,1.,0.),fw)), up=cross(fw,rt);
-  vec3 v=normalize(fw+(rt*q.x+up*q.y)*(2.598/DC));
-  vec3 L=cross(p,v); float h2=dot(L,L);
-  vec4 acc=vec4(0.); float haze=0., ring=0., ig=smoothstep(0.,1.,IG); bool hole=false;
-  for(int i=0;i<${LOW ? 96 : 150};i++){
-    float r=length(p);
-    if(r<1.){hole=true;break;}
-    if(r>DC*1.2&&dot(p,v)>0.) break;
-    if(acc.a>.98) break;
-    float dt=clamp(.065*r,.02,1.5);
-    v+=-.75*h2*p/(r*r*r*r*r)*dt; // leapfrog: medio paso de velocidad, paso de posición, medio paso de velocidad
-    vec3 np=p+v*dt; float nr=length(np);
-    v+=-.75*h2*np/(nr*nr*nr*nr*nr)*dt;
-    if(p.y*np.y<0.){ vec3 xp=mix(p,np,p.y/(p.y-np.y)); vec4 d=disk(xp,v); acc.rgb+=(1.-acc.a)*d.rgb*d.a; acc.a+=(1.-acc.a)*d.a; }
-    float rr=length(np.xz);
-    if(WH>.5){ // chorros: el agujero blanco expulsa materia por los polos
-      float jy=abs(np.y), jw=.2+.11*jy, jd=exp(-rr*rr/(jw*jw))*smoothstep(1.3,2.6,jy)*exp(-jy*.11);
-      if(jd>.01){ float jn=pf(vec2(np.x*2.4+np.z*1.7,jy*2.2-T*3.),1e4), k=jn*jn*1.8, da=clamp(jd*(.15+k)*dt*1.3,0.,1.)*ig; // nudos de materia que suben por el chorro
-        acc.rgb+=(1.-acc.a)*ink(.35+1.1*jd*k)*da; acc.a+=(1.-acc.a)*da; }
-    }
-    haze+=dt*exp(-abs(np.y)*1.1)*(RIN*RIN/(rr*rr+1.))*smoothstep(RIN-1.5,RIN+.5,rr)*(1.-acc.a); // resplandor del gas alrededor del plano
-    ring+=dt*exp(-pow((r-1.5)*14.,2.))*(1.-acc.a);
-    p=np;
-  }
-  vec2 e=min(px,R-px)/R; float ef=smoothstep(0.,.14,e.x)*smoothstep(0.,.2,e.y), bq=length(q);
-  if(WH>.5){ // del horizonte sólo sale luz: núcleo blanco, resplandor, sombra de lente añil para que se lea sobre el papel y borde de tinta
-    vec4 o=acc; float ca=smoothstep(0.,.25,IG);
-    if(hole){ vec3 core=mix(vec3(1.,.9,.88),vec3(1.),smoothstep(1.,.2,bq)); o.rgb+=(1.-o.a)*core*ca; o.a+=(1.-o.a)*ca; }
-    float gw=(.7+.3*FL)*exp(-max(bq-1.,0.)*7.)*smoothstep(.97,1.01,bq)*ca; o.rgb+=(1.-o.a)*gw; o.a+=(1.-o.a)*gw;
-    float an=atan(q.y,q.x)/6.2831853, ry=pn(vec2(an*28.,bq*1.4-T*.7),28.)*pn(vec2(an*11.+3.,bq*.8-T*.4),11.); // rayos de luz que salen del núcleo
-    float rs=pow(ry,1.6)*1.1*exp(-max(bq-1.,0.)*1.5)*smoothstep(.99,1.1,bq)*ca; o.rgb+=(1.-o.a)*vec3(1.,.95,.93)*rs; o.a+=(1.-o.a)*rs;
-    float sd=.5*exp(-max(bq-1.,0.)*1.5)*smoothstep(.98,1.06,bq)*ca; o.rgb+=(1.-o.a)*vec3(.16,.1,.28)*sd; o.a+=(1.-o.a)*sd;
-    float rk=exp(-pow((bq-1.006)*(34.-14.*FL),2.))*.85*ca; // al expulsar, el borde se ensancha un instante o=o*(1.-rk)+vec4(vec3(.55,.05,.12),1.)*rk;
-    gl_FragColor=o*ef; return;
-  }
-  if(hole){haze*=.25;ring=0.;} // dentro de la sombra no sale luz: sólo el gas que queda delante
-  float pr=exp(-pow((bq-1.012)*30.,2.))+.3*exp(-pow((bq-1.04)*8.,2.)); // anillo de fotones: fino, pegado al borde de la sombra
-  vec3 col=acc.rgb+vec3(1.,.3,.1)*haze*.14*ig+vec3(1.,.78,.55)*(ring*.3+pr*.6)*(.15+.85*ig)*(1.+2.2*FL);
-  col=1.-exp(-col*1.25);
-  float a=hole?1.:clamp(max(acc.a,max(col.r,max(col.g,col.b))),0.,1.);
-  gl_FragColor=vec4(min(col,vec3(a)),a)*ef;
-}`));
-  gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const U = {}; ['R', 'C', 'S', 'T', 'EL', 'ROLL', 'IG', 'WH', 'FL'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+  const motor = window.Agujero && Agujero.motor(cv);
+  if (!motor) return null; // sin WebGL la red dibuja su agujero en 2D
   document.getElementById('net').after(cv); // sobre las estrellas: la sombra (o el núcleo blanco) es opaca y las tapa
-  let cw = 0, ch = 0, sc = LOW ? .6 : Math.min(devicePixelRatio || 1, 2), lastT = 0, slow = 0; // resolución real de la pantalla (hasta 2x): los aros finos salen nítidos
   const api = {
-    ig: 1, gs: 1, // gs: tamaño del agujero (crece durante la absorción)
+    ig: 1, gs: 1,
     draw(bh, now) {
       const on = bh.y + bh.r * 4 > 0 && bh.y - bh.r * 4 < innerHeight; // oscuro: agujero negro; claro: agujero blanco
       cv.style.display = on ? 'block' : 'none';
       if (!on) return true;
-      const wh = root.dataset.theme === 'light' ? 1 : 0;
+      const wh = root.dataset.theme === 'light' ? 1 : 0, t = now || performance.now(), tr = bh.trago, dt = tr ? (t - tr.t0) / 1000 : 9;
       if (wh !== api.wh) { api.wh = wh; const n = document.getElementById('net'); if (wh) n.before(cv); else n.after(cv); } // negro: tapa a las estrellas que se traga; blanco: las expulsadas pasan por delante
-      const red = root.dataset.motion === 'reduce', w = Math.round(bh.r * 11), h = Math.round(bh.r * (wh ? 7.4 : 5.6)); // el blanco es más alto: lleva chorros
-      const gap = now - lastT;
-      if (now && lastT && !red && gap < 150) { // calidad adaptable: si el equipo no da abasto, baja la resolución interna (pausas largas = pestaña en segundo plano, no cuentan)
-        slow = slow * .95 + (gap > 28 ? 1 : 0) * .05; // bajo ~35 cuadros por segundo sostenidos, baja la resolución interna
-        if (slow > .6 && sc > (LOW ? .3 : .5)) { sc *= .85; slow = 0; cw = 0; }
-      }
-      lastT = now || 0;
-      const x0 = Math.max(0, Math.round(bh.x - w / 2)), vw = Math.max(1, Math.min(innerWidth, Math.round(bh.x + w / 2)) - x0); // sólo la parte que cabe en pantalla
-      if (vw !== cw || h !== ch) { cw = vw; ch = h; cv.width = Math.round(vw * sc); cv.height = Math.round(h * sc); cv.style.width = vw + 'px'; cv.style.height = h + 'px'; gl.viewport(0, 0, cv.width, cv.height); }
-      cv.style.transform = 'translate3d(' + x0 + 'px,' + (bh.y - h / 2) + 'px,0)';
-      const t = red ? 40 : (now || performance.now()) / 1000;
-      gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2f(U.C, (bh.x - x0) * cv.width / vw, cv.height / 2); gl.uniform1f(U.S, bh.r * sc * api.gs);
-      gl.uniform1f(U.T, t); gl.uniform1f(U.EL, .05 + (bh.sq || .075) * .9); gl.uniform1f(U.ROLL, bh.tilt || 0); gl.uniform1f(U.IG, api.ig); gl.uniform1f(U.WH, wh); gl.uniform1f(U.FL, Math.min(1, bh.flash || 0));
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      return true;
+      return motor.pinta({ x: bh.x, y: bh.y, r: bh.r, t, claro: !!wh, brillo: wh ? 1 : .8, destello: (bh.flash || 0) * (wh ? 1 : .6), /* más luz taparía el nombre */ quieto: root.dataset.motion === 'reduce', el: .05 + (bh.sq || .075) * .9, roll: bh.tilt || 0, ig: api.ig, gs: api.gs, trago: !wh && dt >= 0 && dt < 2.4 ? { t: dt, a: tr.a, g: -1, f: .24 } : null });
     }
   };
   return api;
