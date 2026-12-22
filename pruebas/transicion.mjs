@@ -1,15 +1,15 @@
-// Graba y revisa la animación de cambio de tema: node pruebas/transicion.mjs <id> [a|b] [--solo 1440|390] [--abajo]
-// Deja en propuestas/<id>/capturas/ una hoja por caso con 20 cuadros en orden y su tiempo en ms. Falla con errores, trabas o restos.
+// Graba y revisa la animación de cambio de tema: node pruebas/transicion.mjs [sitio] [--solo 1440|390] [--abajo]
+// Deja en pruebas/capturas/ una hoja por caso con 20 cuadros en orden y su tiempo en ms. Falla con errores, trabas o restos.
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
 import fs from 'fs';
 import path from 'path';
 import { servir } from './servidor.mjs';
-const [id, ...resto] = process.argv.slice(2), v = /^[ab]$/.test(resto[0]) ? resto[0] : '', solo = resto.includes('--solo') ? +resto[resto.indexOf('--solo') + 1] : 0, abajo = resto.includes('--abajo');
-const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), cap = path.join(raiz, 'propuestas', id, 'capturas'); fs.mkdirSync(cap, { recursive: true });
+const [id = 'sitio', ...resto] = process.argv.slice(2), v = /^[ab]$/.test(resto[0]) ? resto[0] : '', solo = resto.includes('--solo') ? +resto[resto.indexOf('--solo') + 1] : 0, abajo = resto.includes('--abajo');
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), cap = path.join(raiz, 'pruebas', 'capturas'); fs.mkdirSync(cap, { recursive: true });
 const { chromium } = createRequire(pathToFileURL((process.env.PW || 'C:/Users/Juan/.agents/skills/diseno-pasadas/scripts') + '/'))('playwright-core');
 const srv = await servir(raiz), b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] }), falla = [];
-const url = srv.url + `propuestas/${id}/index.html${v ? '?v=' + v : ''}`, tema = p => p.evaluate(() => document.documentElement.dataset.theme);
+const url = srv.url, tema = p => p.evaluate(() => document.documentElement.dataset.theme);
 const libre = p => p.waitForFunction(() => !document.documentElement.dataset.vt, null, { timeout: 9000 });
 async function abre(w, h, theme, motion) {
   const cel = w < 700, cx = await b.newContext({ viewport: { width: w, height: h }, isMobile: cel, hasTouch: cel, deviceScaleFactor: cel ? 2 : 1 });

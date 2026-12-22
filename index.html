@@ -108,8 +108,6 @@ nav ul a[aria-current]{color:var(--text)}
 nav{view-transition-name:nav}
 ::view-transition-group(nav){z-index:3;animation:none}
 ::view-transition-old(nav),::view-transition-new(nav){animation-duration:.2s;animation-fill-mode:both}
-html[data-vt^="bh-out"]::view-transition-old(nav),html[data-vt^="bh-out"]::view-transition-new(nav){animation-delay:.33s}
-html[data-vt^="bh-in"]::view-transition-old(nav),html[data-vt^="bh-in"]::view-transition-new(nav){animation-delay:1.3s}
 #navbody{display:flex;align-items:center;gap:24px;flex:1;min-width:0}
 .tbtn .lbl{display:none}
 .menu-btn{display:none}
@@ -191,16 +189,6 @@ main,footer{position:relative;z-index:1}
 html[data-vt="lang"]::view-transition-old(root){animation:vt-out .2s ease both}
 html[data-vt="lang"]::view-transition-new(root){animation:vt-in .34s .06s ease both}
 @keyframes vt-out{to{opacity:0;filter:blur(5px)}}@keyframes vt-in{from{opacity:0;filter:blur(5px)}}
-/* botón de tema: el agujero negro explota (a claro) o se traga la vista clara (a oscuro); las animaciones las pone bhMorph */
-@property --r{syntax:'<length>';inherits:false;initial-value:0px}
-html[data-vt^="bh-in"]::view-transition-old(root){z-index:1}
-html[data-vt^="bh-out"]::view-transition-new(root),html[data-vt^="bh-in"]::view-transition-old(root){
-  -webkit-mask:radial-gradient(circle at var(--bx) var(--by),#000 max(var(--r) - 90px,var(--r) * .6),transparent var(--r));
-  mask:radial-gradient(circle at var(--bx) var(--by),#000 max(var(--r) - 90px,var(--r) * .6),transparent var(--r))}
-html[data-swc][data-vt^="bh-in"]::view-transition-old(root){-webkit-mask:none;mask:none;clip-path:var(--swc)} /* absorción en espiral: recorte síncrono, sin imágenes que cargar (todos los navegadores) */
-::view-transition-group(bhfx){z-index:2;animation:none}
-::view-transition-old(bhfx),::view-transition-new(bhfx){animation:none}
-
 /* deriva lenta del agujero negro: la anima el compositor con la propiedad translate, sin tocar el hilo principal */
 .bhd{animation:bhd 64s ease-in-out infinite;will-change:transform,translate}
 @keyframes bhd{0%,100%{translate:calc(var(--dx)*-1) 0}25%{translate:0 calc(var(--dy)*-1)}50%{translate:var(--dx) 0}75%{translate:0 var(--dy)}}
@@ -1212,161 +1200,15 @@ function morph(fn, ev, kind) {
   }).catch(() => {});
   t.finished.finally(() => { delete root.dataset.vt; });
 }
-/* botón de tema. A claro: el agujero se traga su disco, implota y revienta en una onda de choque con brasas.
-   A oscuro: se abre el horizonte y la vista clara cae en espiral hacia él. Un canvas sobre la transición dibuja la materia;
-   la máscara de la vista se anima con la misma curva (--r), así canvas y página van sincronizados */
-/* absorción en espiral: la vista clara se parte en 3 brazos que giran y se enrollan hacia el agujero.
-   swirlHW: medio ancho angular de cada brazo a la distancia r (F = radio del frente, th = cuánto se afinan los brazos) */
-const swirlRMax = F => F * 1.8 + 40;
-const swirlHW = (r, F, th) => { const Rt = F * 1.8 + 40, t = Math.min(1, Math.max(0, (Rt - r) / (Rt - .2 * F))); return Math.PI / 3 * (1 - th + th * Math.pow(t, 1.8)); }; // sin solapar: los brazos llenan justo su tercio // núcleo entero sólo hasta .2F, brazos finos que se afinan hasta la punta
-const swirlOK = !!(window.CSS && CSS.supports('clip-path', 'path("M0 0")'));
-function swirlPath(x, y, F, sp, k, th, hr) { // 3 brazos como un solo path; empiezan en el borde del agujero, así el centro queda abierto
-  const r0 = Math.max(hr, 2), R = swirlRMax(F); if (R <= r0) return 'path("M0 0")';
-  const S = Math.min(420, Math.max(40, Math.ceil(Math.abs(k) * Math.log(R / r0) / .05))); // tramos según cuánto gira el brazo: sin facetas
-  const pt = (b, j, sd) => { const r = r0 * Math.pow(R / r0, j / S), a = b + k * Math.log(r / F) + sd * swirlHW(r, F, th); return (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + Math.sin(a) * r).toFixed(1); };
-  let d = '';
-  for (let i = 0; i < 3; i++) { const b = sp + i * 2.0944; d += 'M' + pt(b, 0, 1); for (let j = 1; j <= S; j++) d += 'L' + pt(b, j, 1); for (let j = S; j >= 0; j--) d += 'L' + pt(b, j, -1); d += 'A' + r0.toFixed(1) + ' ' + r0.toFixed(1) + ' 0 0 1 ' + pt(b, 0, 1) + 'Z'; } // extremo interior en arco: el hueco del centro es un círculo
-  return 'path("' + d + '")';
-}
-function bhMorph(fn) {
-  if (!document.startViewTransition || root.dataset.motion === 'reduce') { fn(); return; }
-  const toLight = root.dataset.theme === 'dark', b = window.__bhPos || {}, W = innerWidth, H = innerHeight;
-  const x = Math.min(Math.max(b.x || W / 2, 0), W), y = Math.min(Math.max(b.y || H / 2, 24), H - 24);
-  const R0 = b.r && b.y > -b.r && b.y < H + b.r ? b.r * 1.03 : 28; // radio de la sombra del video (disc = 2.06 r); fuera de pantalla nace chico en el borde
-  const rad = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 160, D = toLight ? 1500 : 2300, o = x + 'px ' + y + 'px', TAU = Math.PI * 2;
-  const q = Math.min(1, W * H / 1.3e6) * .7 + .3; // menos partículas en pantallas chicas
-  const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, seg = (p, a, z) => cl((p - a) / (z - a)), oExp = u => u >= 1 ? 1 : 1 - Math.pow(2, -10 * u), oCub = u => 1 - Math.pow(1 - u, 3);
-  const BOOM = .2, END = .58;
-  const spOf = p => 16 * Math.pow(seg(p, 0, END + .06), 1.5), wkOf = p => -(2.6 + 4.4 * seg(p, 0, END)), gsOf = p => .08 + .92 * oCub(seg(p, .02, END + .12)), rhOf = p => R0 * gsOf(p), thOf = p => oCub(seg(p, 0, .16)), sw = !toLight && swirlOK; // giro, enrollado y afinado de los brazos; gsOf: el agujero nace chico y crece con lo que se traga // END: la vista clara termina de caer; lo que sigue es el asentamiento
-  const rOf = toLight ? p => p < BOOM ? 0 : rad * oExp(seg(p, BOOM, 1))
-                      : p => p < END ? R0 + (rad - R0) * (1 - Math.pow(seg(p, .04, END), sw ? 1.15 : 1.7)) : R0 * (1 - seg(p, END, .64));
-  const dpr = LOW ? 1 : Math.min(devicePixelRatio || 1, 1.5), cv = document.createElement('canvas'), g = cv.getContext('2d');
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.setAttribute('aria-hidden', 'true');
-  cv.style.cssText = 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + H + 'px;pointer-events:none;z-index:2147483647;view-transition-name:bhfx';
-  root.style.setProperty('--bx', x + 'px'); root.style.setProperty('--by', y + 'px');
-  const id = root.dataset.vt = (toLight ? 'bh-out' : 'bh-in') + '-' + performance.now(); // con id: si otra transición la interrumpe, ésta no le borra las marcas a la nueva
-  const rnd = (a, z) => a + Math.random() * (z - a), pick = l => l[Math.random() * l.length | 0];
-  const bh = window.__bh; // agujero del shader: en la absorción su disco parte apagado y lo enciende la materia que cae
-  if (sw) { root.style.setProperty('--swc', swirlPath(x, y, rOf(0), 0, wkOf(0), 0, rhOf(0))); root.dataset.swc = ''; } // listo antes de la captura: el primer cuadro ya va recortado
-  const t = document.startViewTransition(() => { if (bh) { bh.ig = 0; if (!toLight) bh.gs = gsOf(0); } fn(); document.body.append(cv); });
-  t.ready.then(() => {
-    const A = (pe, k, d, e) => root.animate(k, { duration: d, easing: e || 'linear', fill: 'both', pseudoElement: '::view-transition-' + pe });
-    const clock = A(toLight ? 'new(root)' : 'old(root)', Array.from({ length: 61 }, (_, i) => ({ '--r': rOf(i / 60) + 'px' })), D);
-    let draw;
-    if (toLight) {
-      A('old(root)', { transformOrigin: [o, o, o, o, o, o, o], transform: ['scale(1)', 'scale(1.015)', 'scale(1.02) translate(-6px,4px)', 'scale(1.025) translate(6px,-5px)', 'scale(1.03) translate(-3px,2px)', 'scale(1.035)', 'scale(1.1)'],
-        filter: ['brightness(1)', 'brightness(.55)', 'brightness(1.7)', 'brightness(1.6)', 'brightness(1.5)', 'brightness(1.4)', 'brightness(2.2)'], offset: [0, .18, .21, .24, .27, .32, 1] }, D);
-      A('new(root)', { filter: ['brightness(1.8) saturate(.5)', 'brightness(1.8) saturate(.5)', 'brightness(1) saturate(1)'], offset: [0, BOOM, .75], easing: ['linear', 'cubic-bezier(.2,.7,.3,1)'] }, D);
-      const fall = Array.from({ length: Math.round(160 * q) }, () => ({ a: rnd(0, TAU), d: R0 * rnd(1.3, 4.5), s: rnd(.9, 1.6), w: rnd(.8, 2.2) }));
-      const ember = Array.from({ length: Math.round(520 * q) }, () => ({ a: rnd(0, TAU), v: rad * rnd(.35, 1.9) * Math.pow(Math.random(), .35), k: rnd(1.6, 3.4), w: rnd(1, 3.2), life: rnd(.45, 1.15), o: R0 * rnd(0, .25) }));
-      draw = p => {
-        if (p < BOOM) { // implosión: el agujero se traga su propio disco y se cierra
-          const u = p / BOOM, rd = u < .55 ? R0 * (1 + .22 * oCub(seg(u, 0, .55))) : R0 * 1.22 * (1 - Math.pow(seg(u, .55, 1), 2));
-          g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-          fall.forEach(f => { const k = cl(u * f.s), e = k * k, r1 = f.d + (rd - f.d) * e, r2 = r1 + 40 * (1 - e) + 6;
-            if (k >= 1) return; g.strokeStyle = 'rgba(255,' + (150 + 90 * e | 0) + ',110,' + (.25 + .6 * e) + ')'; g.lineWidth = f.w;
-            g.beginPath(); g.moveTo(x + Math.cos(f.a) * r1, y + Math.sin(f.a) * r1); g.lineTo(x + Math.cos(f.a + .25 * (1 - e)) * r2, y + Math.sin(f.a + .25 * (1 - e)) * r2); g.stroke(); });
-          g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, Math.max(rd, .1), 0, TAU); g.fill();
-          g.globalCompositeOperation = 'lighter'; g.shadowColor = 'rgba(255,140,60,1)'; g.shadowBlur = 10 + 30 * u;
-          g.strokeStyle = 'rgba(255,' + (190 + 60 * u | 0) + ',' + (140 + 110 * u | 0) + ',' + (.5 + .5 * u) + ')'; g.lineWidth = 1.5 + 5 * u;
-          g.beginPath(); g.arc(x, y, Math.max(rd * 1.02, .1), 0, TAU); g.stroke(); g.shadowBlur = 0;
-          return;
-        }
-        const v = seg(p, BOOM, 1), S = rOf(p), tt = (p - BOOM) * D / 1000, wu = seg(p, BOOM + .03, .9);
-        if (bh) bh.ig = wu * wu * (3 - 2 * wu); // del estallido nace el agujero blanco, desde el centro
-        if (v < .4) { // destello del núcleo
-          const fa = Math.pow(1 - v / .4, 1.6), Rf = R0 * .8 + Math.min(W, H) * .7 * oExp(v / .4);
-          const gr = g.createRadialGradient(x, y, 0, x, y, Rf);
-          gr.addColorStop(0, 'rgba(255,255,255,' + fa + ')'); gr.addColorStop(.25, 'rgba(255,236,205,' + fa * .9 + ')'); gr.addColorStop(.6, 'rgba(255,120,50,' + fa * .35 + ')'); gr.addColorStop(1, 'rgba(255,60,30,0)');
-          g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x - Rf, y - Rf, Rf * 2, Rf * 2);
-        }
-        const wa = Math.pow(1 - v, 1.3); g.globalCompositeOperation = 'source-over';
-        if (wa > .01 && S > 4) { // onda de choque: banda cálida que se calma detrás de un frente blanco
-          const gr = g.createRadialGradient(x, y, Math.max(0, S - 150), x, y, S + 10);
-          gr.addColorStop(0, 'rgba(255,90,40,0)'); gr.addColorStop(.7, 'rgba(255,120,60,' + .28 * wa + ')'); gr.addColorStop(.93, 'rgba(255,236,214,' + .95 * wa + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-          g.fillStyle = gr; g.beginPath(); g.arc(x, y, S + 10, 0, TAU); g.fill();
-          g.strokeStyle = 'rgba(192,21,39,' + .45 * wa + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, S * .8, 0, TAU); g.stroke();
-        }
-        g.lineCap = 'round';
-        ember.forEach(e => { // brasas con roce: salen blancas y se enfrían a rojo
-          const l = tt / e.life; if (l >= 1) return;
-          const d1 = e.o + e.v / e.k * (1 - Math.exp(-e.k * tt)), d0 = e.o + e.v / e.k * (1 - Math.exp(-e.k * Math.max(0, tt - .045)));
-          g.strokeStyle = l < .2 ? 'rgba(255,248,230,' + (1 - l) + ')' : l < .5 ? 'rgba(255,170,80,' + (1 - l) + ')' : 'rgba(210,40,40,' + (1 - l) + ')';
-          g.lineWidth = e.w * (1 - l * .6); g.beginPath(); g.moveTo(x + Math.cos(e.a) * d0, y + Math.sin(e.a) * d0); g.lineTo(x + Math.cos(e.a) * d1, y + Math.sin(e.a) * d1); g.stroke();
-        });
-      };
-    } else {
-      A('old(root)', { transformOrigin: [o, o], transform: ['scale(1)', 'scale(.95)'], filter: ['brightness(1) saturate(1)', 'brightness(.7) saturate(1.25)'] }, D * END, 'cubic-bezier(.6,0,.9,.5)');
-      A('new(root)', { transformOrigin: [o, o, o], transform: ['scale(1.03)', 'scale(1.03)', 'scale(1)'], filter: ['brightness(.35)', 'brightness(.6)', 'brightness(1)'], offset: [0, END, 1], easing: ['linear', 'cubic-bezier(.22,1,.36,1)'] }, D);
-      const PAL = ['192,21,39', '244,132,107', '133,128,199', '226,90,110', '250,180,160'], ps = [], arcs = Array.from({ length: Math.round(90 * q) }, () => ({ a: rnd(0, TAU), r: rnd(0, 1), l: rnd(.12, .55), w: rnd(1, 3), c: pick(PAL) }));
-      let last = 0, acc = 0;
-      draw = p => {
-        const dt = Math.min(.05, (p - last) * D / 1000); last = p;
-        const rh = rhOf(p), L = rOf(p), spin = 7 * p * p;
-        if (bh) bh.gs = gsOf(p);
-        if (sw && root.dataset.vt === id) root.style.setProperty('--swc', swirlPath(x, y, L, spOf(p), wkOf(p), thOf(p), rh));
-        const edge = cl((L - rh * 1.25) / (R0 * 2.5)); // cuánto borde queda: la materia y los hilos se apagan de a poco, sin cortar
-        if (edge > 0 && p < END - .1) { // deja de soltar materia antes del final para que todo alcance a caer // la materia se desprende del borde de la vista clara
-          acc += 1100 * q * dt * edge;
-          for (; acc >= 1; acc--) {
-            if (!sw) { ps.push({ t: rnd(0, TAU), r: L * rnd(.78, 1.02), w: rnd(.8, 2.4), c: pick(PAL) }); continue; }
-            const r = L * rnd(.4, 1.6), hw = swirlHW(r, L, thOf(p)); if (hw < .03 || r > swirlRMax(L)) continue;
-            ps.push({ t: spOf(p) + (Math.random() * 3 | 0) * 2.0944 + wkOf(p) * Math.log(r / L) + (Math.random() < .5 ? -hw : hw), r, w: rnd(.8, 2.4), c: pick(PAL) });
-          }
-        }
-        g.lineCap = 'round';
-        for (let i = ps.length - 1; i >= 0; i--) { // caída en espiral: más rápida y más curva cerca del horizonte
-          const m = ps[i], k = R0 * 2.5 / m.r, vr = (90 + 320 * k) * (1 + 2.5 * p) * (1 + 8 * seg(p, END - .12, END)), w = Math.min(14, 1.1 * Math.pow(k, 1.4));
-          const r0 = m.r, t0 = m.t; m.r -= vr * dt; m.t += w * dt;
-          if (m.r < Math.max(rh, R0 * .6) * 1.02) { ps.splice(i, 1); continue; }
-          const tr = r0 + vr * .035, tt = t0 - w * .035;
-          g.strokeStyle = 'rgba(' + m.c + ',.85)'; g.lineWidth = m.w;
-          g.beginPath(); g.moveTo(x + Math.cos(tt) * tr, y + Math.sin(tt) * tr); g.lineTo(x + Math.cos(m.t) * m.r, y + Math.sin(m.t) * m.r); g.stroke();
-        }
-        if (sw && edge > 0) { // bordes de los brazos encendidos, como luz que se desgarra
-          const th = thOf(p), Rm = swirlRMax(L), r0 = Math.max(rh, 4), Se = Math.min(420, Math.max(40, Math.ceil(Math.abs(wkOf(p)) * Math.log(Rm / r0) / .05)));
-          g.strokeStyle = 'rgba(244,132,107,' + .55 * edge * th + ')'; g.lineWidth = 1.6;
-          for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) { g.beginPath();
-            for (let j = 0; j <= Se; j++) { const r = r0 * Math.pow(Rm / r0, j / Se), a = spOf(p) + i * 2.0944 + wkOf(p) * Math.log(r / L) + sd * swirlHW(r, L, th); j ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-            g.stroke(); }
-        }
-        if (!sw && L > rh * 1.25) arcs.forEach(c => { // el borde de la vista se deshilacha y gira
-          const r = L * (.9 + .1 * c.r), a = c.a + spin * (1.6 - c.r); g.strokeStyle = 'rgba(' + c.c + ',' + .55 * edge + ')'; g.lineWidth = c.w;
-          g.beginPath(); g.arc(x, y, r, a, a + c.l); g.stroke(); });
-        // final: el anillo destella al tragar lo último y se calma; una onda suave sale y se disipa; el dibujo se funde con el video del agujero
-        const pk = END + .05, fl = p < pk ? seg(p, END - .06, pk) : Math.exp(-(p - pk) * 7), sm = u => u * u * (3 - 2 * u), fade = 1 - sm(seg(p, END + .03, END + .3));
-        if (bh) bh.ig = sm(seg(p, END + .02, .97)); // el disco del agujero se enciende de afuera hacia adentro con lo que cayó
-        g.globalCompositeOperation = 'lighter';
-        if (!sw) [[END + .02, .5], [END + .1, .28]].forEach(([s0, al]) => {
-          const u = seg(p, s0, .97); if (u <= 0 || u >= 1) return;
-          g.strokeStyle = 'rgba(255,170,120,' + al * (1 - u) * (1 - u) + ')'; g.lineWidth = 2 + 14 * (1 - u);
-          g.beginPath(); g.arc(x, y, R0 * (1.05 + 3.2 * oCub(u)), 0, TAU); g.stroke();
-        });
-        g.globalCompositeOperation = 'source-over'; g.globalAlpha = fade;
-        if (!sw && rh > .5) { // con la espiral no hay disco dibujado: el agujero real se ve por el hueco de la máscara
-          const hl = g.createRadialGradient(x, y, rh, x, y, rh * 2); // sombra de lente: oscurece el papel alrededor del horizonte
-          hl.addColorStop(0, 'rgba(40,0,10,.55)'); hl.addColorStop(1, 'rgba(40,0,10,0)'); g.fillStyle = hl; g.beginPath(); g.arc(x, y, rh * 2, 0, TAU); g.fill();
-          g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, rh, 0, TAU); g.fill();
-          g.globalCompositeOperation = L > rh * 1.6 ? 'source-over' : 'lighter'; // sobre el papel claro 'lighter' no se vería
-          g.shadowColor = 'rgba(255,120,50,1)'; g.shadowBlur = 14 + 40 * fl;
-          g.strokeStyle = 'rgba(255,' + (170 + 70 * fl | 0) + ',' + (110 + 120 * fl | 0) + ',.95)'; g.lineWidth = 2 + 6 * fl;
-          g.beginPath(); g.arc(x, y, rh * (1.02 + .22 * fl), 0, TAU); g.stroke(); g.shadowBlur = 0; g.globalCompositeOperation = 'source-over';
-        }
-        g.globalAlpha = 1;
-      };
-    }
-    const loop = () => {
-      const p = cl((clock.currentTime || 0) / D);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
-      if (p >= 1) { cv.style.display = 'none'; return; }
-      draw(p); requestAnimationFrame(loop);
-    };
-    loop();
-  }).catch(() => {});
-  t.finished.finally(() => { cv.remove(); if (root.dataset.vt !== id) return; if (bh) { bh.ig = 1; bh.gs = 1; } delete root.dataset.vt; delete root.dataset.swc; root.style.removeProperty('--swc'); root.style.removeProperty('--bx'); root.style.removeProperty('--by'); });
-}
+/* botón de tema: a oscuro la página cae como tela al agujero; a claro el agujero revienta y sus granos forman la página.
+   Vive en assets/transicion.js, que se pide cuando la portada ya entró o al acercarse al botón; si no llega, el tema cambia igual */
+let trae; const traeTransicion = () => trae ||= new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'assets/transicion.js'; s.onload = ok; s.onerror = mal; document.head.append(s); });
+function cambiaTema(fn) { if (root.dataset.motion === 'reduce') fn(); else if (window.Transicion) Transicion.cambiar(fn); else traeTransicion().then(() => Transicion.cambiar(fn), fn); }
+const alistaTema = () => { if (root.dataset.motion !== 'reduce') traeTransicion().catch(() => {}); };
+addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(alistaTema), 4200)); // después de la entrada, para no competir con ella
+['pointerenter', 'focus'].forEach(n => $('#theme-btn').addEventListener(n, alistaTema, { once: true }));
 $('#lang-btn').onclick = ev => morph(() => { prefs.lang = root.dataset.lang === 'en' ? 'es' : 'en'; save(); applyLang(prefs.lang); syncPrefs(); }, ev, 'lang');
-$('#theme-btn').onclick = () => { if (body.classList.contains('open')) { body.classList.remove('open'); mbtn.setAttribute('aria-expanded', 'false'); } bhMorph(() => {
+$('#theme-btn').onclick = () => { if (body.classList.contains('open')) { body.classList.remove('open'); mbtn.setAttribute('aria-expanded', 'false'); } cambiaTema(() => {
   prefs.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; root.dataset.theme = prefs.theme; save(); syncTheme();
   if (window.__bh && window.__bhPos) window.__bh.draw(window.__bhPos, performance.now()); // el agujero entra ya dibujado en la vista nueva, sin esperar al siguiente cuadro
 }); };
@@ -1730,7 +1572,7 @@ window.__bh = (() => {
       if (!on) return true;
       const wh = root.dataset.theme === 'light' ? 1 : 0, t = now || performance.now(), tr = bh.trago, dt = tr ? (t - tr.t0) / 1000 : 9;
       if (wh !== api.wh) { api.wh = wh; const n = document.getElementById('net'); if (wh) n.before(cv); else n.after(cv); } // negro: tapa a las estrellas que se traga; blanco: las expulsadas pasan por delante
-      return motor.pinta({ x: bh.x, y: bh.y, r: bh.r, t, claro: !!wh, brillo: wh ? 1 : .8, destello: (bh.flash || 0) * (wh ? 1 : .6), /* más luz taparía el nombre */ quieto: root.dataset.motion === 'reduce', el: .05 + (bh.sq || .075) * .9, roll: bh.tilt || 0, ig: api.ig, gs: api.gs, trago: !wh && dt >= 0 && dt < 2.4 ? { t: dt, a: tr.a, g: -1, f: .24 } : null });
+      return motor.pinta({ x: bh.x, y: bh.y, r: bh.r, t, claro: !!wh, brillo: wh ? 1 : .8, destello: (bh.flash || 0) * (wh ? 1 : .6), /* más luz taparía el nombre */ quieto: root.dataset.motion === 'reduce', ya: !!root.dataset.vt, el: .05 + (bh.sq || .075) * .9, roll: bh.tilt || 0, ig: api.ig, gs: api.gs, trago: !wh && dt >= 0 && dt < 2.4 ? { t: dt, a: tr.a, g: -1, f: .24 } : null });
     }
   };
   return api;

@@ -133,7 +133,7 @@ void main(){
     }
     if (!arma()) return null;
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); listo = false; }); cv.addEventListener('webglcontextrestored', arma);
-    return { pinta({ x, y, r, t, claro, destello = 0, brillo = 1, quieto = false, W = innerWidth, trago = null, golpe = 1, el = .1175, roll = -.04, ig = 1, gs = 1 }) {
+    return { pinta({ x, y, r, t, claro, destello = 0, brillo = 1, quieto = false, W = innerWidth, trago = null, golpe = 1, el = .1175, roll = -.04, ig = 1, gs = 1, ya = false }) {
       if (!listo) return false;
       const w = Math.round(r * 11), h = Math.round(r * (claro ? 7.4 : 5.6)), pausa = t - ult; ult = t; // el blanco es más alto: lleva chorros
       // si el equipo no da abasto, primero el disco va a la mitad de los cuadros y después baja la resolución. 30 cuadros parejos no cuentan como lento: es el ahorro de batería
@@ -141,7 +141,7 @@ void main(){
       const x0 = Math.max(0, Math.round(x - w / 2)), vw = Math.max(1, Math.min(W, Math.round(x + w / 2)) - x0); // sólo la parte que cabe en pantalla
       if (vw !== cw || h !== ch) { cw = vw; ch = h; sc = Math.max(.6, Math.min(devicePixelRatio || 1, LOW ? 2.5 : 2, Math.sqrt((LOW ? 9e5 : 2.6e6) / (vw * h))) * Math.pow(.8, Math.max(0, tope - 1))); cv.width = Math.round(vw * sc); cv.height = Math.round(h * sc); cv.style.width = vw + 'px'; cv.style.height = h + 'px'; cv.style.transformOrigin = `${x - x0}px ${h / 2}px`; gl.viewport(0, 0, cv.width, cv.height); n = 0; }
       cv.style.transform = `translate3d(${x0}px,${y - h / 2}px,0)${golpe === 1 ? '' : ` scale(${golpe.toFixed(4)})`}`;
-      if (tope && n++ & 1) return true;
+      if (tope && !ya && n++ & 1) return true;
       gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2f(U.C, (x - x0) * cv.width / vw, cv.height / 2); gl.uniform1f(U.S, r * cv.width / vw * gs); gl.uniform1f(U.T, quieto ? 40 : 30 + t / 1000 % 3600); gl.uniform1f(U.EL, el); gl.uniform1f(U.ROLL, roll);
       gl.uniform1f(U.IG, ig); gl.uniform1f(U.WH, claro ? 1 : 0); gl.uniform1f(U.FL, Math.min(1, destello)); gl.uniform1f(U.BR, brillo);
       const T = trago && !quieto ? trago : null; gl.uniform1f(U.ON, T ? T.t : -1); gl.uniform1f(U.IA, T ? Math.atan2(-Math.sin(T.a), Math.cos(T.a)) / (2 * Math.PI) : 0); gl.uniform1f(U.IF, T ? T.f : 0); gl.uniform1f(U.SE, T ? -T.g : 1);
