@@ -1,10 +1,11 @@
 // Prueba punto por punto de lo que el sitio ya hacía antes de sumar las 5 ideas.
-// Uso: node pruebas/inventario.mjs [url]   (sin url levanta su propio servidor; necesita playwright-core: PW=<carpeta con node_modules>)
+// Uso: node pruebas/inventario.mjs [url] [--solo Rocas]   (sin url levanta su propio servidor; necesita playwright-core: PW=<carpeta con node_modules>)
 // Cada grupo corre en su propia pestaña, de a 3, para terminar en cerca de un minuto.
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { servir } from './servidor.mjs';
-const srv = process.argv[2] ? null : await servir(), url = process.argv[2] || srv.url;
+const args = process.argv.slice(2), k = args.indexOf('--solo'), solo = k < 0 ? '' : args.splice(k, 2)[1]; // --solo corre los grupos cuyo código nombra ese texto
+const srv = args[0] ? null : await servir(), url = args[0] || srv.url;
 const require = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url);
 const { chromium } = require('playwright-core');
 const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
@@ -62,8 +63,8 @@ async () => { const G = 'Accesibilidad', p = await pagina();
   await chk(G, 'Más espacio entre líneas', async () => { await p.click('[data-pref="spacing"]'); return es(await D('spacing'), 'loose'); });
   await chk(G, 'Reducir movimiento', async () => { await p.click('[data-pref="motion"]'); return es(await D('motion'), 'reduce'); });
   await chk(G, 'Restablecer', async () => { await p.click('#prefs-reset'); return es([await D('contrast'), await D('links'), await D('spacing'), await D('motion')].join(), 'normal,normal,normal,normal'); });
-  await chk(G, 'Escape cierra y devuelve el foco', async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(300); return p.evaluate(() => document.querySelector('#a11y').hidden && document.activeElement.id === 'a11y-btn'); });
-  await chk(G, 'Tocar afuera lo cierra', async () => { await p.click('#a11y-btn'); await p.waitForTimeout(300); await p.mouse.click(300, 700); await p.waitForTimeout(300); return es(await p.evaluate(() => document.querySelector('#a11y').hidden), true); });
+  await chk(G, 'Escape cierra y devuelve el foco', async () => { await p.keyboard.press('Escape'); return hasta(p, () => document.querySelector('#a11y').hidden && document.activeElement.id === 'a11y-btn', null, 2500); });
+  await chk(G, 'Tocar afuera lo cierra', async () => { await p.click('#a11y-btn'); await p.waitForTimeout(300); await p.mouse.click(300, 700); return hasta(p, () => document.querySelector('#a11y').hidden, null, 2500); });
   const r = await pagina({ motion: 'reduce' });
   await chk(G, 'Con movimiento reducido no hay intro ni nada escondido', () => r.evaluate(() => !document.querySelector('#intro') && [...document.querySelectorAll('h1,.lede,.about,.project,.skills')].every(e => +getComputedStyle(e).opacity === 1)));
   await chk(G, 'Con movimiento reducido el tema cambia al instante', async () => { await r.click('#theme-btn'); return es(await r.evaluate(() => document.documentElement.dataset.theme + (document.documentElement.dataset.vt || '')), 'light'); });
@@ -118,7 +119,7 @@ async () => { const G = 'Enlaces y archivos', p = await pagina();
   await chk(G, 'Sin WebGL el sitio sigue en pie', () => q.evaluate(() => window.__bh === null && !window.__neb.ok && document.querySelector('h1').offsetHeight > 0));
 }
 ];
-const t0 = Date.now(), cola = grupos.map((g, i) => [i, g]); // de a 3: más pestañas con WebGL a la vez vuelven inestables los tiempos
+const t0 = Date.now(), cola = grupos.map((g, i) => [i, g]).filter(x => String(x[1]).includes(solo)); // de a 3: más pestañas con WebGL a la vez vuelven inestables los tiempos
 await Promise.all([0, 1, 2].map(async () => { let x; while ((x = cola.shift())) { try { await x[1](); } catch (e) { res.push(['Grupo ' + x[0], 'se cortó', false, e.message.split('\n')[0]]); } } }));
 await b.close(); srv?.cerrar();
 const orden = [...new Set(res.map(r => r[0]))];
