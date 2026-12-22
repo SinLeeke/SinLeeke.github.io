@@ -282,6 +282,16 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
 .shot img{width:100%;transition:transform .8s var(--ease)}
 @media (hover:hover){.shot:hover img{transform:scale(1.03)}}
 .cap{margin-top:12px;font-size:14px;color:var(--mute)}
+/* se pueden tocar: una brasa encendida junto a la frase; la chispa sale de ahí, hace el gesto una vez y vuelve */
+.prueba{display:flex;align-items:center;gap:14px;margin:0 0 18px;font:700 clamp(18px,1.5vw,21px)/1.3 var(--display);color:var(--text)}
+*+.prueba{margin-top:32px}
+.brasa,.chispa{--c0:#FFF7ED;--c1:#FFD494;--c2:#FF7529;--ha:rgba(255,117,41,.5);width:12px;height:12px;border-radius:50%;flex:none;background:radial-gradient(circle,var(--c0) 20%,var(--c1) 55%,var(--c2));box-shadow:0 0 14px 4px var(--ha);transition:background-color .6s,box-shadow .6s,opacity .2s}
+[data-theme="light"] :is(.brasa,.chispa){--c0:#EB1F1A;--c1:#B8141C;--c2:#8E0C14;--ha:rgba(184,20,28,.28)}
+.prueba.fuera .brasa{opacity:0}
+.prueba.ya .brasa{background:var(--line-2);box-shadow:none}
+.chispa{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;z-index:6;pointer-events:none;transition:none}
+.chispa.cola{background:var(--c2);box-shadow:0 0 10px 2px var(--ha)}
+.chispa.onda{background:none;box-shadow:none;border:2px solid var(--c2);opacity:0}
 /* UFC: la pelea plegable de la app (tema oscuro del predictor) */
 .ufc{--u-bg:#0e0d0c;--u-sup:#181614;--u-sup2:#221f1c;--u-linea:#36312b;--u-txt:#efe9df;--u-txt2:#bfb6a8;--u-tenue:#968c7e;
   --u-roja:#ff6774;--u-azul:#6aafff;--u-ok:#62c27f;--u-si:#1d6a35;--u-no:#b8102a;--u-reja:#2b2722;--u-hilo:rgba(239,233,223,.12);
@@ -673,7 +683,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
     <div class="hero-foot">
       <p class="lede h-in" data-en="I study Computer Engineering in Antofagasta, Chile, and build web apps, mobile apps and data models.">Estudio Ingeniería en Computación en Antofagasta y hago apps web, móviles y modelos de datos.</p>
       <div class="cta h-in">
-        <a class="btn accent" href="#proyectos" data-en="See projects ↓">Ver proyectos ↓</a>
+        <a class="btn accent" href="#proyectos" data-en="Try my projects ↓">Probar mis proyectos ↓</a>
         <a class="btn ghost" href="assets/CV_JuanGomez_Desarrollo.pdf" target="_blank" rel="noopener" download data-en="CV · Development">CV · Desarrollo</a>
         <a class="btn ghost" href="assets/CV_JuanGomez_Datos_IA.pdf" target="_blank" rel="noopener" download data-en="CV · Data &amp; AI">CV · Datos e IA</a>
       </div>
@@ -705,7 +715,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
   <div class="wrap">
     <div class="sec-head">
       <h2 data-en="Projects">Proyectos</h2>
-      <p class="mono mute" data-en="5 featured · <a class=&quot;ulink&quot; href=&quot;https://github.com/SinLeeke&quot;>github.com/SinLeeke</a>">05 destacados · <a class="ulink" href="https://github.com/SinLeeke" target="_blank" rel="noopener noreferrer">github.com/SinLeeke</a></p>
+      <p class="mute" data-en="You can try all 5 right here.<br><a class=&quot;ulink&quot; href=&quot;https://github.com/SinLeeke&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>github.com/SinLeeke</a>">Los 5 se pueden probar aquí mismo.<br><a class="ulink" href="https://github.com/SinLeeke" target="_blank" rel="noopener noreferrer">github.com/SinLeeke</a></p>
     </div>
 
     <div class="pstack">
@@ -723,7 +733,8 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
           <div class="links"><a class="ulink" href="https://github.com/SinLeeke/ufcpredictionmodel" data-en="View repository ↗" target="_blank" rel="noopener noreferrer">Ver repositorio ↗</a><span class="mono mute" data-en="Public · MIT">Público · MIT</span></div>
         </div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="ufc">
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Open the fight and see if it got it right">Abre la pelea y mira si acertó</span></p>
         <div class="seg ufc-tabs" role="tablist" aria-label="Demo del predictor" data-en-aria="Predictor demo"><button type="button" role="tab" id="ut0" aria-controls="up0" tabindex="0" data-ut="0" aria-selected="true" data-en="Main event">Pelea estelar</button><button type="button" role="tab" id="ut1" aria-controls="up1" tabindex="-1" data-ut="1" aria-selected="false" data-en="Live Monte Carlo">Monte Carlo en vivo</button></div>
         <div class="ufc-pane" role="tabpanel" id="up0" aria-labelledby="ut0">
         <details class="ufc" id="ufcfight">
@@ -804,7 +815,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <div class="stack"><span>Rust</span><span>Qt 6</span><span>QML</span><span>librespot</span><span>Spotify Web API</span></div>
         <div class="links"><a class="ulink" href="https://github.com/SinLeeke/velo" data-en="View repository ↗" target="_blank" rel="noopener noreferrer">Ver repositorio ↗</a><span class="mono mute" data-en="Public · MIT">Público · MIT</span></div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="velo">
         <div class="win reveal">
           <div class="win-bar"><i></i><i></i><i></i><span class="mono">Velo 0.9.1</span>
             <div class="seg" role="group" aria-label="Pantalla de Velo"><button type="button" data-shot="0" aria-pressed="true">Playlist</button><button type="button" data-shot="1" aria-pressed="false">Inicio</button></div>
@@ -814,6 +825,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
             <img src="assets/velo-app.png" alt="Velo en modo oscuro con efecto vidrio: inicio, biblioteca lateral, panel de efectos y barra de reproducción" data-en-alt="Velo in dark mode with a glass effect: home, side library, effects panel and playback bar" loading="lazy">
           </div>
         </div>
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Drag the equalizer bands">Mueve las bandas del ecualizador</span></p>
         <aside class="mc velo" aria-labelledby="vz-t">
           <header>
             <span class="mono" id="vz-t">Visualizador · ecualizador</span>
@@ -840,7 +852,8 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <div class="stack"><span>React</span><span>TypeScript</span><span>ASP.NET Core</span><span>PostgreSQL</span><span>Three.js</span><span>Docker</span></div>
         <div class="links"><span class="mono mute" data-en="Private code · client project">Código privado · proyecto con cliente</span></div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="divine">
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Pick a seat and see the view from it">Elige un asiento y mira desde ahí</span></p>
         <div class="demo reveal" id="seatdemo">
           <div class="pov" id="pov">
             <div class="pov-in" id="povin"><img src="assets/divine-pov.jpg" alt="Render de la vista 3D del sistema: escenario con telón rojo, focos y candilejas visto desde la platea" data-en-alt="Render of the system's 3D view: stage with a red curtain, spotlights and footlights seen from the stalls" loading="lazy"></div>
@@ -861,7 +874,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
             </div>
           </div>
         </div>
-        <p class="cap" data-en="Hover over a seat and the camera sits there. The lock runs 30 times faster.">Pasa por un asiento y la cámara se sienta ahí. El bloqueo corre 30 veces más rápido.</p>
+        <p class="cap" data-en="The seat lock runs 30 times faster than in the real app.">El bloqueo corre 30 veces más rápido que en la app real.</p>
       </div>
     </article>
 
@@ -875,7 +888,8 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <div class="stack"><span>React Native</span><span>Expo</span><span>TypeScript</span><span>Express</span><span>SQLite</span><span>Jest</span></div>
         <div class="links"><span class="mono mute" data-en="Private code · course assessment">Código privado · evaluación del curso</span></div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="rocas">
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Point it at a rock and find out which one it is">Apunta a una roca y descubre cuál es</span></p>
         <div class="rock reveal">
           <div class="phone" aria-label="Simulación del flujo de reconocimiento">
             <div class="top mono"><span>Reconocer</span><span>Invitado</span></div>
@@ -911,7 +925,8 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
         <div class="stack"><span>React Native</span><span>Expo</span><span>Express 5</span><span>SQLite</span><span>GTFS</span><span>Playwright</span></div>
         <div class="links"><a class="ulink" href="https://github.com/Hunter-G23/VoyBusProyect" data-en="View repository ↗" target="_blank" rel="noopener noreferrer">Ver repositorio ↗</a></div>
       </div>
-      <div class="media">
+      <div class="media" data-prueba="voybus">
+        <p class="prueba"><i class="brasa" aria-hidden="true"></i><span data-en="Request a stop and watch it reach the driver">Pide una parada y mírala llegar al conductor</span></p>
         <div class="vb reveal" id="vb">
           <svg class="vb-route" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 120 C 120 90, 160 260, 300 250 S 470 420, 610 380"/><circle cx="300" cy="250" r="6"/><circle cx="470" cy="352" r="6"/></svg>
           <div class="vb-phones">
@@ -944,7 +959,7 @@ h3{font:850 clamp(30px,4vw,56px)/1.02 var(--display);font-stretch:115%;letter-sp
             <div class="seg" role="group" aria-label="Tema"><button type="button" data-th="dark" aria-pressed="true">Oscuro</button><button type="button" data-th="light" aria-pressed="false">Claro</button></div>
           </div>
         </div>
-        <p class="cap" data-en="Real screenshots with demo data. Request a stop and watch it reach the driver.">Capturas reales con datos de demostración. Solicita una parada y mírala llegar al conductor.</p>
+        <p class="cap" data-en="Real screenshots with demo data.">Capturas reales con datos de demostración.</p>
       </div>
     </article>
 
@@ -2151,6 +2166,74 @@ initScroll();
   }
   let quiere = d.open;  // el estado pedido: mientras cierra, details sigue abierto
   sum.addEventListener('click', e => { e.preventDefault(); plegar(quiere = !quiere); });
+})();
+
+/* ---------- Se pueden tocar: al llegar a una demo, la brasa de su frase vuela al control, hace el gesto una vez y vuelve ----------
+   No deja rastro: devuelve todo a como estaba. Si la persona toca o mueve el mouse ahí, se quita al instante. */
+(() => {
+  const PARA = {}, dormir = (g, ms) => new Promise((ok, no) => { const t = setTimeout(() => g.fin ? no(PARA) : ok(), ms); g.corta.push(() => { clearTimeout(t); no(PARA); }); });
+  const quieto = () => root.dataset.motion === 'reduce';
+  let ocupada = false;
+  const GESTOS = {
+    async ufc(g) { const b = $('#ufcfight .u-abrir'); await g.ir(b); await g.tocar(b); },
+    async velo(g) {
+      const r = $('#eq').querySelectorAll('input')[4], v0 = +r.value, pone = v => { r.value = v; r.dispatchEvent(new Event('input')); };
+      const y = v => { const q = r.getBoundingClientRect(); return [q.left + q.width / 2, q.bottom - 7 - (v + 12) / 24 * (q.height - 14)]; };
+      g.deshace.push(() => pone(v0)); await g.ir(y(v0)); await g.tocar();
+      for (const [a, b, ms] of [[v0, 12, 620], [12, 12, 260], [12, -10, 760], [-10, v0, 520]]) await g.seguir(ms, k => { const v = a + (b - a) * k; pone(v); return y(v); });
+    },
+    async divine(g) {
+      const box = $('#seats'), vivo = $('#povl'); vivo.setAttribute('aria-live', 'off'); g.deshace.push(() => vivo.setAttribute('aria-live', 'polite'));
+      g.vuelve.push(() => box.dispatchEvent(new Event('mouseleave')));
+      for (const [f, c] of [[5, 2], [3, 5], [1, 9]]) {
+        const s = [...box.querySelectorAll(`[data-k^="${f}-"]`)].filter(b => !b.disabled && !b.classList.contains('gap')).sort((a, b) => Math.abs(a.dataset.k.split('-')[1] - c) - Math.abs(b.dataset.k.split('-')[1] - c))[0];
+        await g.ir(s, 460); s.dispatchEvent(new Event('mouseover', { bubbles: true })); await g.tocar(s); await dormir(g, 620);
+      }
+    },
+    async rocas(g) { const b = $('#snap'), v = $('#viewer'); await g.ir(b); await g.tocar(b); if (!v.classList.contains('aim')) return; v.classList.remove('aim'); g.deshace.push(() => v.classList.add('aim')); await dormir(g, 1100); },
+    async voybus(g) {
+      const b = $('#vbask'); await g.ir(b); await g.tocar(b); b.click(); const q = $('#vbreqs button'); g.deshace.push(() => q.isConnected && q.click());
+      await dormir(g, 420); await g.ir(q, 620); await dormir(g, 420); await g.tocar(q);
+    },
+  };
+  document.querySelectorAll('[data-prueba]').forEach(m => {
+    const frase = m.querySelector('.prueba'), brasa = frase.querySelector('.brasa'), caja = frase.nextElementSibling;
+    const lista = () => { frase.classList.add('ya'); g?.para(); };
+    let g = null, hecha = false, espera = 0;
+    // la persona ya lo está probando: la brasa se apaga y la chispa se va
+    ['pointerdown', 'keydown'].forEach(t => m.addEventListener(t, e => { if (e.isTrusted && !frase.contains(e.target)) { hecha = true; lista(); } }, true));
+    m.addEventListener('pointermove', e => { if (e.isTrusted && (e.movementX || e.movementY) && g) g.para(); }, true);
+    async function hace() {
+      hecha = ocupada = true; frase.classList.add('fuera');
+      const pieza = c => { const n = document.createElement('i'); n.className = 'chispa ' + c; n.setAttribute('aria-hidden', 'true'); m.append(n); return n; };
+      const onda = pieza('onda'), cola = [.78, .58, .4].map(k => { const n = pieza('cola'); n.style.opacity = k * .7; n.style.scale = k; return n; }), luz = pieza('');
+      const local = d => { let x = d[0], y = d[1]; if (d.getBoundingClientRect) { const q = d.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; } const o = m.getBoundingClientRect(), k = o.width / m.offsetWidth || 1; return [(x - o.left) / k, (y - o.top) / k]; };
+      const hist = []; let pos = local(brasa), raf = 0;
+      const pone = p => { pos = p; hist.unshift(p); hist.length = Math.min(hist.length, 14); luz.style.transform = `translate(${p[0]}px,${p[1]}px)`; cola.forEach((n, i) => { const q = hist[Math.min(hist.length - 1, (i + 1) * 3)]; n.style.transform = `translate(${q[0]}px,${q[1]}px)`; }); };
+      const yo = g = {
+        fin: false, corta: [], deshace: [], vuelve: [],
+        para() { if (yo.fin) return; yo.fin = true; cancelAnimationFrame(raf); yo.corta.forEach(f => f()); },
+        seguir: (ms, f) => new Promise((ok, no) => { yo.corta.push(() => no(PARA)); let t0; const paso = t => { if (yo.fin) return; t0 ??= t; const u = Math.min(1, (t - t0) / ms), e = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2; pone(local(f(e))); u < 1 ? raf = requestAnimationFrame(paso) : ok(); }; raf = requestAnimationFrame(paso); }),
+        ir(d, ms = 760) { const a = pos, o = m.getBoundingClientRect(), k = o.width / m.offsetWidth || 1, f = () => { const b = local(d), L = Math.hypot(b[0] - a[0], b[1] - a[1]), alto = Math.min(90, L * .22); return [a, b, [(a[0] + b[0]) / 2 + alto * .5, (a[1] + b[1]) / 2 - alto]]; };
+          return yo.seguir(ms, e => { const [p, q, c] = f(), v = 1 - e, o2 = m.getBoundingClientRect(); return [0, 1].map(i => (v * v * p[i] + 2 * v * e * c[i] + e * e * q[i]) * k + (i ? o2.top : o2.left)); }); },
+        async tocar(el) {
+          luz.animate([{ scale: 1 }, { scale: .55, offset: .4 }, { scale: 1.25, offset: .7 }, { scale: 1 }], { duration: 300, easing: 'ease-out' });
+          onda.style.transform = `translate(${pos[0]}px,${pos[1]}px)`; onda.animate([{ scale: .6, opacity: .9 }, { scale: 4.2, opacity: 0 }], { duration: 560, delay: 110, easing: 'cubic-bezier(.23,1,.32,1)' });
+          el?.animate([{ scale: 1 }, { scale: .96, offset: .4 }, { scale: 1 }], { duration: 300, easing: 'ease-out' }); await dormir(yo, 230);
+        },
+      };
+      pone(pos);
+      try { await dormir(yo, 60); await GESTOS[m.dataset.prueba](yo); yo.vuelve.forEach(f => f()); await yo.ir(brasa, 700); } catch (e) { if (e !== PARA) console.error(e); }
+      yo.fin = true; yo.deshace.forEach(f => f()); [luz, onda, ...cola].forEach(n => { n.animate([{ opacity: getComputedStyle(n).opacity }, { opacity: 0 }], { duration: 140 }).onfinish = () => n.remove(); });
+      frase.classList.remove('fuera'); g = null; ocupada = false;
+    }
+    // cuando la frase y el control ya están a la vista y quietos, de a una demo a la vez
+    const ve = new IntersectionObserver(([e]) => {
+      clearInterval(espera); if (hecha) { ve.disconnect(); return; } if (!e.isIntersecting || quieto()) return;
+      espera = setInterval(() => { if (hecha || quieto()) return clearInterval(espera); const q = frase.getBoundingClientRect(), c = caja.getBoundingClientRect(); if (ocupada || document.hidden || root.dataset.vt || q.top < 60 || Math.min(c.bottom, c.top + 420) > innerHeight) return; clearInterval(espera); hace(); }, 650);
+    }, { rootMargin: '0px 0px -25% 0px' });
+    ve.observe(frase);
+  });
 })();
 
 /* ---------- CV: en el visor de artefactos los enlaces de descarga no funcionan; se usa su capacidad downloads ---------- */
