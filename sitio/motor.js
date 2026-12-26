@@ -1,0 +1,180 @@
+/* El motor común: un solo conjunto de puntos que pasa de una escena a otra. No sabe nada de cada proyecto.
+   El contrato de una escena está en .orquestar/escenas.md. */
+import { paleta, mezcla } from './colores.js';
+
+const raiz = document.documentElement, $ = s => document.querySelector(s);
+export const quieto = () => raiz.dataset.motion === 'reduce';
+export const limita = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+export const mete = (a, b, k) => a + (b - a) * k;
+export const tramo = (a, b, v) => limita((v - a) / (b - a)); // 0 antes de a, 1 después de b
+export const suave = k => k * k * (3 - 2 * k);
+export const sale = k => 1 - (1 - k) ** 3;
+
+/* Resorte con la respuesta y el amortiguamiento de Apple. Se resuelve exacto en cada paso, así que cambiar la meta a mitad de camino nunca salta. */
+export class Resorte {
+  constructor(v, respuesta = .4, amort = 1) { this.v = this.meta = v; this.vel = 0; this.w = 2 * Math.PI / respuesta; this.z = amort; }
+  fija(v) { this.v = this.meta = v; this.vel = 0; }
+  paso(dt, fino = .0005) {
+    const { w, z } = this, d = this.v - this.meta;
+    if (Math.abs(d) < fino && Math.abs(this.vel) < fino * w) { this.v = this.meta; this.vel = 0; return false; }
+    if (z >= 1) { const c = this.vel + w * d, e = Math.exp(-w * dt); this.v = this.meta + (d + c * dt) * e; this.vel = (this.vel - w * c * dt) * e; }
+    else { const wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), c = Math.cos(wd * dt), s = Math.sin(wd * dt), b = (this.vel + z * w * d) / wd; this.v = this.meta + e * (d * c + b * s); this.vel = e * (this.vel * c - (z * w * b + wd * d) * s); }
+    return true;
+  }
+}
+
+const N = 746; // tantos puntos como paraderos; las escenas con menos los juntan de a varios
+const lienzo = $('#puntos'), ctx = lienzo.getContext('2d');
+export const M = {
+  ancho: 0, alto: 0, celular: false, escenas: {}, secciones: [], abierta: null, activa: null,
+  u: new Resorte(0, .32), k: new Resorte(0, .5), color: null, alCambiar: new Set(),
+  tema: () => raiz.dataset.theme === 'dark' ? 'oscuro' : 'claro',
+  pide() { if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
+};
+let cuadroId = 0, antes = 0, reposo = 0;
+
+/* ---------- escenas y secciones ---------- */
+export function registra(escena) {
+  const n = escena.n; escena.b = { x: new Float32Array(n), y: new Float32Array(n), r: new Float32Array(n), a: new Float32Array(n), c: new Uint8Array(n) };
+  M.escenas[escena.id] = escena;
+}
+const orden = new Map(); // cada punto del conjunto viaja al punto vecino de la otra figura, no a uno al azar
+function ordena(e) {
+  const { x, y } = e.b, n = e.n; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < n; i++) { x0 = Math.min(x0, x[i]); x1 = Math.max(x1, x[i]); y0 = Math.min(y0, y[i]); y1 = Math.max(y1, y[i]); }
+  const hilbert = (px, py) => { let d = 0; for (let s = 128; s > 0; s >>= 1) { const rx = (px & s) > 0 ? 1 : 0, ry = (py & s) > 0 ? 1 : 0; d += s * s * ((3 * rx) ^ ry); if (!ry) { if (rx) { px = 255 - px; py = 255 - py; } [px, py] = [py, px]; } } return d; };
+  const h = Array.from({ length: n }, (_, i) => [hilbert(Math.round((x[i] - x0) / (x1 - x0 || 1) * 255), Math.round((y[i] - y0) / (y1 - y0 || 1) * 255)), i]).sort((p, q) => p[0] - q[0]);
+  orden.set(e.id, Uint16Array.from(h, v => v[1]));
+}
+export function mide() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  M.ancho = raiz.clientWidth - (raiz.classList.contains('abierto') ? parseFloat(raiz.style.getPropertyValue('--sb')) || 0 : 0); M.alto = innerHeight; M.celular = M.ancho < 768;
+  const alto = lienzo.clientHeight; const lw = Math.round(M.ancho * dpr), lh = Math.round(alto * dpr); lienzo.style.width = `${M.ancho}px`; if (lienzo.width !== lw || lienzo.height !== lh) { lienzo.width = lw; lienzo.height = lh; } M.dpr = dpr; M.altoLienzo = alto;
+  raiz.style.setProperty('--cab', `${$('#barra').offsetHeight}px`); Object.values(M.escenas).forEach(e => e.acomoda?.(M));
+  M.secciones = [...document.querySelectorAll('section[data-escena]')].map(el => ({ el, id: el.dataset.escena, tope: el.offsetTop, alto: el.offsetHeight, texto: [...el.querySelectorAll('[data-texto]')], marco: el.querySelector('.marco') }));
+  for (const s of M.secciones) { // el rectángulo de la figura lo decide el CSS, con la sección puesta en su lugar
+    const e = M.escenas[s.id]; if (!e) continue; const r = s.marco.getBoundingClientRect(), t = s.el.getBoundingClientRect();
+    e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; e.mide?.(M); e.puntos(e.b, true); ordena(e);
+  }
+  M.u.fija(posicion()); M.pide();
+}
+/* En qué escena va el scroll: 0 la primera, 1 la segunda, y con decimales entre medio */
+function posicion() { const y = scrollY; let u = 0; for (let j = 1; j < M.secciones.length; j++) u += tramo(M.secciones[j].tope - M.alto, M.secciones[j].tope, y); return u; }
+
+/* ---------- color ---------- */
+function colores(i, f) {
+  const alto = raiz.dataset.contrast === 'high', tema = M.tema(), a = paleta(M.secciones[i].id, tema, alto), s = M.secciones[i + 1];
+  const c = f > 0 && s ? a.map((v, j) => mezcla(v, paleta(s.id, tema, alto)[j], suave(f))) : a, clave = c.join();
+  if (M.color?.clave === clave) return; M.color = { fondo: c[0], tinta: c[1], toque: c[2], clave };
+  raiz.style.setProperty('--fondo', c[0]); raiz.style.setProperty('--tinta', c[1]); raiz.style.setProperty('--toque', c[2]);
+  $('meta[name=theme-color]').content = c[0]; M.alCambiar.forEach(g => g());
+}
+
+/* ---------- dibujo de puntos: un trazo por color y nivel de opacidad ---------- */
+const X = new Float32Array(N), Y = new Float32Array(N), R = new Float32Array(N), A = new Float32Array(N), C = new Uint8Array(N), nivel = new Uint8Array(N);
+function pinta(x, y, r, a, c, n, dy = 0, alfa = 1) {
+  const hay = new Set(); for (let i = 0; i < n; i++) { const v = r[i] < .15 ? 0 : Math.round(limita(a[i] * alfa) * 16); nivel[i] = v ? v * 2 + c[i] : 0; if (v) hay.add(nivel[i]); }
+  for (const q of hay) {
+    ctx.globalAlpha = (q >> 1) / 16; ctx.fillStyle = q & 1 ? M.color.toque : M.color.tinta; ctx.beginPath();
+    for (let i = 0; i < n; i++) if (nivel[i] === q) { ctx.moveTo(x[i] + r[i], y[i] + dy); ctx.arc(x[i], y[i] + dy, r[i], 0, 6.2832); }
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function viaje(ea, eb, f, da, db) {
+  const oa = orden.get(ea.id), ob = orden.get(eb.id), a = ea.b, b = eb.b;
+  for (let q = 0; q < N; q++) {
+    const i = oa[q * ea.n / N | 0], j = ob[q * eb.n / N | 0], tarda = ((q * 7919) % 97) / 97 * .22, e = suave(limita((f - tarda) / .78)); // no parten todos juntos
+    X[q] = mete(a.x[i], b.x[j], e); Y[q] = mete(a.y[i] + da, b.y[j] + db, e); R[q] = mete(a.r[i], b.r[j], e); A[q] = mete(a.a[i], b.a[j], e); C[q] = e < .5 ? a.c[i] : b.c[j];
+  }
+  pinta(X, Y, R, A, C, N);
+}
+
+/* ---------- el cuadro ---------- */
+function cuadro(ahora) {
+  cuadroId = 0; const dt = antes ? Math.min((ahora - antes) / 1000, .05) : 1 / 60; antes = ahora; let vivo = false;
+  if (!M.secciones.length) return;
+  M.u.meta = posicion(); if (quieto()) M.u.fija(M.u.meta); else vivo = M.u.paso(dt) || vivo;
+  if (quieto()) M.k.fija(M.k.meta); else vivo = M.k.paso(dt, .0008) || vivo;
+  const max = M.secciones.length - 1, u = limita(M.u.v, 0, max), i = Math.min(Math.floor(u), Math.max(0, max - 1)), f = max ? u - i : 0, k = limita(M.k.v);
+  const cerca = Math.round(u), firme = Math.abs(M.u.meta - Math.round(M.u.meta)) < .02 && Math.abs(u - cerca) < .02, act = M.escenas[M.secciones[cerca].id];
+  colores(i, f);
+  // la historia parte cuando la escena ya está en su lugar, y solo la primera vez
+  if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; marcaLista(M.secciones[cerca].id); }
+  if (firme && act && !act.contada) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
+
+  const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > .001);
+  ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.clearRect(0, 0, M.ancho, M.altoLienzo);
+  for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = -Math.max(0, scrollY - p[0].tope); if (!e) continue; vivo = e.avanza(dt, k) || vivo; e.puntos(e.b); }
+  const capa = (nombre, p) => { const e = p[0].escena, a = pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a); ctx.restore(); } };
+  pares.forEach(p => capa('debajo', p));
+  const [pa, pb] = pares;
+  if (pb && pa[0].escena && pb[0].escena) { if (quieto()) for (const p of pares) { const e = p[0].escena; pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, tramo(.5, 1, p[1])); } else viaje(pa[0].escena, pb[0].escena, f, pa.dy, pb.dy); }
+  else for (const p of pares) { const e = p[0].escena; if (e) pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, p[1]); }
+  pares.forEach(p => capa('encima', p));
+
+  // los textos siguen al dedo: se van y llegan con el scroll real, no con el resorte
+  M.secciones.forEach((s, j) => { const a = String(suave(tramo(.62, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { e.style.opacity = a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
+  proyecto(k);
+  if (vivo) cuadroId = requestAnimationFrame(cuadro);
+}
+
+/* ---------- abrir y cerrar un proyecto: la misma cantidad k va y vuelve por el mismo camino ---------- */
+const caja = $('#proyecto'), hoja = $('#hoja'), ventana = $('#ventana'), portada = $('#contenido'), lista = $('#lista'), volver = $('#volver'); let vuelve = null, opk = '', montada = null;
+/* El proyecto se arma antes de que lo pidan, para que abrirlo sea solo movimiento */
+const prepara = id => { const e = M.escenas[id]; if (!e?.monta || montada === id) return; e.monta({ ventana: $('#ventana-dentro'), hoja }); montada = id; };
+function proyecto(k) {
+  const id = M.abierta || caja.dataset.id; if (!id) return;
+  if (!M.abierta && k < .002) { M.escenas[id].alCerrar?.(); caja.hidden = true; delete caja.dataset.id; portada.inert = lista.inert = false; portada.style.opacity = lista.style.opacity = ''; raiz.classList.remove('abierto'); opk = ''; vuelve?.focus({ preventScroll: true }); vuelve = null; return; }
+  M.escenas[id].abre?.(k);
+  const o = k.toFixed(4); if (o === opk) return; opk = o;
+  portada.style.opacity = lista.style.opacity = 1 - tramo(0, .4, k);
+  hoja.style.transform = k < 1 ? `translateY(${((1 - k) * M.alto).toFixed(1)}px)` : '';
+  ventana.querySelectorAll('[data-control]').forEach(e => { e.style.opacity = tramo(.5, 1, k); });
+}
+export function abrir(id, { historia = true, desde = document.activeElement } = {}) {
+  const e = M.escenas[id]; if (!e?.monta || M.abierta === id) return;
+  prepara(id); caja.dataset.id = id;
+  const s = M.secciones.find(s => s.id === id); if (Math.abs(scrollY - s.tope) > 2) scrollTo({ top: s.tope, behavior: 'instant' });
+  vuelve = desde && desde !== document.body ? desde : s.el.querySelector('[data-abrir]');
+  M.abierta = id; M.k.meta = 1; if (caja.hidden) { caja.hidden = false; caja.scrollTop = 0; } caja.setAttribute('aria-label', e.nombre()); portada.inert = lista.inert = true; raiz.style.setProperty('--sb', `${innerWidth - raiz.clientWidth}px`); raiz.classList.add('abierto'); e.alAbrir?.();
+  if (historia) history.pushState({ abierta: id }, '', `#abrir-${id}`);
+  volver.focus({ preventScroll: true }); M.pide();
+}
+export function cerrar({ historia = true } = {}) {
+  if (!M.abierta) return; const id = M.abierta; M.abierta = null; M.k.meta = 0;
+  if (historia) { if (history.state?.abierta) history.back(); else history.replaceState(null, '', `#${id}`); } M.pide();
+}
+addEventListener('popstate', () => { const id = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id) abrir(id, { historia: false }); else cerrar({ historia: false }); });
+volver.onclick = () => cerrar();
+document.addEventListener('click', e => { const b = e.target.closest('[data-abrir]'); if (b) { e.preventDefault(); abrir(b.dataset.abrir, { desde: b }); } const v = e.target.closest('[data-otra-vez]'); if (v) { const s = M.escenas[v.dataset.otraVez]; quieto() ? s.final() : s.arranca(); M.pide(); } });
+
+/* ---------- moverse: lista, flechas, Enter y Esc ---------- */
+export const ir = id => { const s = M.secciones.find(s => s.id === id); if (!s) return; if (M.abierta) cerrar(); scrollTo({ top: s.tope, behavior: quieto() ? 'instant' : 'smooth' }); };
+const marcaLista = id => document.querySelectorAll('[data-ir]').forEach(a => a.dataset.ir === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+document.addEventListener('click', e => { const a = e.target.closest('[data-ir]'); if (!a) return; e.preventDefault(); a.closest('[popover]')?.hidePopover(); ir(a.dataset.ir); });
+addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[popover]:popover-open')) return;
+  if (e.key === 'Escape' && M.abierta) { e.preventDefault(); cerrar(); return; }
+  const en = e.target.closest?.('input,select,textarea,button,a,[role=slider]');
+  if (M.abierta || e.target.closest?.('input,select,textarea,[role=slider]')) return;
+  if (e.key === 'Enter' && !en) { const id = M.secciones[Math.round(M.u.meta)]?.id; if (M.escenas[id]?.monta) { e.preventDefault(); abrir(id); } return; }
+  const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
+  const j = Math.round(M.u.meta), s = M.secciones[j]; if (e.key.length > 7 && s.alto > M.alto + 8 && (d > 0 ? scrollY + M.alto < s.tope + s.alto - 4 : scrollY > s.tope + 4)) return; // una sección larga se lee con el scroll normal
+  const q = M.secciones[limita(j + d, 0, M.secciones.length - 1)]; if (q !== s) { e.preventDefault(); ir(q.id); }
+});
+
+/* ---------- tocar la figura desde la portada ---------- */
+const libre = e => !e.target.closest('a,button,select,input,[data-solido]') && !M.abierta && M.activa;
+portada.addEventListener('click', e => { if (!libre(e)) return; const s = M.secciones[Math.round(M.u.v)]; if (Math.abs(M.u.v - Math.round(M.u.v)) > .05) return; if (!M.activa.toca?.(e.clientX, e.clientY + Math.max(0, scrollY - s.tope)) && M.activa.dentro?.(e.clientX, e.clientY)) abrir(s.id, { desde: null }); M.pide(); });
+portada.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const v = libre(e) && M.activa.sobre?.(e.clientX, e.clientY); portada.style.cursor = v ? 'pointer' : ''; });
+
+/* ---------- arranque ---------- */
+export function enciende() {
+  mide(); let w = innerWidth, h = innerHeight, id = 0;
+  addEventListener('scroll', M.pide, { passive: true });
+  addEventListener('resize', () => { if (M.celular && innerWidth === w && Math.abs(innerHeight - h) < 140) return; w = innerWidth; h = innerHeight; clearTimeout(id); id = setTimeout(mide, 60); }); // la barra del navegador del celular no cuenta
+  document.fonts.load('600 15px "Hanken Grotesk"').then(M.pide); let largo = portada.offsetHeight; new ResizeObserver(() => { if (Math.abs(portada.offsetHeight - largo) > 1) { largo = portada.offsetHeight; mide(); } }).observe(portada); // al llegar la letra o cambiar un texto
+  new MutationObserver(l => { M.color = null; if (l.some(m => m.attributeName === 'data-motion') && quieto()) Object.values(M.escenas).forEach(e => { if (e.contada) e.final(); }); requestAnimationFrame(mide); }).observe(raiz, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-motion', 'data-lang', 'data-spacing', 'data-size'] });
+  const id0 = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id0 && M.escenas[id0]) { M.escenas[id0].contada = true; M.escenas[id0].final(); abrir(id0, { historia: false }); M.k.fija(1); }
+}

@@ -1,4 +1,18 @@
-# Cerebro: portafolio SinLeeke.github.io (rama `profesionalizar`)
+# Cerebro: portafolio SinLeeke.github.io
+
+## Rediseño (desde el 2026-12-26, rama `rediseno`)
+Reemplaza lo de abajo donde se contradigan. Lo de `profesionalizar` queda como historia.
+- Un solo conjunto de puntos forma cada proyecto. Contrato en `escenas.md`. Código en `sitio/`, sin paso de build.
+- Fuera de la página: agujero negro, red, intro y juegos (Juan: "yo los dejaría fuera"). `juegos/` y `assets/agujero.js` siguen en sus direcciones.
+- `main` se publica solo. Nada de push ni merge hasta que Juan diga.
+- Paso 2 hecho: motor, menú con CV y contacto, VoyBus completo. A Juan le gustó ("vas bien encaminado") y pidió mapa bajo las líneas, el teléfono con el diseño real de la app y textos con separadores. Hecho.
+- El mapa sale de OpenStreetMap (`sitio/datos/generar-mapa.mjs`) y lleva su crédito. Los recorridos calzan con las calles a 1,3 m de mediana.
+- Colores de `sitio/colores.js`: propios, porque `muestra-puntos.html` no estaba en el repo.
+- Las demos anteriores (UFC, Velo, La Divine, Rocas) están en `git show profesionalizar:index.html`.
+- `pruebas/recorrido.mjs`, `inventario.mjs`, `juegos-portada.mjs` y `cielo.mjs` son del sitio anterior.
+- La rama vieja `rediseno` se llama ahora `rediseno-descartado-20-12`.
+
+# Antes: rama `profesionalizar`
 
 Solo lo que no se deduce del código.
 
