@@ -23,6 +23,7 @@
 <link rel="modulepreload" href="sitio/motor.js">
 <link rel="modulepreload" href="sitio/colores.js">
 <link rel="modulepreload" href="sitio/textos.js">
+<link rel="modulepreload" href="sitio/hoja.js">
 <link rel="modulepreload" href="sitio/escenas/voybus.js">
 <link rel="modulepreload" href="sitio/datos/voybus.js">
 <script>
@@ -46,7 +47,7 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
   </div>
   <nav id="menu" aria-label="Menú" data-t-aria="menu.nombre">
     <button type="button" popovertarget="p-proyectos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-t="menu.proyectos">Proyectos</span></button>
-    <button type="button" data-falta aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><span data-t="menu.sobre">Sobre mí</span></button>
+    <a class="b" href="#sobre" data-ir="sobre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><span data-t="menu.sobre">Sobre mí</span></a>
     <button type="button" popovertarget="p-cv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6zM13 3v5h5M9 13h6M9 17h6" class="linea"/></svg><span data-t="menu.cv">CV</span></button>
     <button type="button" popovertarget="p-contacto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7" class="linea"/></svg><span data-t="menu.contacto">Contacto</span></button>
     <button type="button" class="solo-pc" data-idioma data-t-aria="menu.idiomaVoz" aria-label="Cambiar a inglés"><span data-t="menu.idioma">English</span></button>
@@ -56,7 +57,7 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
 </header>
 
 <div popover id="p-proyectos" class="hojita" data-t-aria="menu.proyectos"><i class="asa" aria-hidden="true"></i>
-  <ul class="grandes"><li><a href="#voybus" data-ir="voybus">VoyBus</a></li><li><span data-falta>La Divine</span></li><li><span data-falta>UFC</span></li><li><span data-falta>Velo</span></li><li><span data-falta data-t="faltan.rocas">Rocas</span></li></ul>
+  <ul class="grandes"><li><a href="#voybus" data-ir="voybus">VoyBus</a></li><li><a href="#divine" data-ir="divine">La Divine</a></li><li><a href="#ufc" data-ir="ufc">UFC</a></li><li><a href="#velo" data-ir="velo">Velo</a></li><li><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></li></ul>
 </div>
 <div popover id="p-cv" class="hojita" data-t-aria="cv.titulo"><i class="asa" aria-hidden="true"></i><div data-cv></div></div>
 <div popover id="p-contacto" class="hojita" data-t-aria="menu.contacto"><i class="asa" aria-hidden="true"></i><div data-enlaces></div></div>
@@ -77,6 +78,82 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
     <div class="vb-casa" data-texto></div>
   </section>
 
+  <section class="escena dos" id="divine" data-escena="divine">
+    <div class="marco" role="img" aria-label="Plano de la sala visto desde arriba: el escenario, 447 butacas en cinco zonas y las que ya se vendieron." data-t-aria="divine.figura"></div>
+    <div class="texto" data-texto>
+      <h2 class="t1" data-t="divine.nombre">La Divine</h2>
+      <p class="t3" data-t="divine.frase">Reserva de entradas para un teatro. La hicimos entre cuatro para un cliente real y yo fui el full-stack.</p>
+      <div class="acciones">
+        <button type="button" class="boton" data-abrir="divine" data-t="divine.abrir">Abrir La Divine</button>
+        <button type="button" class="enlace" data-otra-vez="divine" data-t="otraVez">Ver de nuevo</button>
+      </div>
+      <p class="estado"><span data-estado="divine" aria-live="polite">La cortina está cerrada.</span> <span data-t="divine.simulada">Las ventas son simuladas.</span></p>
+    </div>
+  </section>
+
+  <section class="escena dos vuelta" id="ufc" data-escena="ufc">
+    <div class="marco" role="img" aria-label="Octágono con un punto por cada una de las 628 peleas. Las 419 que el modelo acertó quedan llenas y las 209 que falló quedan vacías." data-t-aria="ufc.figura"></div>
+    <div class="texto" data-texto>
+      <h2 class="t1" data-t="ufc.nombre">UFC</h2>
+      <p class="t3" data-t="ufc.frase">Un modelo que predice quién gana una pelea. Le pasé 628 que no conocía y le acertó al ganador en 419.</p>
+      <div class="acciones">
+        <button type="button" class="boton" data-abrir="ufc" data-t="ufc.abrir">Abrir UFC</button>
+        <button type="button" class="enlace" data-otra-vez="ufc" data-t="otraVez">Ver de nuevo</button>
+      </div>
+      <p class="estado"><span data-estado="ufc" aria-live="polite">628 peleas que el modelo no conocía.</span> <span data-t="ufc.real">Son peleas reales, de enero de 2025 a marzo de 2026.</span></p>
+    </div>
+  </section>
+
+  <section class="escena alta" id="velo" data-escena="velo">
+    <div class="marco" role="img" aria-label="Columnas de puntos que muestran el volumen de cada frecuencia, de graves a agudos, y las 10 bandas del ecualizador encima." data-t-aria="velo.figura"></div>
+    <div class="texto" data-texto>
+      <h2 class="t1" data-t="velo.nombre">Velo</h2>
+      <p class="t3" data-t="velo.frase">Un cliente de Spotify para escritorio que hice en Rust. Trae letra sincronizada y un ecualizador de 10 bandas.</p>
+      <div class="acciones">
+        <button type="button" class="boton" data-abrir="velo" data-t="velo.abrir">Abrir Velo</button>
+        <button type="button" class="enlace" data-otra-vez="velo" data-t="otraVez">Ver de nuevo</button>
+      </div>
+      <p class="estado"><span data-estado="velo" aria-live="polite">10 bandas, de 60 Hz a 16 kHz.</span> <span data-t="velo.simulada">La música la genera tu navegador.</span></p>
+    </div>
+    <div class="ve-verso" data-texto aria-hidden="true"></div>
+  </section>
+
+  <section class="escena dos" id="rocas" data-escena="rocas">
+    <div class="marco" role="img" aria-label="Una roca vista por la cámara del teléfono. Los puntos dibujan su textura y al escanearla aparece la foto." data-t-aria="rocas.figura"></div>
+    <div class="texto" data-texto>
+      <h2 class="t1" data-t="rocas.nombre">Rocas</h2>
+      <p class="t3" data-t="rocas.frase">Le sacas una foto a una roca y te dice cuál es. Hice la app y el backend.</p>
+      <div class="acciones">
+        <button type="button" class="boton" data-abrir="rocas" data-t="rocas.abrir">Abrir Rocas</button>
+        <button type="button" class="enlace" data-otra-vez="rocas" data-t="otraVez">Ver de nuevo</button>
+      </div>
+      <p class="estado"><span data-estado="rocas" aria-live="polite">La cámara enfoca la roca.</span> <span data-t="rocas.simulada">Aquí el reconocimiento es simulado; en la app lo hace GeoDex.</span></p>
+    </div>
+  </section>
+
+  <section class="escena larga" id="sobre" data-escena="sobre">
+    <div class="sb-yo dos vuelta">
+      <div class="marco"><img id="foto" src="assets/img/juan.jpg" width="400" height="400" alt="Juan José Gómez Vergara" data-t-alt="sobre.foto" loading="lazy" decoding="async"></div>
+      <div class="texto" data-texto>
+        <h2 class="t1" data-t="sobre.titulo">Sobre mí</h2>
+        <p class="t3" data-t="sobre.frase">Estudio Ingeniería en Computación en la UCN, en Antofagasta. Me gusta hacer cosas que alguien pueda usar al día siguiente.</p>
+        <p data-t="sobre.historia">Muchos de mis proyectos parten como un script para una sola tarea y terminan siendo programas que cualquiera puede instalar. Ahora me interesan sobre todo los datos y la inteligencia artificial: entrenar un modelo, medir si de verdad acierta y trabajar con agentes que programan conmigo.</p>
+        <p data-t="sobre.historia2">También he sido ayudante de programación. Explicar algo me obliga a entenderlo bien.</p>
+        <p class="estado"><span data-t="sobre.figura">Cada punto es una semana desde que entré a la universidad y cada vuelta es un año.</span> <span data-t="sobre.color">En color, las semanas en que fui ayudante.</span></p>
+      </div>
+    </div>
+    <div class="sb-parte" data-texto>
+      <h2 data-t="sobre.caminoT">Estudios y ayudantías</h2>
+      <div class="sb-calendario" role="img" aria-label="Las semanas de cada año desde marzo de 2022. En color, las de las dos ayudantías." data-t-aria="sobre.calendario"></div>
+      <ol class="sb-camino"><li><p class="t5" data-t="sobre.camino.0.0">2022 a hoy</p><h3 data-t="sobre.camino.0.1">Ingeniería en Computación e Informática</h3><p data-t="sobre.camino.0.2">Universidad Católica del Norte, Antofagasta. Egreso estimado en 2027.</p></li><li><p class="t5" data-t="sobre.camino.1.0">Agosto de 2024 a enero de 2025</p><h3 data-t="sobre.camino.1.1">Ayudante de Programación, Java</h3><p data-t="sobre.camino.1.2">Revisé las entregas de tres talleres, unas 15 por taller. Preparé material de apoyo e hice ayudantías presenciales.</p></li><li><p class="t5" data-t="sobre.camino.2.0">Septiembre a diciembre de 2026</p><h3 data-t="sobre.camino.2.1">Ayudante de Programación, Python</h3><p data-t="sobre.camino.2.2">Hice ayudantías presenciales a una sección de unos 30 estudiantes y preparé los ejercicios con el profesor.</p></li></ol>
+    </div>
+    <div class="sb-parte" data-texto>
+      <h2 data-t="sobre.sabeT">Qué uso y dónde lo usé</h2>
+      <p class="t5" data-t="sobre.sabeNota">Toca un proyecto para ir a verlo.</p>
+      <div class="sb-sabe"><section><h3 data-t="sobre.grupo.lenguajes">Lenguajes</h3><dl><div><dt>Python</dt><dd><a href="#ufc" data-ir="ufc" data-t="ufc.nombre">UFC</a><span data-t="sobre.donde.python">Ayudantía de 2026</span></dd></div><div><dt>Java</dt><dd><span data-t="sobre.donde.java">Ayudantía de 2024</span><span data-t="sobre.donde.pa">Programación Avanzada, UCN</span></dd></div><div><dt>TypeScript</dt><dd><a href="#voybus" data-ir="voybus" data-t="voybus.nombre">VoyBus</a><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a></dd></div><div><dt>JavaScript</dt><dd><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a><span data-t="sobre.donde.sitio">Este sitio</span></dd></div><div><dt>Rust</dt><dd><a href="#velo" data-ir="velo" data-t="velo.nombre">Velo</a></dd></div><div><dt>C++</dt><dd><span data-t="sobre.donde.edd">Estructuras de Datos, UCN</span></dd></div><div><dt>SQL</dt><dd><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a><a href="#voybus" data-ir="voybus" data-t="voybus.nombre">VoyBus</a><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></dd></div></dl></section><section><h3 data-t="sobre.grupo.web">Páginas web</h3><dl><div><dt>React</dt><dd><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a></dd></div><div><dt>Tailwind</dt><dd><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a></dd></div><div><dt>Three.js</dt><dd><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a></dd></div><div><dt>Qt Quick</dt><dd><a href="#velo" data-ir="velo" data-t="velo.nombre">Velo</a></dd></div></dl></section><section><h3 data-t="sobre.grupo.movil">Apps móviles</h3><dl><div><dt>React Native <span aria-hidden="true">/</span> Expo</dt><dd><a href="#voybus" data-ir="voybus" data-t="voybus.nombre">VoyBus</a><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></dd></div><div><dt>TanStack Query</dt><dd><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></dd></div><div><dt>Reanimated</dt><dd><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></dd></div><div><dt>MapLibre</dt><dd><a href="#voybus" data-ir="voybus" data-t="voybus.nombre">VoyBus</a></dd></div></dl></section><section><h3 data-t="sobre.grupo.servidor">Servidores</h3><dl><div><dt>ASP.NET Core</dt><dd><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a></dd></div><div><dt>Express</dt><dd><a href="#voybus" data-ir="voybus" data-t="voybus.nombre">VoyBus</a><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></dd></div><div><dt>FastAPI</dt><dd><a href="#ufc" data-ir="ufc" data-t="ufc.nombre">UFC</a></dd></div><div><dt>JWT</dt><dd><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a><a href="#voybus" data-ir="voybus" data-t="voybus.nombre">VoyBus</a><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></dd></div></dl></section><section><h3 data-t="sobre.grupo.datos">Datos y modelos</h3><dl><div><dt>XGBoost</dt><dd><a href="#ufc" data-ir="ufc" data-t="ufc.nombre">UFC</a></dd></div><div><dt>Monte Carlo</dt><dd><a href="#ufc" data-ir="ufc" data-t="ufc.nombre">UFC</a></dd></div><div><dt>PostgreSQL</dt><dd><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a></dd></div><div><dt>SQLite</dt><dd><a href="#ufc" data-ir="ufc" data-t="ufc.nombre">UFC</a><a href="#voybus" data-ir="voybus" data-t="voybus.nombre">VoyBus</a><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></dd></div><div><dt>Oracle PL/SQL</dt><dd><span data-t="sobre.donde.carrera">La carrera</span></dd></div></dl></section><section><h3 data-t="sobre.grupo.herramientas">Herramientas</h3><dl><div><dt>Claude Code, Codex, Antigravity</dt><dd><a href="https://github.com/SinLeeke/foreman" target="_blank" rel="noopener noreferrer" data-t="sobre.donde.foreman">foreman, en GitHub</a><a href="https://github.com/SinLeeke/skills" target="_blank" rel="noopener noreferrer" data-t="sobre.donde.skills">Mis skills en GitHub</a></dd></div><div><dt>Docker</dt><dd><a href="#divine" data-ir="divine" data-t="divine.nombre">La Divine</a></dd></div><div><dt>Playwright</dt><dd><a href="#voybus" data-ir="voybus" data-t="voybus.nombre">VoyBus</a></dd></div><div><dt>Jest</dt><dd><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a></dd></div><div><dt>Git</dt><dd><span data-t="sobre.donde.todos">Todos los proyectos</span></dd></div></dl></section><section><h3 data-t="sobre.idiomasT">Idiomas</h3><p data-t="sobre.idiomas">Español nativo e inglés básico a intermedio.</p></section></div>
+    </div>
+  </section>
+
   <section class="escena larga" id="contacto" data-escena="contacto">
     <a class="marco" href="https://wa.me/56941546551" target="_blank" rel="noopener noreferrer" aria-label="Código QR que abre un chat conmigo en WhatsApp" data-t-aria="contacto.qr"></a>
     <div class="texto" data-texto>
@@ -88,7 +165,7 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
 </main>
 
 <nav id="lista" aria-label="Ir a" data-t-aria="menu.escenas">
-  <a href="#voybus" data-ir="voybus" aria-current="true">VoyBus</a><span data-falta>La Divine</span><span data-falta>UFC</span><span data-falta>Velo</span><span data-falta data-t="faltan.rocas">Rocas</span><span data-falta data-t="menu.sobre">Sobre mí</span><a href="#contacto" data-ir="contacto" data-t="menu.contacto">Contacto</a>
+  <a href="#voybus" data-ir="voybus" aria-current="true">VoyBus</a><a href="#divine" data-ir="divine">La Divine</a><a href="#ufc" data-ir="ufc">UFC</a><a href="#velo" data-ir="velo">Velo</a><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a><a href="#sobre" data-ir="sobre" data-t="menu.sobre">Sobre mí</a><a href="#contacto" data-ir="contacto" data-t="menu.contacto">Contacto</a>
 </nav>
 
 <div id="proyecto" role="dialog" aria-modal="false" hidden>

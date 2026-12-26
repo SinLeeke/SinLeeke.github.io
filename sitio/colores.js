@@ -2,6 +2,11 @@
    pruebas/contraste.mjs mide que cumplan: 4,5:1 en texto y 3:1 en puntos y controles. */
 export const COLORES = {
   voybus:   { claro: ['#DCEAF1', '#14303B', '#005BAA'], oscuro: ['#0B1C25', '#CFE1EA', '#6FB6F4'] }, // el toque es el azul oficial de la 102
+  divine:   { claro: ['#8B0000', '#F5F0E8', '#E6C229'], oscuro: ['#0B0304', '#F5F0E8', '#E6C229'] }, // terciopelo, marfil y el amarillo con que la página marca tu butaca
+  ufc:      { claro: ['#ECE6DB', '#141210', '#B8102A'], oscuro: ['#0E0D0C', '#EFE9DF', '#F2434F'] }, // los de la aplicación (DESIGN.md)
+  velo:     { claro: ['#0E57AA', '#F4F7FB', '#A8F5C0'], oscuro: ['#020408', '#F4F7FB', '#4FED8A'] }, // el azul cobalto de la canción y el verde del programa
+  rocas:    { claro: ['#E6E1D8', '#1C1A17', '#0F6B52'], oscuro: ['#121110', '#F3EFE9', '#5CCFA6'] }, // el cuaderno de la app
+  sobre:    { claro: ['#E8EAF1', '#1B2438', '#2B4FA0'], oscuro: ['#0E121C', '#D9DEEA', '#9DB6F2'] },
   contacto: { claro: ['#DDEFE4', '#14352A', '#0A6A42'], oscuro: ['#0B1F17', '#CFE6DA', '#62D29D'] },
 };
 const ALTO = { claro: ['#FFFFFF', '#000000', '#003E8A'], oscuro: ['#000000', '#FFFFFF', '#8CCBFF'] }; // con "Alto contraste" activado

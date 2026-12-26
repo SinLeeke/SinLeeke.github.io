@@ -133,7 +133,7 @@ function proyecto(k) {
   ventana.querySelectorAll('[data-control]').forEach(e => { e.style.opacity = tramo(.5, 1, k); });
 }
 export function abrir(id, { historia = true, desde = document.activeElement } = {}) {
-  const e = M.escenas[id]; if (!e?.monta || M.abierta === id) return;
+  const e = M.escenas[id]; if (!e && M.trae) { M.trae(id)?.then(() => abrir(id, { historia, desde })); return; } if (!e?.monta || M.abierta === id) return;
   prepara(id); caja.dataset.id = id;
   const s = M.secciones.find(s => s.id === id); if (Math.abs(scrollY - s.tope) > 2) scrollTo({ top: s.tope, behavior: 'instant' });
   vuelve = desde && desde !== document.body ? desde : s.el.querySelector('[data-abrir]');
@@ -147,7 +147,7 @@ export function cerrar({ historia = true } = {}) {
 }
 addEventListener('popstate', () => { const id = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id) abrir(id, { historia: false }); else cerrar({ historia: false }); });
 volver.onclick = () => cerrar();
-document.addEventListener('click', e => { const b = e.target.closest('[data-abrir]'); if (b) { e.preventDefault(); abrir(b.dataset.abrir, { desde: b }); } const v = e.target.closest('[data-otra-vez]'); if (v) { const s = M.escenas[v.dataset.otraVez]; quieto() ? s.final() : s.arranca(); M.pide(); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-abrir]'); if (b) { e.preventDefault(); abrir(b.dataset.abrir, { desde: b }); } const v = e.target.closest('[data-otra-vez]'), s = v && M.escenas[v.dataset.otraVez]; if (s) { quieto() ? s.final() : s.arranca(); M.pide(); } });
 
 /* ---------- moverse: lista, flechas, Enter y Esc ---------- */
 export const ir = id => { const s = M.secciones.find(s => s.id === id); if (!s) return; if (M.abierta) cerrar(); scrollTo({ top: s.tope, behavior: quieto() ? 'instant' : 'smooth' }); };

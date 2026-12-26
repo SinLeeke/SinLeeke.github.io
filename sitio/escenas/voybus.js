@@ -3,6 +3,7 @@ import D from '../datos/voybus.js';
 import { M, Resorte, quieto, limita, mete, tramo, suave, sale } from '../motor.js';
 import { visible, sobre } from '../colores.js';
 import { t, idioma } from '../textos.js';
+import { hojaDe } from '../hoja.js';
 import { mapa, trae, tonos } from './voybus-mapa.js';
 
 const n = D.xy.length / 2, NOMBRE = D.nombres.split('|'), PASAN = D.pasan.split('|'), de102 = new Set(D.r102), CASA = D.r102.findIndex(i => NOMBRE[i] === 'Maipú con Juan José Latorre'); // la parada de la historia, en pleno centro
@@ -164,20 +165,13 @@ export const telHTML = vivo => { const boton = vivo ? '<button type="button" cla
     <h3 data-t="voybus.tel.titulo"></h3><ul aria-live="${vivo ? 'polite' : 'off'}"></ul>
     <div class="tel-servicio"><svg class="tel-micro" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v13H5zM5 7.5h14M5 13h14M12 7.5V13M7 17.5v2M17 17.5v2M8 15.25h.01M16 15.25h.01"/></svg><b>BUS001</b><span data-t="voybus.tel.micro"></span><small>${D.lineas[0][2]} · DEMO01</small><span data-actual></span>${boton}</div>
   </div></div>`; };
-const parte = (h, p, extra = '') => `<section><h2 data-t="voybus.p.${h}"></h2><div><p data-t="voybus.p.${p}"></p>${extra}</div></section>`;
-const fuera = '<svg class="fuera" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg>';
 escena.monta = ({ ventana, hoja }) => {
   ventana.innerHTML = `<div class="vb-lineas" data-control role="group" data-t-aria="voybus.pasajero.lineas">${D.lineas.map((l, i) => `<button type="button" data-linea="${i}" aria-pressed="false" style="--l:${l[1]};--lt:${sobre(l[1])}">${l[0]}</button>`).join('')}</div>
     <div class="vb-tel">${telHTML(true)}</div>
     <div class="vb-zoom" data-control><button type="button" data-zoom="1" data-t-aria="voybus.pasajero.acercar">+</button><button type="button" data-zoom="-1" data-t-aria="voybus.pasajero.alejar">−</button></div>
     <button type="button" class="vb-seguir" data-t="voybus.pasajero.seguir" hidden></button>
     <form class="vb-pasajero" data-control data-solido><label for="vb-donde" data-t="voybus.pasajero.donde"></label><div class="vb-fila"><select id="vb-donde"></select><button class="boton" type="submit"></button></div><p class="estado"><span data-estado="voybus" aria-live="polite"></span> <span data-t="voybus.simulada"></span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" data-t="voybus.osm"></a></p></form>`;
-  const cap = ['mapa', 'lineas', 'vincular', 'conductor', 'qr', 'monitoreo'];
-  hoja.innerHTML = `<header><h1 data-t="voybus.nombre"></h1><p class="t3" data-t="voybus.frase"></p><p class="t5" data-t="voybus.p.contexto"></p></header>
-    <div class="cuerpo">${parte('problemaT', 'problema')}${parte('hiceT', 'hice')}${parte('usaT', 'usa')}${parte('faltaT', 'falta')}</div>
-    <section class="capturas"><h2 data-t="voybus.p.capturasT"></h2><p class="t5" data-t="voybus.p.capturasNota"></p><ul tabindex="0" role="group" data-t-aria="voybus.p.capturasT">${cap.map(c => `<li><figure><img src="sitio/img/voybus-${c}.webp" width="600" height="926" loading="lazy" decoding="async" data-t-alt="voybus.p.capturas.${c}"><figcaption data-t="voybus.p.capturas.${c}"></figcaption></figure></li>`).join('')}</ul></section>
-    <div class="cuerpo">${parte('tecT', 'tec')}${parte('datoT', 'dato', `<p><a href="${REPO}/blob/main/backend/src/database/data/antofagasta.json" target="_blank" rel="noopener noreferrer"><span data-t="voybus.p.datoVer"></span>${fuera}</a></p>`)}</div>
-    <p class="repo"><a class="boton" href="${REPO}" target="_blank" rel="noopener noreferrer"><span data-t="voybus.p.repo"></span>${fuera}</a></p>`;
+  hoja.innerHTML = hojaDe('voybus', { capturas: ['mapa', 'lineas', 'vincular', 'conductor', 'qr', 'monitoreo'], dato: `${REPO}/blob/main/backend/src/database/data/antofagasta.json`, repo: REPO });
   ui = { sel: ventana.querySelector('select'), pedir: ventana.querySelector('form .boton'), seguir: ventana.querySelector('.vb-seguir'), tel: ventana.querySelector('.vb-tel'), H: null };
   M.traduce(ventana); M.traduce(hoja); telefono(); proxima(); pasajero(); if (S.dice) dice(...S.dice);
   ventana.querySelector('form').onsubmit = e => { e.preventDefault(); if (sigue() < 0) { S.s = 0; S.v = 0; S.pide = []; S.hasta = -1; telefono(); proxima(); dice('voybus.e.toca'); pasajero(); } else pide(+ui.sel.value); suelta(true); M.pide(); };

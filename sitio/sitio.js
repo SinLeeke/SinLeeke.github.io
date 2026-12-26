@@ -1,5 +1,5 @@
 /* Une todo: ajustes guardados, menú, CV, contacto y las escenas. */
-import { M, registra, enciende, quieto } from './motor.js';
+import { M, registra, enciende, mide } from './motor.js';
 import { t, traduce, idioma } from './textos.js';
 import voybus, { telHTML } from './escenas/voybus.js';
 import contacto from './escenas/contacto.js';
@@ -53,4 +53,11 @@ $$('[popover]').forEach(p => {
 
 /* ---------- escenas ---------- */
 $('.vb-casa').innerHTML = telHTML(false); $('.vb-casa').onclick = () => $('#voybus [data-abrir]').click(); // tocar el teléfono también abre el proyecto
-habla(idioma()); [voybus, contacto].forEach(registra); enciende();
+/* VoyBus es lo primero que se ve. Las demás escenas llegan cuando la página ya se puede usar, o antes si la dirección apunta a una de ellas. */
+const LUEGO = { divine: 1, ufc: 1, velo: 1, rocas: 1, sobre: 0 }, traidas = {}; // 1: trae su propio CSS; el de Sobre mí va con el resto porque cambia el alto de la página
+const estilo = id => new Promise(ok => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `sitio/escenas/${id}.css`; l.onload = l.onerror = ok; document.head.append(l); });
+const trae = id => traidas[id] ||= Promise.all([import(`./escenas/${id}.js`), LUEGO[id] && estilo(id)]).then(([m]) => registra(m.default)).catch(() => { delete traidas[id]; });
+M.trae = id => id in LUEGO ? trae(id).then(mide) : null;
+habla(idioma()); [voybus, contacto].forEach(registra);
+const primera = location.hash.replace(/^#(abrir-)?/, ''); if (primera in LUEGO) await trae(primera); enciende();
+const resto = () => (window.requestIdleCallback || setTimeout)(() => Promise.all(Object.keys(LUEGO).map(trae)).then(mide), { timeout: 800 }); document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true });
