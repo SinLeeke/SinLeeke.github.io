@@ -26,12 +26,12 @@ export const TEXTOS = {
       frase: 'Las micros de Antofagasta en una app. Pides la parada desde el teléfono y al conductor le llega el aviso.',
       simulada: 'La micro es simulada.', osm: '© OpenStreetMap',
       e: {
-        paraderos: '746 paraderos de Antofagasta.', lineas: '13 líneas, cada una con su color.', parte: 'La 102 parte en {p}.',
-        pide: 'Pediste la parada en {p}.', llega: 'Al conductor le llegó el aviso.', para: 'La 102 se detuvo en {p}.',
-        atras: 'La 102 ya pasó por ahí. Elige un paradero más adelante.', repetida: 'Esa parada ya está pedida.', avanza: 'La 102 va a {p}.', quedo: 'La 102 llegó a {p}.', linea: 'Línea {l}: {n}.', toca: 'Toca un paradero de la 102 para pedir la parada.',
+        paraderos: '746 paraderos de Antofagasta.', lineas: '13 líneas, cada una con su color.', parte: 'La {l} parte en {p}.',
+        pide: 'Pediste la parada en {p}.', llega: 'Al conductor le llegó el aviso.', para: 'La {l} se detuvo en {p}.',
+        atras: 'La {l} ya pasó por ahí. Elige un paradero más adelante.', repetida: 'Esa parada ya está pedida.', avanza: 'La {l} va a {p}.', quedo: 'La {l} llegó a {p}.', linea: 'Línea {l}: {n}.', toca: 'Toca un paradero de la {l} para pedir la parada.',
       },
       mapa: 'Mapa de Antofagasta hecho con sus 746 paraderos y las 13 líneas de micro. La 102 recorre la ciudad y se detiene donde pediste la parada.',
-      tel: { rol: 'Teléfono del conductor', micro: '102 · Ida', titulo: 'Solicitudes de parada', vacio: 'Aún no hay solicitudes', vacioNota: 'Las de tus pasajeros aparecen aquí.', pendiente: 'Pendiente', reconocida: 'Reconocida', atendida: 'Atendida', reconocer: 'Reconocer', atender: 'Marcar atendida', actual: 'Paradero actual: {p}', avanzar: 'Avanzar a {p}', fin: 'Llegaste al último paradero.' },
+      tel: { rol: 'Teléfono del conductor', micro: '{l} · Ida', titulo: 'Solicitudes de parada', vacio: 'Aún no hay solicitudes', vacioNota: 'Las de tus pasajeros aparecen aquí.', pendiente: 'Pendiente', reconocida: 'Reconocida', atendida: 'Atendida', reconocer: 'Reconocer', atender: 'Marcar atendida', actual: 'Paradero actual: {p}', avanzar: 'Avanzar a {p}', fin: 'Llegaste al último paradero.' },
       pasajero: { donde: '¿Dónde quieres bajar?', pedir: 'Pedir la parada', pedirCel: 'Pedir', acercar: 'Acercar el mapa', alejar: 'Alejar el mapa', seguir: 'Volver a la micro', lineas: 'Líneas de micro', reiniciar: 'Partir de nuevo' },
       p: {
         contexto: 'Lo hicimos en equipo para un ramo de la UCN, en 2026.',
@@ -170,12 +170,12 @@ export const TEXTOS = {
       frase: 'The buses of Antofagasta in an app. You request your stop from your phone and the driver gets the alert.',
       simulada: 'The bus is simulated.', osm: '© OpenStreetMap',
       e: {
-        paraderos: '746 bus stops in Antofagasta.', lineas: '13 lines, each in its own color.', parte: 'The 102 sets off from {p}.',
-        pide: 'You requested a stop at {p}.', llega: 'The driver got the alert.', para: 'The 102 stopped at {p}.',
-        atras: 'The 102 already went past there. Pick a stop further ahead.', repetida: 'That stop is already requested.', avanza: 'The 102 is heading to {p}.', quedo: 'The 102 reached {p}.', linea: 'Line {l}: {n}.', toca: 'Tap a stop on the 102 to request it.',
+        paraderos: '746 bus stops in Antofagasta.', lineas: '13 lines, each in its own color.', parte: 'The {l} sets off from {p}.',
+        pide: 'You requested a stop at {p}.', llega: 'The driver got the alert.', para: 'The {l} stopped at {p}.',
+        atras: 'The {l} already went past there. Pick a stop further ahead.', repetida: 'That stop is already requested.', avanza: 'The {l} is heading to {p}.', quedo: 'The {l} reached {p}.', linea: 'Line {l}: {n}.', toca: 'Tap a stop on the {l} to request it.',
       },
       mapa: 'Map of Antofagasta drawn with its 746 bus stops and 13 lines. The 102 crosses the city and stops where you requested it.',
-      tel: { rol: 'Driver\'s phone', micro: '102 · Outbound', titulo: 'Stop requests', vacio: 'No requests yet', vacioNota: 'Passenger requests show up here.', pendiente: 'Pending', reconocida: 'Acknowledged', atendida: 'Completed', reconocer: 'Acknowledge', atender: 'Mark complete', actual: 'Current stop: {p}', avanzar: 'Advance to {p}', fin: 'You reached the last stop.' },
+      tel: { rol: 'Driver\'s phone', micro: '{l} · Outbound', titulo: 'Stop requests', vacio: 'No requests yet', vacioNota: 'Passenger requests show up here.', pendiente: 'Pending', reconocida: 'Acknowledged', atendida: 'Completed', reconocer: 'Acknowledge', atender: 'Mark complete', actual: 'Current stop: {p}', avanzar: 'Advance to {p}', fin: 'You reached the last stop.' },
       pasajero: { donde: 'Where do you want to get off?', pedir: 'Request the stop', pedirCel: 'Request', acercar: 'Zoom in', alejar: 'Zoom out', seguir: 'Back to the bus', lineas: 'Bus lines', reiniciar: 'Start over' },
       p: {
         contexto: 'We built it as a team for a UCN course, in 2026.',

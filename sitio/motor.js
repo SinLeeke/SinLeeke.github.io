@@ -124,7 +124,7 @@ function cuadro(ahora) {
 /* ---------- abrir y cerrar un proyecto: la misma cantidad k va y vuelve por el mismo camino ---------- */
 const caja = $('#proyecto'), hoja = $('#hoja'), ventana = $('#ventana'), portada = $('#contenido'), lista = $('#lista'), volver = $('#volver'); let vuelve = null, opk = '', montada = null;
 /* El proyecto se arma antes de que lo pidan, para que abrirlo sea solo movimiento */
-const prepara = id => { const e = M.escenas[id]; if (!e?.monta || montada === id) return; e.monta({ ventana: $('#ventana-dentro'), hoja }); montada = id; };
+const prepara = id => { const e = M.escenas[id]; if (!e?.monta || montada === id) return; $('#ventana-dentro').replaceChildren(); hoja.replaceChildren(); /* que no quede nada del proyecto anterior */ e.monta({ ventana: $('#ventana-dentro'), hoja }); montada = id; };
 function proyecto(k) {
   const id = M.abierta || caja.dataset.id; if (!id) return;
   if (!M.abierta && k < .002) { M.escenas[id].alCerrar?.(); caja.hidden = true; delete caja.dataset.id; portada.inert = lista.inert = false; portada.style.opacity = lista.style.opacity = ''; raiz.classList.remove('abierto'); opk = ''; vuelve?.focus({ preventScroll: true }); vuelve = null; return; }
