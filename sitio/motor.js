@@ -47,10 +47,12 @@ function ordena(e) {
   orden.set(e.id, Uint16Array.from(h, v => v[1]));
 }
 export function mide() {
+  const puesta = !M.abierta && [...document.querySelectorAll('section[data-escena]')].find(el => Math.abs(el.offsetTop - scrollY) <= 2); // si se está justo al inicio de una sección, ahí se queda aunque cambie lo de arriba
   const dpr = Math.min(devicePixelRatio || 1, 2);
   M.ancho = raiz.clientWidth - (raiz.classList.contains('abierto') ? parseFloat(raiz.style.getPropertyValue('--sb')) || 0 : 0); M.alto = innerHeight; M.celular = M.ancho < 768;
   const alto = lienzo.clientHeight; const lw = Math.round(M.ancho * dpr), lh = Math.round(alto * dpr); lienzo.style.width = `${M.ancho}px`; if (lienzo.width !== lw || lienzo.height !== lh) { lienzo.width = lw; lienzo.height = lh; } M.dpr = dpr; M.altoLienzo = alto;
   raiz.style.setProperty('--cab', `${$('#barra').offsetHeight}px`); Object.values(M.escenas).forEach(e => e.acomoda?.(M));
+  if (puesta && Math.abs(puesta.offsetTop - scrollY) > 2) scrollTo({ top: puesta.offsetTop, behavior: 'instant' });
   M.secciones = [...document.querySelectorAll('section[data-escena]')].map(el => ({ el, id: el.dataset.escena, tope: el.offsetTop, alto: el.offsetHeight, texto: [...el.querySelectorAll('[data-texto]')], marco: el.querySelector('.marco') }));
   for (const s of M.secciones) { // el rectángulo de la figura lo decide el CSS, con la sección puesta en su lugar
     const e = M.escenas[s.id]; if (!e) continue; const r = s.marco.getBoundingClientRect(), t = s.el.getBoundingClientRect();
@@ -122,7 +124,7 @@ function cuadro(ahora) {
 /* ---------- abrir y cerrar un proyecto: la misma cantidad k va y vuelve por el mismo camino ---------- */
 const caja = $('#proyecto'), hoja = $('#hoja'), ventana = $('#ventana'), portada = $('#contenido'), lista = $('#lista'), volver = $('#volver'); let vuelve = null, opk = '', montada = null;
 /* El proyecto se arma antes de que lo pidan, para que abrirlo sea solo movimiento */
-const prepara = id => { const e = M.escenas[id]; if (!e?.monta || montada === id) return; e.monta({ ventana: $('#ventana-dentro'), hoja }); montada = id; };
+const prepara = id => { const e = M.escenas[id]; if (!e?.monta || montada === id) return; $('#ventana-dentro').replaceChildren(); hoja.replaceChildren(); /* que no quede nada del proyecto anterior */ e.monta({ ventana: $('#ventana-dentro'), hoja }); montada = id; };
 function proyecto(k) {
   const id = M.abierta || caja.dataset.id; if (!id) return;
   if (!M.abierta && k < .002) { M.escenas[id].alCerrar?.(); caja.hidden = true; delete caja.dataset.id; portada.inert = lista.inert = false; portada.style.opacity = lista.style.opacity = ''; raiz.classList.remove('abierto'); opk = ''; vuelve?.focus({ preventScroll: true }); vuelve = null; return; }
