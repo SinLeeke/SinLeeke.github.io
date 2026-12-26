@@ -143,11 +143,12 @@ export function abrir(id, { historia = true, desde = document.activeElement } = 
   if (historia) history.pushState({ abierta: id }, '', `#abrir-${id}`);
   volver.focus({ preventScroll: true }); M.pide();
 }
+let volviendo = false; // el 'atrás' que pide cerrar() llega un poco después: si mientras tanto se abrió otro proyecto, no debe cerrarlo
 export function cerrar({ historia = true } = {}) {
   if (!M.abierta) return; const id = M.abierta; M.abierta = null; M.k.meta = 0;
-  if (historia) { if (history.state?.abierta) history.back(); else history.replaceState(null, '', `#${id}`); } M.pide();
+  if (historia) { if (history.state?.abierta) { volviendo = true; history.back(); } else history.replaceState(null, '', `#${id}`); } M.pide();
 }
-addEventListener('popstate', () => { const id = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id) abrir(id, { historia: false }); else cerrar({ historia: false }); });
+addEventListener('popstate', () => { if (volviendo) { volviendo = false; const v = M.abierta && `#abrir-${M.abierta}`; if (v && location.hash !== v) history.pushState({ abierta: M.abierta }, '', v); return; } const id = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id) abrir(id, { historia: false }); else cerrar({ historia: false }); });
 volver.onclick = () => cerrar();
 document.addEventListener('click', e => { const b = e.target.closest('[data-abrir]'); if (b) { e.preventDefault(); abrir(b.dataset.abrir, { desde: b }); } const v = e.target.closest('[data-otra-vez]'), s = v && M.escenas[v.dataset.otraVez]; if (s) { quieto() ? s.final() : s.arranca(); M.pide(); } });
 
