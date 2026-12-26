@@ -78,6 +78,7 @@ function pintaHasta(ctx, rep, avance, alfa = 1) {
 
 /* ---------- estado de la escena ---------- */
 const pincel = leePincel();
+const rotulo = new Uint8Array(N); // los puntos que quedan bajo "Dibuja aquí"
 const cubierto = new Float32Array(N).fill(1), trama = Array.from({ length: N }, () => new Resorte(1, .34, 1));
 let trazos = [], hist = [], vivo = null, dedoId = null, usado = false, activa = true, enviando = false, enForm = false, estadoClave = 'parte';
 let muroEstado = 'trae', dibujos = [], muroPedido = false, langActual = '', temaClave = '';
@@ -158,9 +159,10 @@ function actualizaBotones() {
   ui.borrar.disabled = enviando || !trazos.length;
   ui.enviar.disabled = enviando;
   ui.seguir.disabled = enviando;
-  ui.aqui.hidden = !vacia || usado;
+  if (ui.aqui.hidden !== (!vacia || usado)) { ui.aqui.hidden = !vacia || usado; M.pide(); }
 }
-const informa = c => { estadoClave = c; dice('visitas', `e.${c}`); };
+const callaEstado = () => { if (ui) ui.seccion.querySelector('.vi-mesa .estado').style.visibility = enForm && estadoClave === 'parte' ? 'hidden' : ''; }; // al escribir el mensaje ya no toca elegir un color
+const informa = c => { estadoClave = c; dice('visitas', `e.${c}`); callaEstado(); };
 function empiezaTrazo(pt) {
   cancelaFantasma();
   if (!usado) { usado = true; prepara(); }
@@ -266,7 +268,7 @@ function cambiaModo(formulario, devolverFoco = false) {
   ui.controles.classList.toggle('vi-apagado', formulario);
   ui.controles.inert = formulario;
   ui.form.classList.toggle('vi-apagado', !formulario);
-  ui.form.inert = !formulario;
+  ui.form.inert = !formulario; callaEstado();
   actualizaPunta();
   if (formulario) ui.mensaje.focus();
   else if (devolverFoco) ui.dejar.focus();
@@ -319,7 +321,7 @@ function creaItemMuro(d) {
 }
 function pintaSin() {
   if (!ui) return;
-  delete ui.sin.dataset.t;
+  delete ui.sin.dataset.t; ui.muro.classList.toggle('vi-solo', !dibujos.length && muroEstado !== 'trae');
   if (dibujos.length) { ui.sin.hidden = true; return; }
   ui.sin.hidden = false;
   ui.sin.replaceChildren();
@@ -458,7 +460,7 @@ function monta() {
     </form>`;
 
   ui = {
-    seccion, marco, hoja, aqui, sin, lista, punta, gota,
+    seccion, marco, hoja, aqui, sin, lista, muro: seccion.querySelector('.vi-muro'), punta, gota,
     controles: util.querySelector('.vi-controles'),
     paleta: util.querySelector('.vi-paleta'),
     opciones: [...util.querySelectorAll('.vi-tono')],
@@ -668,6 +670,7 @@ const escena = {
     ui.hoja.style.width = `${w}px`; ui.hoja.style.height = `${h}px`;
     ui.aqui.style.left = `${ox}px`; ui.aqui.style.right = `${ox}px`;
     ui.aqui.style.bottom = `${Math.max(12, oy + 14)}px`;
+    if (!ui.aqui.hidden) { const q = ui.aqui, x0 = (q.offsetLeft - ox) / w * ANCHO - 1, x1 = x0 + q.offsetWidth / w * ANCHO + 2, y0 = (q.offsetTop - oy) / h * ALTO, y1 = y0 + q.offsetHeight / h * ALTO; for (let i = 0; i < N; i++) rotulo[i] = GX[i] > x0 && GX[i] < x1 && GY[i] > y0 && GY[i] < y1; }
 
     const dpr = Math.min(devicePixelRatio || 1, 2), cw = Math.max(1, Math.round(w * dpr)), ch = Math.max(1, Math.round(h * dpr));
     if (ui.hoja.width !== cw || ui.hoja.height !== ch) {
@@ -718,7 +721,7 @@ const escena = {
     for (let i = 0; i < N; i++) {
       const col = i % COL, fil = (i / COL) | 0;
       const ent = tr ? sale(tramo((col / COL + fil / FIL) * .22, (col / COL + fil / FIL) * .22 + .36, tr.t)) : 1;
-      const esc = (fin ? cubierto[i] : trama[i].v) * ent;
+      const esc = rotulo[i] && !ui.aqui.hidden ? 0 : (fin ? cubierto[i] : trama[i].v) * ent;
       b.x[i] = x + (col + .5) * w / COL;
       b.y[i] = y + (fil + .5) * h / FIL;
       b.r[i] = r0 * esc;

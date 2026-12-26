@@ -16,7 +16,7 @@
 #vi-hoja { position: absolute; left: 0; top: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 #vi-hoja.con-punta { cursor: none; }
 #vi-hoja:focus-visible { outline: 3px solid var(--toque); outline-offset: 4px; border-radius: 2px; }
-.vi-aqui { position: absolute; left: 0; right: 0; bottom: 16px; width: fit-content; margin: 0 auto; padding: 2px 12px; border-radius: 8px; background: #ffffff; text-align: center; font-size: var(--t5); font-weight: 600; color: #4e4738; pointer-events: none; }
+.vi-aqui { position: absolute; left: 0; right: 0; bottom: 16px; width: fit-content; margin: 0 auto; padding: 0 8px; text-align: center; font-size: var(--t5); font-weight: 600; color: #4e4738; pointer-events: none; }
 .vi-punta { position: absolute; left: 0; top: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--vi-pincel); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .95), 0 0 0 2.5px rgba(23, 20, 10, .82); pointer-events: none; transform: translate(-50%, -50%); will-change: transform, width, height; }
 
 /* ---------- controles y formulario en el mismo espacio, sin saltar ---------- */
@@ -25,12 +25,12 @@
 .vi-apagado { visibility: hidden; opacity: 0; pointer-events: none; }
 
 /* 1. la paleta: 13 colores × 7 tonos */
-.vi-paleta { display: grid; grid-template-columns: repeat(13, 1fr); row-gap: 6px; padding: 4px 0 16px; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.vi-paleta { display: grid; grid-template-columns: repeat(13, 1fr); row-gap: 6px; padding: 4px 0 16px; user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer; }
 .vi-paleta:focus-visible { outline: 3px solid var(--toque); outline-offset: 6px; border-radius: 8px; }
 .vi-tono { display: grid; place-items: center; height: 22px; }
-.vi-tono::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: var(--c); transition: transform .14s var(--sale), box-shadow .14s var(--sale); }
+.vi-tono::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: var(--c); transition: transform .14s var(--sale), box-shadow .14s var(--sale); }
 .vi-tono[data-borde]::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta) 32%, transparent); }
-.vi-tono[aria-selected=true]::before { transform: scale(1.28); box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--tinta); }
+.vi-tono[aria-selected=true]::before { transform: scale(1.15); box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--tinta); }
 @media (hover: hover) and (pointer: fine) {
   .vi-tono:not([aria-selected=true]):hover::before { transform: scale(1.16); }
 }
@@ -40,7 +40,7 @@
 
 /* 2. otro color y tamaño del pincel */
 .vi-fila-pincel { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--raya); }
-.vi-otro { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 16px; border-right: 1px solid var(--raya); font-size: var(--t5); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.vi-otro { position: relative; display: inline-flex; align-items: center; gap: 12px; padding-left: 5px; min-height: 44px; padding-right: 16px; border-right: 1px solid var(--raya); font-size: var(--t5); font-weight: 600; white-space: nowrap; cursor: pointer; }
 #vi-otro { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .vi-otro:has(#vi-otro:focus-visible) { outline: 3px solid var(--toque); outline-offset: 3px; border-radius: 8px; }
 .vi-otro-muestra { position: relative; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--tinta) 58%, transparent); display: grid; place-items: center; transition: transform .14s var(--sale), box-shadow .14s var(--sale); }
@@ -57,7 +57,7 @@
 .vi-cuna path { fill: var(--vi-pincel); stroke: color-mix(in srgb, var(--tinta) 34%, transparent); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
 .vi-pulgar { position: absolute; left: 0; top: 50%; width: 30px; height: 30px; border-radius: 50%; background: #ffffff; border: 2px solid var(--tinta); display: grid; place-items: center; pointer-events: none; transform: translate(-50%, -50%); }
 .vi-pulgar i { display: block; width: var(--punta-pulgar, 8px); height: var(--punta-pulgar, 8px); border-radius: 50%; background: var(--vi-pincel); box-shadow: inset 0 0 0 1px rgba(23, 20, 10, .24); }
-#vi-tamano { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: pointer; }
+#vi-tamano { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; opacity: 0; touch-action: pan-y; cursor: pointer; }
 
 /* 3. deshacer, borrar todo y dejar mi dibujo */
 .vi-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--raya); }
@@ -85,6 +85,7 @@
 
 /* ---------- el muro ---------- */
 .vi-muro { height: 34rem; padding: 40px var(--lado) calc(var(--pie) + 40px); border-top: 1px solid var(--raya); overflow: hidden; }
+.vi-muro.vi-solo { height: auto; min-height: 16rem; }
 .vi-sin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; color: var(--suave); }
 .vi-sin .enlace { min-height: 44px; padding: 4px 0; }
 .vi-lista { display: flex; gap: 24px; margin: 24px calc(-1 * var(--lado)) 0; padding: 4px var(--lado) 16px; list-style: none; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scroll-padding: 0 var(--lado); overscroll-behavior-x: contain; }
