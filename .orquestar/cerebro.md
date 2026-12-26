@@ -7,6 +7,8 @@ Reemplaza lo de abajo donde se contradigan. Lo de `profesionalizar` queda como h
 - `main` se publica solo. Nada de push ni merge hasta que Juan diga.
 - Paso 2 hecho: motor, menú con CV y contacto, VoyBus completo. A Juan le gustó ("vas bien encaminado") y pidió mapa bajo las líneas, el teléfono con el diseño real de la app y textos con separadores. Hecho.
 - Paso 3 en curso (Juan: "si tienes otra dirección de arte que quieras imponer, tú hazlo"). Regla: cada pantalla es el lugar o la app de verdad, con sus datos y colores reales, y los puntos son las cosas que hay dentro.
+- Al cerrar el 2026-12-26: Sobre mí está completo. La Divine, UFC, Velo y Rocas tienen figura, textos, datos y hoja, pero les falta la historia y la demo: su estado inicial no cambia y "Ver de nuevo" no hace nada. La ola a Carbon se detuvo a los 8 minutos sin haber escrito nada; se relanza con los mismos encargos, uno por escena (dificultad multi, modelo antigravity:gemini-4-carbon-high, verificar `node pruebas/escena.mjs <id>`).
+- La presentación dice "Estudiante de Ingeniería en Computación", sin universidad ni ciudad (pedido de Juan).
 - Encargos por escena en `encargos/`; se prueban con `pruebas/escena.mjs`. Las escenas llegan después de VoyBus (`sitio.js`, LUEGO) y se registran ya medidas.
 - UFC: son 419 aciertos de 628, no 416. Sale de `modelado/evaluar_modelo.py` promediando las dos esquinas; el README público del modelo dice 0,662 porque no las promedia.
 - El plano de La Divine y las 628 peleas estaban en el computador de Juan: ya no hay nada provisorio.

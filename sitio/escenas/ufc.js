@@ -5,7 +5,7 @@ import { hojaDe, dice } from '../hoja.js';
 import { t } from '../textos.js';
 const n = P.length, REPO = 'https://github.com/SinLeeke/ufcpredictionmodel'; let G = null;
 /* 628 lugares parejos dentro de un octágono de radio 1 con un lado plano arriba, de arriba hacia abajo */
-const LUGAR = (() => { const c = Math.cos(Math.PI / 8), dentro = (x, y) => Math.abs(x) <= c && Math.abs(y) <= c && Math.abs(x) + Math.abs(y) <= c * Math.SQRT2; let p = .08, v = []; for (let k = 0; k < 40; k++) { v = []; const a = p * .866, f = Math.floor(c / a); for (let j = -f; j <= f; j++) for (let i = -30; i <= 30; i++) { const x = (i + (j & 1) / 2) * p, y = j * a; if (dentro(x * 1.03, y * 1.03)) v.push([x, y]); } if (v.length === n) break; p *= Math.sqrt(v.length / n) ** .5; if (Math.abs(v.length - n) < 3 && v.length >= n) break; } return { p, v: v.slice(0, n) }; })();
+const LUGAR = (() => { const p = 0.07188, c = Math.cos(Math.PI / 8), v = []; for (let j = -22; j < 23; j++) for (let i = -32; i < 33; i++) { const x = (i + (j & 1) / 2 + 0.25) * p, y = (j + 0) * p * .866; if (Math.abs(x) < c && Math.abs(y) < c && Math.abs(x) + Math.abs(y) < c * Math.SQRT2) v.push([x, y]); } return { p, v }; })(); // con esta separación caben justo 628
 const escena = {
   id: 'ufc', n, contada: false, nombre: () => t('ufc.nombre'),
   mide() { const m = this.marco, r = Math.min(m.w, m.h) / 2 / Math.cos(Math.PI / 8); G = { r, x: m.x + m.w / 2, y: m.y + m.h / 2 }; },
