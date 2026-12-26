@@ -55,12 +55,12 @@ $$('[popover]').forEach(p => {
 /* ---------- escenas ---------- */
 $('.vb-casa').innerHTML = telHTML(false); $('.vb-casa').onclick = () => $('#voybus [data-abrir]').click(); // tocar el teléfono también abre el proyecto
 /* VoyBus es lo primero que se ve. Las demás escenas llegan cuando la página ya se puede usar, o antes si la dirección apunta a una de ellas. */
-const LUEGO = { divine: 1, ufc: 1, velo: 1, rocas: 1, sobre: 0 }, traidas = {}; // 1: trae su propio CSS; el de Sobre mí va con el resto porque cambia el alto de la página
+const LUEGO = { divine: 1, ufc: 1, velo: 1, rocas: 1, sobre: 0, visitas: 0 }, traidas = {}; // 1: trae su propio CSS; el de Sobre mí y el de Visitas van en la portada porque cambian el alto de la página
 const estilo = id => new Promise(ok => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `sitio/escenas/${id}.css`; l.onload = l.onerror = ok; document.head.append(l); });
 const trae = id => traidas[id] ||= Promise.all([import(`./escenas/${id}.js`), LUEGO[id] && estilo(id)]).then(([m]) => m.default).catch(() => { delete traidas[id]; if (id === 'sobre') $('#foto').style.opacity = 1; });
 const suma = async ids => { const l = (await Promise.all(ids.map(trae))).filter(e => e && !M.escenas[e.id]); l.forEach(registra); return l.length; }; // se registran juntas y se miden enseguida: nunca se dibuja una sin medir
 M.trae = id => id in LUEGO ? suma([id]).then(n => n && mide()) : null;
-Object.entries({ divine: 'e.cerrada', ufc: 'e.espera', velo: 'e.listo', rocas: 'e.enfoca' }).forEach(([id, c]) => dice(id, c));
+Object.entries({ divine: 'e.cerrada', ufc: 'e.espera', velo: 'e.listo', rocas: 'e.enfoca', visitas: 'e.parte' }).forEach(([id, c]) => dice(id, c));
 habla(idioma()); [voybus, contacto].forEach(registra);
 const primera = location.hash.replace(/^#(abrir-)?/, ''); if (primera in LUEGO) await suma([primera]); enciende();
 const resto = () => (window.requestIdleCallback || setTimeout)(() => suma(Object.keys(LUEGO)).then(n => n && mide()), { timeout: 800 }); document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true });

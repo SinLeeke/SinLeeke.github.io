@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-jleFSIXBFAfLSYmqq93xW3mW28CZzX6RSTHRs2vl6Jk=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://cielo.sinleeke.workers.dev; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Juan José Gómez Vergara · Portafolio</title>
 <meta name="description" content="Estudiante de Ingeniería en Computación. Aquí puedes ver y probar mis proyectos.">
@@ -19,6 +20,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preload" as="font" type="font/woff2" href="sitio/fuentes/hanken-grotesk.woff2" crossorigin>
 <link rel="stylesheet" href="sitio/estilo.css">
+<link rel="stylesheet" href="sitio/escenas/visitas.css">
 <link rel="modulepreload" href="sitio/sitio.js">
 <link rel="modulepreload" href="sitio/motor.js">
 <link rel="modulepreload" href="sitio/colores.js">
@@ -154,6 +156,23 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
     </div>
   </section>
 
+  <section class="escena larga" id="visitas" data-escena="visitas">
+    <div class="vi-mesa dos vuelta">
+      <div class="marco"><canvas id="vi-hoja" tabindex="0" role="application" aria-label="Hoja para dibujar" data-t-aria="visitas.hoja" aria-describedby="vi-ayuda"></canvas><p class="vi-aqui" data-t="visitas.aqui" aria-hidden="true">Dibuja aquí</p><p class="oculto" id="vi-ayuda" data-t="visitas.ayuda">Con teclado, las flechas mueven el pincel, espacio empieza y termina un trazo, y Z deshace.</p></div>
+      <div class="texto" data-texto>
+        <h2 class="t1" data-t="visitas.titulo">Visitas</h2>
+        <p class="t3" data-t="visitas.frase">Pasaste por aquí, así que déjame un dibujo. Elige el color y el tamaño del pincel.</p>
+        <div class="vi-util"></div>
+        <p class="estado"><span data-estado="visitas" aria-live="polite">Elige un color y dibuja.</span></p>
+      </div>
+    </div>
+    <div class="vi-muro" data-texto>
+      <h2 data-t="visitas.muro">Dibujos de otras visitas</h2>
+      <p class="vi-sin" role="status" data-t="visitas.trae">Buscando los dibujos.</p>
+      <ol class="vi-lista"></ol>
+    </div>
+  </section>
+
   <section class="escena larga" id="contacto" data-escena="contacto">
     <a class="marco" href="https://wa.me/56941546551" target="_blank" rel="noopener noreferrer" aria-label="Código QR que abre un chat conmigo en WhatsApp" data-t-aria="contacto.qr"></a>
     <div class="texto" data-texto>
@@ -165,7 +184,7 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
 </main>
 
 <nav id="lista" aria-label="Ir a" data-t-aria="menu.escenas">
-  <a href="#voybus" data-ir="voybus" aria-current="true">VoyBus</a><a href="#divine" data-ir="divine">La Divine</a><a href="#ufc" data-ir="ufc">UFC</a><a href="#velo" data-ir="velo">Velo</a><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a><a href="#sobre" data-ir="sobre" data-t="menu.sobre">Sobre mí</a><a href="#contacto" data-ir="contacto" data-t="menu.contacto">Contacto</a>
+  <a href="#voybus" data-ir="voybus" aria-current="true">VoyBus</a><a href="#divine" data-ir="divine">La Divine</a><a href="#ufc" data-ir="ufc">UFC</a><a href="#velo" data-ir="velo">Velo</a><a href="#rocas" data-ir="rocas" data-t="rocas.nombre">Rocas</a><a href="#sobre" data-ir="sobre" data-t="menu.sobre">Sobre mí</a><a href="#visitas" data-ir="visitas" data-t="menu.visitas">Visitas</a><a href="#contacto" data-ir="contacto" data-t="menu.contacto">Contacto</a>
 </nav>
 
 <div id="proyecto" role="dialog" aria-modal="false" hidden>
