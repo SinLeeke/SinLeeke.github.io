@@ -3,7 +3,7 @@ export const TEXTOS = {
   es: {
     titulo: 'Juan José Gómez Vergara · Portafolio',
     saltar: 'Saltar al contenido',
-    quien: 'Estudio Ingeniería en Computación en la UCN, en Antofagasta.',
+    quien: 'Estudiante de Ingeniería en Computación',
     menu: { nombre: 'Menú', proyectos: 'Proyectos', sobre: 'Sobre mí', cv: 'CV', contacto: 'Contacto', ajustes: 'Ajustes', idioma: 'English', idiomaVoz: 'Cambiar a inglés', oscuro: 'Pasar a oscuro', claro: 'Pasar a claro', acceso: 'Accesibilidad', escenas: 'Ir a' },
     cv: { titulo: 'Mi CV', desarrollo: 'Desarrollo', datos: 'Datos e IA', ver: 'Ver', bajar: 'Descargar', verVoz: 'Ver el CV de {cual} en otra pestaña', bajarVoz: 'Descargar el CV de {cual} en PDF' },
     contacto: {
@@ -120,7 +120,7 @@ export const TEXTOS = {
     },
     sobre: {
       titulo: 'Sobre mí', foto: 'Juan José Gómez Vergara',
-      frase: 'Estudio Ingeniería en Computación en la UCN, en Antofagasta. Me gusta hacer cosas que alguien pueda usar al día siguiente.',
+      frase: 'Estudiante de Ingeniería en Computación. Me gusta hacer cosas que alguien pueda usar al día siguiente.',
       figura: 'Cada punto es una semana desde que entré a la universidad y cada vuelta es un año.', color: 'En color, las semanas en que fui ayudante.',
       historia: 'Muchos de mis proyectos parten como un script para una sola tarea y terminan siendo programas que cualquiera puede instalar. Ahora me interesan sobre todo los datos y la inteligencia artificial: entrenar un modelo, medir si de verdad acierta y trabajar con agentes que programan conmigo.',
       historia2: 'También he sido ayudante de programación. Explicar algo me obliga a entenderlo bien.',
@@ -136,7 +136,7 @@ export const TEXTOS = {
   en: {
     titulo: 'Juan José Gómez Vergara · Portfolio',
     saltar: 'Skip to content',
-    quien: 'I study Computer Engineering at UCN, in Antofagasta, Chile.',
+    quien: 'Computer Engineering student',
     menu: { nombre: 'Menu', proyectos: 'Projects', sobre: 'About me', cv: 'CV', contacto: 'Contact', ajustes: 'Settings', idioma: 'Español', idiomaVoz: 'Switch to Spanish', oscuro: 'Switch to dark', claro: 'Switch to light', acceso: 'Accessibility', escenas: 'Go to' },
     cv: { titulo: 'My CV', desarrollo: 'Development', datos: 'Data and AI', ver: 'View', bajar: 'Download', verVoz: 'View the {cual} CV in a new tab', bajarVoz: 'Download the {cual} CV as a PDF' },
     contacto: {
@@ -253,7 +253,7 @@ export const TEXTOS = {
     },
     sobre: {
       titulo: 'About me', foto: 'Juan José Gómez Vergara',
-      frase: 'I study Computer Engineering at UCN, in Antofagasta. I like making things that someone can use the next day.',
+      frase: 'Computer Engineering student. I like making things that someone can use the next day.',
       figura: 'Each dot is a week since I started university and each lap is a year.', color: 'In color, the weeks I worked as a teaching assistant.',
       historia: 'Many of my projects start as a script for a single task and end up as programs anyone can install. Right now I am mostly interested in data and artificial intelligence: training a model, measuring whether it is right and working with agents that code with me.',
       historia2: 'I have also been a programming teaching assistant. Explaining something forces me to understand it well.',
