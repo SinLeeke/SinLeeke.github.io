@@ -10,7 +10,7 @@ Página estática, sin instalación ni compilación:
 - `demos.html` tiene las demos de los cinco proyectos. Usa GSAP, Lenis y three.js desde CDN.
 - `juegos/` tiene Última vuelta y Cuota al límite.
 
-El idioma se guarda en el navegador y lo comparten las tres partes. En la portada, el español está en el HTML y el inglés en `data-en`; en el código, los dos van juntos en `idi('español', 'inglés')`.
+El idioma se guarda en el navegador y lo comparten las tres partes. En la portada, el español está en el HTML y el inglés en `data-en`; en el código, los dos van juntos en `idi('español', 'inglés')`, o en `di(elemento, 'español', 'inglés')` cuando se escribe en la página. El botón los cambia sin recargar (`assets/portada/idioma.js`).
 
 ## Libro de visitas
 

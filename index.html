@@ -22,14 +22,15 @@
 /* idioma y movimiento antes de pintar. Son las mismas preferencias que usan las demos y los juegos */
 (function(){var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('jj-prefs')||'{}')}catch(e){}
 d.lang=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');if(s.motion==='reduce')d.dataset.motion='reduce';
-/* el español está en la página; el inglés va en data-en y se pone al leer cada parte */
-self.traduce=function(){if(d.lang!=='en')return;document.querySelectorAll('[data-en]').forEach(function(e){e.innerHTML=e.dataset.en;e.removeAttribute('data-en')});
-['aria','alt'].forEach(function(k){document.querySelectorAll('[data-en-'+k+']').forEach(function(e){e.setAttribute(k==='alt'?'alt':'aria-label',e.getAttribute('data-en-'+k))})})}})()
+/* cada texto queda guardado en los dos idiomas: así el botón los cambia sin recargar la página */
+self.VOCES=[];self.ETIQ=[];
+self.traduce=function(){var en=d.lang==='en';document.querySelectorAll('[data-en]').forEach(function(e){VOCES.push([e,e.innerHTML,e.dataset.en]);if(en)e.innerHTML=e.dataset.en;e.removeAttribute('data-en')});
+[['aria','aria-label'],['alt','alt']].forEach(function(k){var a='data-en-'+k[0];document.querySelectorAll('['+a+']').forEach(function(e){ETIQ.push([e,k[1],e.getAttribute(k[1]),e.getAttribute(a)]);if(en)e.setAttribute(k[1],e.getAttribute(a));e.removeAttribute(a)})})}})()
 </script>
 </head><body>
 <main id="via">
  <div id="escena">
-  <canvas id="c" aria-hidden="true"></canvas>
+  <canvas id="c" class="lz" aria-hidden="true"></canvas><canvas id="c2" class="lz" aria-hidden="true"></canvas>
   <div id="toque"></div>
   <div id="ctrls" class="ctrls" role="group" aria-label="Ecualizador" data-en-aria="Equalizer"></div>
   <div id="rep"><button id="rep-b" aria-pressed="false"><span class="ico" aria-hidden="true"></span><span id="rep-t" data-en="Listen">Escuchar</span></button><div><small data-en="Four chords made in your browser">Cuatro acordes hechos en tu navegador</small><span class="barra" aria-hidden="true"><b id="rep-l"></b></span></div></div>
@@ -46,11 +47,11 @@ self.traduce=function(){if(d.lang!=='en')return;document.querySelectorAll('[data
 </main>
 <noscript><section class="banda"><div class="cont"><h2>Proyectos</h2><p class="sub">Esta página se dibuja con JavaScript. Mis proyectos: VoyBus, Teatro La Divine, <a href="https://github.com/SinLeeke/ufcpredictionmodel">Predictor de UFC</a>, <a href="https://github.com/SinLeeke/velo">Velo</a> y Rocas.</p></div></section></noscript>
 <script>traduce()</script>
+<div id="hojas">
 <section class="banda" id="juegos" style="--f:#F6F8F8;--t:#0C3A44">
  <div class="cont"><h2 data-en="Play for a bit">Para jugar un rato</h2><p class="sub" data-en="Three short games. Each one uses the same idea as the real app.">Tres juegos cortos. Cada uno usa la misma idea de la app real.</p></div>
 </section>
 <section class="banda" id="j-bus" style="--f:#F3B79C;--t:#0C3A44;--a:#B0123B">
- <div class="orilla o-bus" aria-hidden="true"></div>
  <div class="cont jgo">
   <div class="tx"><h3><span data-cal="bus"></span><span data-en="Request the stop">Pide la parada</span></h3><p data-en="Like in VoyBus. The bus needs room to brake, and the faster it goes, the more it needs. Request the stop so the door lines up with yours.">Como en VoyBus. El bus necesita espacio para frenar, y mientras más rápido va, más le cuesta. Pide la parada justo para que la puerta quede en tu paradero.</p></div>
   <div class="mesa"><canvas class="lien" id="c-bus" role="img" aria-label="Una calle con paraderos y un bus que avanza hacia el tuyo" data-en-aria="A street with bus stops and a bus heading to yours"></canvas></div>
@@ -59,7 +60,6 @@ self.traduce=function(){if(d.lang!=='en')return;document.querySelectorAll('[data
  </div>
 </section>
 <section class="banda" id="j-sala" style="--f:#6E1024;--t:#F6C3CF;--a:#FFD84A">
- <div class="orilla o-sala" aria-hidden="true"></div>
  <div class="cont jgo">
   <div class="tx"><h3><span data-cal="butaca"></span><span data-en="Three seats together">Tres butacas juntas</span></h3><p data-en="Like at Teatro La Divine. The room is filling up. Pick three seats in a row and book them before the curtain goes up. Seats across the aisle do not count as together.">Como en el teatro La Divine. La sala se está llenando. Elige tres butacas seguidas y resérvalas antes de que se abra el telón. El pasillo no cuenta como junto.</p></div>
   <div class="mesa"><div id="s-boca"><b id="s-reloj" aria-hidden="true"></b><i></i><i></i></div><div class="sala" id="s-sala" role="group" aria-label="Butacas" data-en-aria="Seats"></div></div>
@@ -68,7 +68,6 @@ self.traduce=function(){if(d.lang!=='en')return;document.querySelectorAll('[data
  </div>
 </section>
 <section class="banda" id="j-velo" style="--f:#AFC2F4;--t:#141F5C;--a:#B3260B">
- <div class="orilla o-velo" aria-hidden="true"></div>
  <div class="cont jgo">
   <div class="tx"><h3><span data-cal="velo"></span><span data-en="Match the sound">Iguala el sonido</span></h3><p data-en="Like in Velo. The red line is an equalizer someone left set up. Move the controls until your cloth follows it, and compare both by ear.">Como en Velo. La línea roja es un ecualizador que alguien dejó armado. Mueve los controles hasta que tu tela la siga, y compara los dos de oído.</p></div>
   <div class="mesa"><canvas class="lien" id="c-velo" aria-hidden="true"></canvas><div class="ctrls" id="v-ctrls" role="group" aria-label="Tu ecualizador" data-en-aria="Your equalizer"></div></div>
@@ -121,7 +120,7 @@ self.traduce=function(){if(d.lang!=='en')return;document.querySelectorAll('[data
   <ol id="v-lista"></ol>
  </div>
 </section>
-<footer class="pie2" id="contacto">
+<footer class="banda pie2" id="contacto" style="--f:#0C3A44;--t:#F6F8F8;--a:#F3B79C">
  <div class="cont">
   <h2 data-en="Got a job for me? Write to me.">¿Tienes algún trabajo? Escríbeme.</h2>
   <div class="correo"><p id="correo">juanjose.gomezvergara@gmail.com</p><button class="btn" id="copiar" data-en="Copy email">Copiar correo</button></div>
@@ -137,6 +136,7 @@ self.traduce=function(){if(d.lang!=='en')return;document.querySelectorAll('[data
   <small data-en="Juan José Gómez Vergara · Antofagasta, Chile · 2026&lt;br>Rock photos from Wikimedia Commons: Jstuby (sandstone), Shannon Heinle (graphic granite), Boomersooner6553 (basalt) and ScoriaPumice (pumice), all CC0. Clawd, from the games, is the Claude Code mascot, by Anthropic.">Juan José Gómez Vergara · Antofagasta, Chile · 2026<br>Fotos de rocas de Wikimedia Commons: Jstuby (arenisca), Shannon Heinle (granito gráfico), Boomersooner6553 (basalto) y ScoriaPumice (pómez), todas CC0. Clawd, el de los juegos, es la mascota de Claude Code, de Anthropic.</small>
  </div>
 </footer>
+</div>
 <script>traduce()</script>
 <script src="assets/portada/datos.js"></script>
 <script src="assets/portada/base.js"></script>
@@ -145,4 +145,5 @@ self.traduce=function(){if(d.lang!=='en')return;document.querySelectorAll('[data
 <script src="assets/portada/juegos.js"></script>
 <script src="assets/portada/secciones.js"></script>
 <script src="assets/portada/libro.js"></script>
+<script src="assets/portada/idioma.js"></script>
 </body></html>
