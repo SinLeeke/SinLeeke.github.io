@@ -1,6 +1,7 @@
 /* Une todo: ajustes guardados, menú, CV, contacto y las escenas. */
 import { M, registra, enciende, mide } from './motor.js';
 import { t, traduce, idioma } from './textos.js';
+import { dice, repite } from './hoja.js';
 import voybus, { telHTML } from './escenas/voybus.js';
 import contacto from './escenas/contacto.js';
 
@@ -28,7 +29,7 @@ function pone() {
   $$('[data-size]').forEach(b => b.setAttribute?.('aria-pressed', String(+b.dataset.size === +(raiz.dataset.size || 1)))); raiz.removeAttribute('aria-pressed');
   const oscuro = raiz.dataset.theme === 'dark'; $$('[data-tema]').forEach(b => { b.setAttribute('aria-label', t(oscuro ? 'menu.claro' : 'menu.oscuro')); const c = b.querySelector('b'); if (c) c.textContent = t(oscuro ? 'menu.claro' : 'menu.oscuro'); });
 }
-function habla(l) { raiz.dataset.lang = raiz.lang = l; document.title = t('titulo'); traduce(); pone(); }
+function habla(l) { raiz.dataset.lang = raiz.lang = l; document.title = t('titulo'); traduce(); repite(); pone(); }
 M.traduce = traduce;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-idioma],[data-tema],[data-pref],button[data-size],#restablecer'); if (!b) return;
@@ -56,8 +57,10 @@ $('.vb-casa').innerHTML = telHTML(false); $('.vb-casa').onclick = () => $('#voyb
 /* VoyBus es lo primero que se ve. Las demás escenas llegan cuando la página ya se puede usar, o antes si la dirección apunta a una de ellas. */
 const LUEGO = { divine: 1, ufc: 1, velo: 1, rocas: 1, sobre: 0 }, traidas = {}; // 1: trae su propio CSS; el de Sobre mí va con el resto porque cambia el alto de la página
 const estilo = id => new Promise(ok => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `sitio/escenas/${id}.css`; l.onload = l.onerror = ok; document.head.append(l); });
-const trae = id => traidas[id] ||= Promise.all([import(`./escenas/${id}.js`), LUEGO[id] && estilo(id)]).then(([m]) => registra(m.default)).catch(() => { delete traidas[id]; });
-M.trae = id => id in LUEGO ? trae(id).then(mide) : null;
+const trae = id => traidas[id] ||= Promise.all([import(`./escenas/${id}.js`), LUEGO[id] && estilo(id)]).then(([m]) => m.default).catch(() => { delete traidas[id]; if (id === 'sobre') $('#foto').style.opacity = 1; });
+const suma = async ids => { const l = (await Promise.all(ids.map(trae))).filter(e => e && !M.escenas[e.id]); l.forEach(registra); return l.length; }; // se registran juntas y se miden enseguida: nunca se dibuja una sin medir
+M.trae = id => id in LUEGO ? suma([id]).then(n => n && mide()) : null;
+Object.entries({ divine: 'e.cerrada', ufc: 'e.espera', velo: 'e.listo', rocas: 'e.enfoca' }).forEach(([id, c]) => dice(id, c));
 habla(idioma()); [voybus, contacto].forEach(registra);
-const primera = location.hash.replace(/^#(abrir-)?/, ''); if (primera in LUEGO) await trae(primera); enciende();
-const resto = () => (window.requestIdleCallback || setTimeout)(() => Promise.all(Object.keys(LUEGO).map(trae)).then(mide), { timeout: 800 }); document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true });
+const primera = location.hash.replace(/^#(abrir-)?/, ''); if (primera in LUEGO) await suma([primera]); enciende();
+const resto = () => (window.requestIdleCallback || setTimeout)(() => suma(Object.keys(LUEGO)).then(n => n && mide()), { timeout: 800 }); document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true });

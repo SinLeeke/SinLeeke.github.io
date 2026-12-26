@@ -98,7 +98,7 @@ function cuadro(ahora) {
   if (quieto()) M.k.fija(M.k.meta); else vivo = M.k.paso(dt, .0008) || vivo;
   const max = M.secciones.length - 1, u = limita(M.u.v, 0, max), i = Math.min(Math.floor(u), Math.max(0, max - 1)), f = max ? u - i : 0, k = limita(M.k.v);
   const cerca = Math.round(u), firme = Math.abs(M.u.meta - Math.round(M.u.meta)) < .02 && Math.abs(u - cerca) < .02, act = M.escenas[M.secciones[cerca].id];
-  colores(i, f);
+  colores(i, f); { const s = M.secciones[cerca]; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && scrollY > s.tope + 8); } // al leer una sección larga, el menú y la lista llevan fondo
   // la historia parte cuando la escena ya está en su lugar, y solo la primera vez
   if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; marcaLista(M.secciones[cerca].id); }
   if (firme && act && !act.contada) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }

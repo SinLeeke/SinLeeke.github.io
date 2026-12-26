@@ -11,5 +11,7 @@ export function hojaDe(id, { capturas, ancho = 600, alto = 926, dato, repo, extr
     <div class="cuerpo">${parte('tecT', 'tec')}${parte('datoT', 'dato', dato ? `<p>${enlace(dato, p + 'datoVer')}</p>` : '')}${repo ? '' : parte('repoT', 'privado')}</div>
     ${repo ? `<p class="repo">${enlace(repo, p + 'repo', ' class="boton"')}${extra.map(([c, u]) => enlace(u, p + c, ' class="enlace"')).join('')}</p>` : ''}`;
 }
-/* Una frase de estado, la misma en la portada y en el proyecto abierto */
-export const dice = (id, clave, datos) => document.querySelectorAll(`[data-estado=${id}]`).forEach(e => { e.textContent = t(`${id}.${clave}`, datos); });
+/* Una frase de estado, la misma en la portada y en el proyecto abierto. Se recuerda para volver a decirla al cambiar de idioma. */
+const dicho = {};
+export const repite = () => { for (const id in dicho) dice(id, ...dicho[id]); };
+export const dice = (id, clave, datos) => (dicho[id] = [clave, datos], document.querySelectorAll(`[data-estado=${id}]`).forEach(e => { e.textContent = t(`${id}.${clave}`, datos); }));
