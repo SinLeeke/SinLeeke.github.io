@@ -91,11 +91,11 @@ export const TEXTOS = {
     velo: {
       nombre: 'Velo', abrir: 'Abrir Velo',
       frase: 'Un cliente de Spotify para escritorio que hice en Rust. Trae letra sincronizada y un ecualizador de 10 bandas.',
-      simulada: 'La música la genera tu navegador.',
-      figura: 'Columnas de puntos que muestran el volumen de cada frecuencia, de graves a agudos, y las 10 bandas del ecualizador encima.',
+      simulada: 'No suena nada hasta que cargues una canción.',
+      figura: 'Columnas de puntos, una por frecuencia, de graves a agudos. Suben y bajan con las 10 bandas del ecualizador que van encima.',
       e: { listo: '10 bandas, de 60 Hz a 16 kHz.', suena: 'Suena {c}.', sube: 'Suben los graves y las columnas de la izquierda crecen.', fin: 'Arrastra una banda para cambiar el sonido.', banda: '{f}: {d} dB.', ajuste: 'Ajuste {a}.', pausa: 'En pausa.' },
-      demo: { ahora: 'Ahora suena', suena: 'Reproducir', pausa: 'Pausar', avance: 'Avance de la canción', ecualizador: 'Ecualizador', banda: 'Banda de {f}', letra: 'Letra', ajustes: 'Ajustes del ecualizador', a: { plano: 'Plano', graves: 'Graves', agudos: 'Agudos', rock: 'Rock', voz: 'Voz hablada' }, ficticia: 'Canción y artista de demostración, inventados para el proyecto.',
-        tuya: 'Prueba con una canción tuya', otra: 'Cambiar canción', volver: 'Volver a la de demostración', tuyaNota: 'No se sube a ningún lado. MP3, M4A, WAV, OGG o FLAC, hasta 25 MB y 10 minutos.', tuyaSuena: 'Tu canción no sale de este navegador y se borra al cerrar.', sinTitulo: 'Tu canción' },
+      demo: { suena: 'Reproducir', pausa: 'Pausar', avance: 'Avance de la canción', ecualizador: 'Ecualizador', banda: 'Banda de {f}', ajustes: 'Ajustes del ecualizador', a: { plano: 'Plano', graves: 'Graves', agudos: 'Agudos', rock: 'Rock', voz: 'Voz hablada' },
+        tuya: 'Escúchalo con una canción tuya', otra: 'Cambiar canción', quitar: 'Quitar canción', tuyaNota: 'No se sube a ningún lado. MP3, M4A, WAV, OGG o FLAC, hasta 25 MB y 10 minutos.', tuyaSuena: 'Tu canción no sale de este navegador y se borra al cerrar.', sinTitulo: 'Tu canción' },
       no: { abriendo: 'Abriendo tu canción.', lista: 'Tu canción está lista.', tipo: 'Ese archivo no es una canción que pueda abrir. Prueba con MP3, M4A, WAV, OGG o FLAC.', peso: 'Pesa más de 25 MB. Prueba con una más liviana.', dura: 'Dura más de 10 minutos. Prueba con una más corta.', abre: 'Tu navegador no pudo abrir esa canción. Prueba con otra.' },
       p: {
         contexto: 'Proyecto personal. El código es abierto.',
@@ -235,11 +235,11 @@ export const TEXTOS = {
     velo: {
       nombre: 'Velo', abrir: 'Open Velo',
       frase: 'A desktop Spotify client I wrote in Rust. It has synced lyrics and a 10-band equalizer.',
-      simulada: 'Your browser generates the music.',
-      figura: 'Columns of dots showing how loud each frequency is, from bass to treble, with the 10 equalizer bands on top.',
+      simulada: 'Nothing plays until you load a song.',
+      figura: 'Columns of dots, one per frequency, from bass to treble. They go up and down with the 10 equalizer bands on top.',
       e: { listo: '10 bands, from 60 Hz to 16 kHz.', suena: '{c} is playing.', sube: 'The bass goes up and the columns on the left grow.', fin: 'Drag a band to change the sound.', banda: '{f}: {d} dB.', ajuste: '{a} preset.', pausa: 'Paused.' },
-      demo: { ahora: 'Now playing', suena: 'Play', pausa: 'Pause', avance: 'Song progress', ecualizador: 'Equalizer', banda: '{f} band', letra: 'Lyrics', ajustes: 'Equalizer presets', a: { plano: 'Flat', graves: 'Bass', agudos: 'Treble', rock: 'Rock', voz: 'Spoken word' }, ficticia: 'Demo song and artist, made up for the project. The lyrics are in Spanish.',
-        tuya: 'Try a song of your own', otra: 'Change song', volver: 'Back to the demo song', tuyaNota: 'It is not uploaded anywhere. MP3, M4A, WAV, OGG or FLAC, up to 25 MB and 10 minutes.', tuyaSuena: 'Your song never leaves this browser and is cleared when you close.', sinTitulo: 'Your song' },
+      demo: { suena: 'Play', pausa: 'Pause', avance: 'Song progress', ecualizador: 'Equalizer', banda: '{f} band', ajustes: 'Equalizer presets', a: { plano: 'Flat', graves: 'Bass', agudos: 'Treble', rock: 'Rock', voz: 'Spoken word' },
+        tuya: 'Hear it with a song of yours', otra: 'Change song', quitar: 'Remove song', tuyaNota: 'It is not uploaded anywhere. MP3, M4A, WAV, OGG or FLAC, up to 25 MB and 10 minutes.', tuyaSuena: 'Your song never leaves this browser and is cleared when you close.', sinTitulo: 'Your song' },
       no: { abriendo: 'Opening your song.', lista: 'Your song is ready.', tipo: 'I cannot open that file as a song. Try MP3, M4A, WAV, OGG or FLAC.', peso: 'It is over 25 MB. Try a lighter one.', dura: 'It is over 10 minutes long. Try a shorter one.', abre: 'Your browser could not open that song. Try another one.' },
       p: {
         contexto: 'Personal project. The code is open.',
