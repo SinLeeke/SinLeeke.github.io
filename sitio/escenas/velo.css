@@ -15,7 +15,7 @@
   display: grid; gap: 12px;
   font-family: Figtree, 'Hanken Grotesk', 'Hanken respaldo', system-ui, sans-serif;
 }
-.ve-panel .estado { font-family: 'Hanken Grotesk', 'Hanken respaldo', system-ui, sans-serif; padding-top: 10px; border-top: 1px solid var(--raya); }
+.ve-panel .estado { font-family: 'Hanken Grotesk', 'Hanken respaldo', system-ui, sans-serif; }
 
 .ve-ajustes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ve-ajustes button {
@@ -78,7 +78,7 @@
 
 .ve-carga {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
-  padding-top: 12px; border-top: 1px solid var(--raya);
+  padding: 12px 0; border: solid var(--raya); border-width: 1px 0; /* la línea de abajo va aquí: la frase de estado está corrida a la izquierda para sus separadores */
 }
 .ve-tuya {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -99,7 +99,7 @@
 
 @media (max-height: 760px) and (min-width: 768px) {
   .ve-panel { bottom: 8.75rem; padding: 12px 20px; gap: 12px; }
-  .ve-canta, .ve-carga { padding-top: 12px; }
+  .ve-canta { padding-top: 12px; }
 }
 
 @media (max-width: 767px) {
@@ -116,10 +116,9 @@
   .ve-canta { gap: 12px; padding-top: 12px; }
   .ve-quitar { padding: 0; width: 44px; }
   .ve-quitar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .ve-carga { padding-top: 12px; gap: 8px 12px; }
+  .ve-carga { gap: 8px 12px; }
   .ve-tuya { padding: 8px 16px; }
   .ve-nota { flex-basis: 100%; font-size: .875rem; }
-  .ve-panel .estado { padding-top: 8px; }
 }
 
 @media (max-height: 680px) {

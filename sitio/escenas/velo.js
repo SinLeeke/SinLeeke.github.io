@@ -8,7 +8,6 @@ import { t } from '../textos.js';
 
 const n = 640, REPO = 'https://github.com/SinLeeke/velo', MAX_COL = 40; // 40 columnas de 16 en computador, 32 de 20 en celular
 const avisa = (c, d) => dice('velo', c.slice(5), d);
-const ICONO_DATA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const CORTO = BANDAS.map(f => f >= 1000 ? `${f / 1000}k` : String(f));
 const LARGO = BANDAS.map(f => f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
 const fmtDb = v => { const r = Math.round(limita(v, -TOPE, TOPE)); return r > 0 ? `+${r}` : r < 0 ? String(r) : '0'; };
@@ -102,8 +101,8 @@ function sincronizaUI() {
   if (hay) {
     ui.titulo.textContent = S.tituloRaw || t('velo.demo.sinTitulo');
     ui.suena.setAttribute('aria-label', t(sonido.suena ? 'velo.demo.pausa' : 'velo.demo.suena'));
-    ui.icoPlay.hidden = sonido.suena;
-    ui.icoPausa.hidden = !sonido.suena;
+    ui.icoPlay.toggleAttribute('hidden', sonido.suena); // en un svg, .hidden no hace nada
+    ui.icoPausa.toggleAttribute('hidden', !sonido.suena);
     ui.avance.max = String(sonido.dura || 0);
     ui.total.textContent = reloj(sonido.dura);
     actualizaAvance(sonido.segundo());
@@ -491,8 +490,6 @@ const escena = {
     };
 
     M.traduce(ventana); M.traduce(hoja); repite(); sincronizaUI();
-    /* Calienta el ícono del sitio al montar para que MediaSession no lo pida recién al sonar una canción */
-    { const im = new Image(); im.src = 'assets/favicon.svg'; }
 
     ui.ajustes.forEach(b => { b.onclick = () => aplicaAjuste(b.dataset.ajuste); });
 
@@ -518,7 +515,7 @@ const escena = {
         S.tituloRaw = nombre;
         const titulo = S.tituloRaw || t('velo.demo.sinTitulo');
         if (navigator.mediaSession && window.MediaMetadata) {
-          navigator.mediaSession.metadata = new MediaMetadata({ title: titulo, artwork: [{ src: ICONO_DATA, sizes: '96x96', type: 'image/png' }] });
+          navigator.mediaSession.metadata = new MediaMetadata({ title: titulo });
         }
         sonido.ecualiza(S.metas, S.pre);
         sonido.toca();
