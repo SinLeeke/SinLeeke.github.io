@@ -20,7 +20,7 @@ export const TEXTOS = {
       qr: 'Código QR que abre un chat conmigo en WhatsApp', copiar: 'Copiar', copiado: 'Copiado', copiarVoz: 'Copiar mi correo', nocopia: 'No pude copiarlo. Está escrito al lado.',
     },
     ajustes: { titulo: 'Accesibilidad', tema: 'Tema', idioma: 'Idioma', tamano: 'Tamaño del texto', contraste: 'Alto contraste', enlaces: 'Subrayar los enlaces', espacio: 'Más espacio entre líneas', quieto: 'Reducir movimiento', volver: 'Dejar como estaba', nota: 'Si no cambias nada, el sitio usa los ajustes de tu equipo.' },
-    cerrar: 'Cerrar', volver: 'Volver', otraVez: 'Ver de nuevo',
+    volver: 'Volver', otraVez: 'Ver de nuevo',
     voybus: {
       nombre: 'VoyBus', abrir: 'Abrir VoyBus',
       frase: 'Las micros de Antofagasta en una app. Pides la parada desde el teléfono y al conductor le llega el aviso.',
@@ -164,7 +164,7 @@ export const TEXTOS = {
       qr: 'QR code that opens a WhatsApp chat with me', copiar: 'Copy', copiado: 'Copied', copiarVoz: 'Copy my email', nocopia: 'I could not copy it. It is written right there.',
     },
     ajustes: { titulo: 'Accessibility', tema: 'Theme', idioma: 'Language', tamano: 'Text size', contraste: 'High contrast', enlaces: 'Underline links', espacio: 'More line spacing', quieto: 'Reduce motion', volver: 'Put it back', nota: 'If you change nothing, the site follows your device settings.' },
-    cerrar: 'Close', volver: 'Back', otraVez: 'Play again',
+    volver: 'Back', otraVez: 'Play again',
     voybus: {
       nombre: 'VoyBus', abrir: 'Open VoyBus',
       frase: 'The buses of Antofagasta in an app. You request your stop from your phone and the driver gets the alert.',
