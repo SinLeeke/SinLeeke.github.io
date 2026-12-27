@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Prueba del visor de la sala</title>
+<link rel="stylesheet" href="pagina.css">
+</head>
+<body>
+<canvas id="vista" tabindex="0" aria-label="Vista desde la butaca"></canvas>
+<form id="mandos">
+  <label>Butaca <select id="butaca"></select></label>
+  <button type="button" id="antes" aria-label="Butaca anterior">‹</button>
+  <button type="button" id="despues" aria-label="Butaca siguiente">›</button>
+  <button type="button" id="medir">Medir cuadros por segundo</button>
+  <output id="dato">Cargando…</output>
+</form>
+<script type="module" src="pagina.js"></script>
+</body>
+</html>

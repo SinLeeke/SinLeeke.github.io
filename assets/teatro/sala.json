@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "bin": "sala.bin",
+  "binBytes": 1882308,
+  "lmGamma": 2.4,
+  "lmMax": {
+    "escenario": 18.0,
+    "sala": 18.0,
+    "butacas": 1.5
+  },
+  "mallas": {
+    "escenario": {
+      "vOffset": 0,
+      "vBytes": 517704,
+      "vCount": 21571,
+      "iOffset": 517704,
+      "iBytes": 117984,
+      "iCount": 58992,
+      "iStride": 2
+    },
+    "sala": {
+      "vOffset": 635688,
+      "vBytes": 778752,
+      "vCount": 32448,
+      "iOffset": 1414440,
+      "iBytes": 125400,
+      "iCount": 62700,
+      "iStride": 2
+    },
+    "emisivos": {
+      "vOffset": 1539840,
+      "vBytes": 232512,
+      "vCount": 9688,
+      "iOffset": 1772352,
+      "iBytes": 62064,
+      "iCount": 31032,
+      "iStride": 2
+    },
+    "butaca": {
+      "vOffset": 1834416,
+      "vBytes": 23520,
+      "vCount": 980,
+      "iOffset": 1857936,
+      "iBytes": 4704,
+      "iCount": 2352,
+      "iStride": 2
+    }
+  },
+  "instancias": {
+    "count": 447,
+    "stride": 44,
+    "offset": 1862640,
+    "bytes": 19668
+  },
+  "lucesSpec": [
+    {
+      "nombre": "LuzCandileja_0",
+      "pos": [
+        -5.46,
+        -0.642,
+        0.13
+      ],
+      "color": [
+        1.0,
+        0.72,
+        0.38
+      ],
+      "energia": 95.0
+    },
+    {
+      "nombre": "LuzCandileja_1",
+      "pos": [
+        -3.64,
+        -1.046,
+        0.13
+      ],
+      "color": [
+        1.0,
+        0.72,
+        0.38
+      ],
+      "energia": 95.0
+    },
+    {
+      "nombre": "LuzCandileja_2",
+      "pos": [
+        -1.82,
+        -1.289,
+        0.13
+      ],
+      "color": [
+        1.0,
+        0.72,
+        0.38
+      ],
+      "energia": 95.0
+    },
+    {
+      "nombre": "LuzCandileja_3",
+      "pos": [
+        -0.0,
+        -1.37,
+        0.13
+      ],
+      "color": [
+        1.0,
+        0.72,
+        0.38
+      ],
+      "energia": 95.0
+    },
+    {
+      "nombre": "LuzCandileja_4",
+      "pos": [
+        1.82,
+        -1.289,
+        0.13
+      ],
+      "color": [
+        1.0,
+        0.72,
+        0.38
+      ],
+      "energia": 95.0
+    },
+    {
+      "nombre": "LuzCandileja_5",
+      "pos": [
+        3.64,
+        -1.046,
+        0.13
+      ],
+      "color": [
+        1.0,
+        0.72,
+        0.38
+      ],
+      "energia": 95.0
+    },
+    {
+      "nombre": "LuzCandileja_6",
+      "pos": [
+        5.46,
+        -0.642,
+        0.13
+      ],
+      "color": [
+        1.0,
+        0.72,
+        0.38
+      ],
+      "energia": 95.0
+    },
+    {
+      "nombre": "LuzFoco_0",
+      "pos": [
+        -3.4,
+        1.62,
+        5.75
+      ],
+      "color": [
+        1.0,
+        0.87,
+        0.68
+      ],
+      "energia": 1700.0
+    },
+    {
+      "nombre": "LuzFoco_1",
+      "pos": [
+        -1.7,
+        1.62,
+        5.75
+      ],
+      "color": [
+        1.0,
+        0.87,
+        0.68
+      ],
+      "energia": 2700.0
+    },
+    {
+      "nombre": "LuzFoco_2",
+      "pos": [
+        0.0,
+        1.62,
+        5.75
+      ],
+      "color": [
+        1.0,
+        0.87,
+        0.68
+      ],
+      "energia": 3600.0
+    },
+    {
+      "nombre": "LuzFoco_3",
+      "pos": [
+        1.7,
+        1.62,
+        5.75
+      ],
+      "color": [
+        1.0,
+        0.87,
+        0.68
+      ],
+      "energia": 2700.0
+    },
+    {
+      "nombre": "LuzFoco_4",
+      "pos": [
+        3.4,
+        1.62,
+        5.75
+      ],
+      "color": [
+        1.0,
+        0.87,
+        0.68
+      ],
+      "energia": 1700.0
+    },
+    {
+      "nombre": "LuzSala_0",
+      "pos": [
+        0.0,
+        -11.5,
+        9.1
+      ],
+      "color": [
+        1.0,
+        0.78,
+        0.48
+      ],
+      "energia": 1400.0
+    },
+    {
+      "nombre": "LuzSala_1",
+      "pos": [
+        0.0,
+        -11.5,
+        10.6
+      ],
+      "color": [
+        1.0,
+        0.78,
+        0.48
+      ],
+      "energia": 550.0
+    },
+    {
+      "nombre": "LuzSala_2",
+      "pos": [
+        0.0,
+        -21.0,
+        10.0
+      ],
+      "color": [
+        1.0,
+        0.78,
+        0.48
+      ],
+      "energia": 620.0
+    }
+  ],
+  "materiales": {
+    "tablas": 0,
+    "madera": 1,
+    "telon": 2,
+    "butaca_tela": 3,
+    "foro": 4,
+    "patas": 5,
+    "alfombra": 6,
+    "oro": 7,
+    "bronce": 8,
+    "damasco": 9,
+    "yeso": 10,
+    "metal_negro": 11,
+    "aplique_luz": 12,
+    "foco_lente": 13,
+    "candileja_luz": 14
+  }
+}
