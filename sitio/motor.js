@@ -43,15 +43,17 @@ export function registra(escena) {
    OLA: la ola que la cruza en el sentido en que viaja; parte lo que va adelante, así nada se amontona ni se inclina. */
 const rumbos = new Map(), PARTE = .13, OLA = .09, DURA = .58;
 const franjas = (x, y) => { const l = Array.from({ length: N }, (_, q) => q).sort((p, q) => x[p] - x[q] || y[p] - y[q]), w = Math.ceil(Math.sqrt(N)), r = []; for (let q = 0; q < N; q += w) r.push(...l.slice(q, q + w).sort((p, z) => y[p] - y[z] || x[p] - x[z])); return r; };
-function rumbo(ea, eb, a, b, da) { // da: cuánto está corrida la que se va
-  const clave = `${ea.id} ${eb.id}`; if (rumbos.has(clave)) return rumbos.get(clave);
+/* Si la figura es otra (las peleas por fecha y no por resultado), hay que buscar de nuevo. Se mira solo al empezar el tramo, para que ir y volver sea el mismo camino. */
+const igual = (f, b, n) => { let d = 0; for (let i = 0; i < n; i++) d += Math.abs(f[i] - b.x[i]) + Math.abs(f[n + i] - b.y[i]); return d / n < 12; }, copiaDe = (b, n) => { const f = new Float32Array(2 * n); f.set(b.x); f.set(b.y, n); return f; };
+function rumbo(ea, eb, a, b, da, mira) { // da: cuánto está corrida la que se va
+  const clave = `${ea.id} ${eb.id}`; { const r = rumbos.get(clave); if (r && (!mira || (igual(r.fa, a, ea.n) && igual(r.fb, b, eb.n)))) return r; }
   const F = () => new Float32Array(N), ax = F(), ay = F(), bx = F(), by = F(), t = F(), i = new Uint16Array(N), j = new Uint16Array(N), de = q => q * ea.n / N | 0, a_ = q => q * eb.n / N | 0;
   for (let q = 0; q < N; q++) { ax[q] = a.x[de(q)]; ay[q] = a.y[de(q)]; bx[q] = b.x[a_(q)]; by[q] = b.y[a_(q)]; }
   const oa = franjas(ax, ay), ob = franjas(bx, by), va = new Uint16Array(N); oa.forEach((q, z) => { va[q] = ob[z]; });
   for (let vez = 0, cambia = true; cambia && vez < 14; vez++) { cambia = false; for (let p = 1; p < N; p++) { const x = ax[p], y = ay[p]; let u = bx[va[p]], v = by[va[p]]; for (let q = 0; q < p; q++) { const z = va[q]; if ((x - ax[q]) * (u - bx[z]) + (y - ay[q]) * (v - by[z]) < -1e-3) { va[q] = va[p]; va[p] = z; u = bx[z]; v = by[z]; cambia = true; } } } }
   const lado = v => { let lo = 1e9, hi = -1e9; for (const q of v) { lo = Math.min(lo, q); hi = Math.max(hi, q); } return q => (q - lo) / (hi - lo || 1); }, media = v => v.reduce((s, q) => s + q, 0) / N, dx = media(bx) - media(ax), dy = media(by) - media(ay) - da, baja = Math.abs(dy) > Math.abs(dx), la = lado(baja ? ay : ax), lb = lado(baja ? by : bx), alReves = (baja ? dy : dx) > 0;
   for (let q = 0; q < N; q++) { i[q] = de(q); j[q] = a_(va[q]); const v = baja ? (la(ay[q]) + lb(by[va[q]])) / 2 : (la(ax[q]) + lb(bx[va[q]])) / 2; t[q] = PARTE + (alReves ? 1 - v : v) * OLA; }
-  const r = { i, j, t }; rumbos.set(clave, r); return r;
+  const r = { i, j, t, fa: copiaDe(a, ea.n), fb: copiaDe(b, eb.n) }; rumbos.set(clave, r); return r;
 }
 export function mide() {
   for (const e of enCamino) e.sigue?.(0, null, 0); enCamino = []; // lo que va en camino vuelve a su lugar, para medirlo ahí
@@ -111,11 +113,11 @@ let tejido = null, enCamino = [], movida = false; const parejas = new Map(); // 
 const comparte = e => e.lineas && e.piezas, dyFin = s => -Math.max(0, Math.min(M.y, s.tope + s.alto - M.alto) - s.tope); // de una sección larga se sale desde su final
 const de = (s, dy) => conColor(s.id, ({ fondo }) => { const e = M.escenas[s.id]; return { l: e.lineas(), p: e.piezas(), dy, fondo, alto: M.altoLienzo }; });
 const alSalir = (s, g) => { const e = M.escenas[s.id]; e.saliendo = true; try { return g(e); } finally { e.saliendo = false; } }; // como queda la escena al terminar de leer su sección
-const sueltos = (s, e) => conColor(s.id, () => { const b = { x: new Float32Array(e.n), y: new Float32Array(e.n), r: new Float32Array(e.n), a: new Float32Array(e.n), c: new Uint8Array(e.n), h: new Float32Array(e.n) }; e.puntos(b, true); return b; });
+const sueltos = (s, e) => conColor(s.id, () => { const b = { x: new Float32Array(e.n), y: new Float32Array(e.n), r: new Float32Array(e.n), a: new Float32Array(e.n), c: new Uint8Array(e.n), h: new Float32Array(e.n) }; e.puntos(b, e.contada); return b; });
 function teje(a, b, vivas) {
   const clave = `${a.id} ${b.id}`; if (tejido?.clave === clave && !vivas && !movida) return tejido; movida = vivas;
   const x = de(a, a.dy), y = de(b, b.dy);
-  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y, parejas.get(clave)); tejido.clave = clave; } parejas.set(clave, { l: tejido.parejas, na: tejido.na, nb: tejido.nb }); return tejido;
+  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y, parejas.get(clave)); tejido.clave = clave; const ea = M.escenas[a.id], eb = M.escenas[b.id]; rumbo(ea, eb, ea.b, eb.b, a.dy, true); } parejas.set(clave, { l: tejido.parejas, na: tejido.na, nb: tejido.nb }); return tejido;
 }
 /* Buscar las parejas es lo único que pesa. Se hace en los ratos libres, de a un tramo, para que al bajar ya estén. */
 let libre0 = 0;
@@ -154,7 +156,7 @@ function cuadro(ahora) {
   let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); } vivo = vivas || vivo;
   const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
   for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
-  if (vivas && !pb) for (const c of parejas.keys()) if (c.split(' ').includes(pa[0].id)) parejas.delete(c); // la historia cambió lo que hay: se vuelven a buscar cuando descanse
+  if (vivas && !pb) for (const c of parejas.keys()) if (c.split(' ').includes(pa[0].id)) { parejas.delete(c); rumbos.delete(c); } // la historia cambió lo que hay: se vuelven a buscar cuando descanse
   // en camino, lo que va dentro de las piezas se va en el primer cuarto y llega en el último
   const capa = (nombre, p) => { const e = p[0].escena, a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); } };
   if (va) { const pal = [paleta(pa[0].id, M.tema(), raiz.dataset.contrast === 'high'), paleta(pb[0].id, M.tema(), raiz.dataset.contrast === 'high')]; va.mueve(f, giraTinta(...pal, f)); pa.cajas = va.cajasA; pb.cajas = va.cajasB; for (const p of pares) { const e = p[0].escena; e.campo?.(ctx, 1 - p[1]); e.sigue?.(1 - p[1], p.cajas, p[0].tope); } }

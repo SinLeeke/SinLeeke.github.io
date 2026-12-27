@@ -14,7 +14,7 @@ const prueba = (nombre, op, tema, f) => (!process.argv[2] || nombre.includes(pro
       const cuadro = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       window.__tope = (i, f) => { const s = M.secciones[i], q = M.secciones[i + 1]; return s.tope + s.alto - M.alto + (q.tope - (s.tope + s.alto - M.alto)) * f; };
       window.__va = async (i, f) => { scrollTo({ top: __tope(i, f), behavior: 'instant' }); const t = M.secciones[i + 1].tope; M.u.fija(i + Math.min(1, Math.max(0, (scrollY - t + M.alto) / M.alto))); M.pide(); await cuadro(); };
-      window.__lee = (fondo = true) => { c.clearRect(0, 0, W, H); if (fondo) { c.fillStyle = getComputedStyle(raiz).getPropertyValue('--fondo'); c.fillRect(0, 0, W, H); } c.drawImage(cv, 0, 0, W, H); return c.getImageData(0, 0, W, H).data; };
+      window.__lee = (fondo = true) => { c.clearRect(0, 0, W, H); if (fondo) { c.fillStyle = getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, W, H); } c.drawImage(cv, 0, 0, W, H); return c.getImageData(0, 0, W, H).data; };
       window.__difiere = (a, b) => { let s = 0, n = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); s += d; if (d > 48) n++; } return { media: s / (a.length / 4), cambia: n / (a.length / 4) }; };
     });
     await f(p, ok);
@@ -51,6 +51,24 @@ for (const [q, op] of [['computador', PC], ['celular', CEL]]) for (const [tn, te
     ok('se movió', !r.l.length, r.l.join(', ')); ok('el motor tejió líneas', !r.tejidos, String(r.tejidos));
   });
 }
+/* Bajar mientras una historia todavía corre: cada una se deja a los segundos que se piden y se congela ahí. Tiene que calzar con lo que se veía, no saltar y volver por el mismo camino. */
+const MEDIAS = [['voybus', .5, 0], ['voybus', 1.6, 0], ['divine', 0, 0], ['divine', 1.5, 0], ['divine', 1.5, 1], ['ufc', 0, 1], ['ufc', 2.9, 1], ['ufc', 2.9, 2], ['velo', 1.4, 2], ['velo', 1.4, 3], ['rocas', 0, 3], ['rocas', 1.7, 3], ['rocas', 1.7, 4], ['sobre', .9, 4], ['visitas', .3, 5]];
+for (const [q, op] of [['computador', PC], ['celular', CEL]]) prueba(`${q} claro: con las historias a medio camino`, op, 'light', async (p, ok) => {
+  await p.addStyleTag({ content: '#barra,#menu,#lista,.texto,.vi-muro,.vi-punta{visibility:hidden!important}#sobre .sb-parte *{color:transparent!important;background-image:none!important}.sb-camino li{border-color:transparent!important}*{transition:none!important;animation:none!important}' });
+  for (const [id, seg, i] of MEDIAS) {
+    const r = await p.evaluate(async ([id, seg, i]) => {
+      const { M } = await import('/sitio/motor.js'), e = M.escenas[id], j = M.secciones.findIndex(s => s.id === id), en = j === i ? 0 : 1; await __va(i, en); e.arranca(); if (id === 'voybus') e.arranca(); /* dos veces: la primera parte con las rutas ya dibujadas */ if (id === 'divine') for (let k = 0; k < 90 && e.lineas()[0].tela.w < innerWidth / 50; k++) e.avanza(1 / 60, 0); // primero se cierra la cortina
+      for (let s = 0; s < seg; s += 1 / 60) { e.avanza(1 / 60, 0); if (s % .1 < 1 / 60) await new Promise(requestAnimationFrame); } window.__anda ||= {}; __anda[id] ||= e.avanza; e.avanza = () => false; e.contada = true;
+      const P = 40, ida = [], pasos = []; let peor = 0, donde = 0, vuelta = 0;
+      for (let k = 0; k <= P; k++) { await __va(i, k / P); ida.push(__lee()); if (k) pasos.push(__difiere(ida[k], ida[k - 1]).media); } const mayor = pasos.indexOf(Math.max(...pasos)); // el pedazo que más cambia, de a un píxel de scroll
+      let antes = null; const l = []; for (let q = 0; q <= innerHeight / P; q++) { const f = (mayor + q * P / innerHeight) / P; if (f < .003 || f > .997) continue; await __va(i, f); const z = __lee(); if (antes) l.push([__difiere(antes, z).media, f]); antes = z; } const medio = l.map(v => v[0]).sort((a, b) => a - b)[l.length >> 1] || 0; for (const [d, f] of l) if (d - medio > peor) { peor = d - medio; donde = f; }
+      for (let k = P; k >= 0; k -= 8) { await __va(i, k / P); vuelta = Math.max(vuelta, __difiere(__lee(), ida[k]).media); } return { peor, donde, vuelta, medio, lineas: e.lineas().length, piezas: e.piezas().length };
+    }, [id, seg, i]);
+    const n = `${TRAMOS[i]}, ${id} a los ${seg} s`, en = TRAMOS[i].startsWith(id) ? 0 : 1; await p.evaluate(([i, f]) => __va(i, f), [i, en]); await p.waitForTimeout(150); const casa = await p.screenshot(); await p.evaluate(([i, f]) => __va(i, f), [i, en ? .997 : .003]); r.calza = await comparaFotos(p, casa, await p.screenshot()); ok(`${n}: calza`, r.calza.media < 2 && r.calza.cambia < .004, nota(r.calza)); ok(`${n}: salta en f = ${r.donde.toFixed(3)}`, r.peor < Math.max(1.5, r.medio), r.peor.toFixed(2)); ok(`${n}: vuelve distinto`, r.vuelta < .05, r.vuelta.toFixed(2)); ok(`${n}: sin material`, r.lineas && r.piezas);
+    if (F) for (const f of [.25, .5, .75]) { await p.evaluate(([i, f]) => __va(i, f), [i, f]); await p.screenshot({ path: path.join(F, `medias-${q}-${id}-${seg}-${i + 1}-${f * 100}.jpg`), type: 'jpeg', quality: 70 }); }
+    await p.evaluate(async id => { const { M } = await import('/sitio/motor.js'); M.escenas[id].avanza = __anda[id]; M.escenas[id].final(); }, id);
+  }
+});
 prueba('computador claro: cualquiera de las 13 líneas de VoyBus', PC, 'light', async (p, ok) => {
   await p.addStyleTag({ content: '#voybus .texto{visibility:hidden!important}*{transition:none!important}' }); await p.evaluate(() => { document.querySelector('[data-abrir=voybus]').click(); }); await p.waitForTimeout(1500);
   for (const l of [0, 3, 7, 12]) { await p.evaluate(l => document.querySelector(`[data-linea="${l}"]`).click(), l); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#volver').click()); await p.waitForTimeout(1500); await p.evaluate(() => __va(0, 0)); const u = await p.screenshot(); await p.evaluate(() => __va(0, .003)); const a = await comparaFotos(p, u, await p.screenshot()); ok(`línea ${l}:`, a.media < .7, nota(a)); if (F) { await p.evaluate(() => __va(0, .5)); await p.screenshot({ path: path.join(F, `linea-${l}.jpg`), type: 'jpeg' }); } await p.evaluate(() => __va(0, 0)); await p.evaluate(() => document.querySelector('[data-abrir=voybus]').click()); await p.waitForTimeout(1000); }
