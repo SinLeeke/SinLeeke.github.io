@@ -12,10 +12,10 @@ export default {
   id: 'contacto', n: CUADROS.length, contada: false, g: null,
   mide() { const m = this.marco, l = Math.min(m.w, m.h); this.g = { l, c: l / (Q + 8), x: m.x + (m.w - l) / 2, y: m.y + (m.h - l) / 2 }; }, // 4 cuadros de margen, como pide el estándar
   arranca() {}, final() {}, avanza() { return false; },
-  puntos(b) { const { c, x, y } = this.g; CUADROS.forEach(([a, d], i) => { b.x[i] = x + (a + 4.5) * c; b.y[i] = y + (d + 4.5) * c; b.r[i] = ojo(a, d) ? c * .3 : c * .5; b.a[i] = 1; b.c[i] = claro() || ojo(a, d) ? 0 : 2; }); },
+  puntos(b) { const { c, x, y } = this.g; CUADROS.forEach(([a, d], i) => { b.x[i] = x + (a + 4.5) * c; b.y[i] = y + (d + 4.5) * c; b.r[i] = ojo(a, d) ? c * .3 : c * .5; b.a[i] = 1; b.c[i] = claro() ? 0 : 2; }); },
   // en oscuro el código va sobre claro: muchos lectores no leen un QR invertido
   /* Lo que comparte: la hoja donde va el código y sus tres esquinas, cada una con su marco y su centro */
-  lineas() { const { c: q, x, y } = this.g, c = claro() ? M.color.tinta : M.color.fondo; return OJOS.flatMap(([u, v]) => { const a = x + (u + 6.75) * q, b = y + (v + 6.75) * q, l = 1.5 * q; return [{ p: redondo(x + (u + 4.5) * q, y + (v + 4.5) * q, 6 * q, q * .48), g: q, c, a: 1, s: 1 }, { p: [a, b, a + l, b, a + l, b + l, a, b + l, a, b], g: 1.52 * q, c, a: 1, s: 1 }]; }); },
+  lineas() { const { c: q, x, y, l: lado } = this.g, c = claro() ? M.color.tinta : M.color.fondo; return [{ p: [x, y + lado / 2, x + lado, y + lado / 2], g: 1, c, a: 0 }, ...OJOS.flatMap(([u, v]) => { const a = x + (u + 6.75) * q, b = y + (v + 6.75) * q, l = 1.5 * q; return [{ p: redondo(x + (u + 4.5) * q, y + (v + 4.5) * q, 6 * q, q * .48), g: q, c, a: 1, s: 1, pieza: 0 }, { p: [a, b, a + l, b, a + l, b + l, a, b + l, a, b], g: 1.52 * q, c, a: 1, s: 1, pieza: 0 }]; })]; }, // las esquinas crecen pegadas a la hoja
   piezas() { const { l, x, y } = this.g; return [{ id: 'hoja', x, y, w: l, h: l, r: 24, f: claro() ? null : M.color.tinta, b: null, a: 1 }]; },
   debajo(c, a, viaja) { const { l, x, y } = this.g; if (viaja || claro()) return; c.fillStyle = M.color.tinta; c.beginPath(); c.roundRect(x, y, l, l, 24); c.fill(); },
   encima(c, a, viaja) { if (!viaja) this.lineas().forEach(l => pintaLinea(c, l, a)); },

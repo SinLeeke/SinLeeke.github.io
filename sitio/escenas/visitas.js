@@ -734,8 +734,9 @@ const escena = {
     const s = ui.seccion, r = s.getBoundingClientRect(), fin = s.offsetHeight - M.alto, vista = q => q.y + q.h > fin + 80 && q.y < fin + M.alto - 40; if (scrollY <= s.offsetTop + 4 || vista(this.g)) return [];
     return [...ui.lista.querySelectorAll('.vi-ficha')].map(el => { const v = el.style.transform; el.style.transform = ''; const q = el.getBoundingClientRect(); el.style.transform = v; return { el, x: q.left, y: q.top - r.top, w: q.width, h: q.height }; }).filter(q => vista(q) && q.x < M.ancho - q.w * .3 && q.x + q.w > q.w * .3).slice(0, 6);
   },
-  lineas() { const l = this.hojas(), c = mezcla(M.color.fondo, M.color.tinta, .24); return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ p: [x + .5, y + .5, x + w - .5, y + .5, x + w - .5, y + h - .5, x + .5, y + h - .5, x + .5, y + .5], g: 1, c, a: l.length ? 0 : 1 })); },
-  piezas() { const l = this.fichas = this.hojas(); return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ id: 'hoja', x, y, w, h, r: 0, f: PAPEL, b: null, a: 1 })); },
+  /* Los renglones: en reposo no se ven, porque cada uno es una fila de la trama */
+  lineas() { const { x, y, w, h } = this.hojas()[0] || this.g, c = mezcla(M.color.fondo, M.color.tinta, .24); return Array.from({ length: 8 }, (_, i) => ({ p: [x, y + (i + .5) * h / 8, x + w, y + (i + .5) * h / 8], g: 1, c, a: 0 })); },
+  piezas() { const l = this.fichas = this.hojas(); return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ id: 'hoja', x, y, w, h, r: 0, f: PAPEL, b: l.length ? null : mezcla(M.color.fondo, M.color.tinta, .24), g: 1, a: 1 })); },
   sigue(q, cajas, tope) {
     if (!ui) return; if (!cajas) { [ui.hoja, ui.aqui, ...(this.fichas || []).map(f => f.el)].forEach(e => lleva(e)); return; }
     const op = 1 - tramo(.02, .24, q); if (this.fichas?.length) { this.fichas.forEach((f, i) => lleva(f.el, f, cajas[i], tope, op)); return; }

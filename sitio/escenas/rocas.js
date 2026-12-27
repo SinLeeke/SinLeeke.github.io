@@ -70,7 +70,7 @@ function mideAbierto() {
   if (ui) { const s = ui.ventana.style; s.setProperty('--rc-x', `${G.b.x}px`); s.setProperty('--rc-w', `${G.b.w}px`); }
 }
 /* Cuánto sube el motor el dibujo cuando la página pasó del inicio de la sección. Abierto, el visor va fijo a la ventana, así que se le suma de vuelta. */
-const corrido = () => Math.max(0, scrollY - (M.secciones.find(s => s.id === 'rocas')?.tope ?? scrollY));
+const corrido = () => Math.max(0, M.y - (M.secciones.find(s => s.id === 'rocas')?.tope ?? M.y));
 /* El visor (x, y, w, h, r) y la roca: centro y tamaño de su lado mayor en px */
 function vista(k = S.k) {
   const a = G.a, b = G.b, m = c => mete(a[c], b[c], k), v = { x: m('x'), y: m('y') + k * corrido(), w: m('w'), h: m('h'), r: m('r') }, L = mete(Math.min(a.zw, a.zh), Math.min(b.zw, b.zh), k);
@@ -153,14 +153,14 @@ const escena = {
     const v = vista(), { tinta, toque, fondo } = M.color, d = S.foco.v, f = S.fin.v, L = v.L * (1 + .05 * d), p = []; for (let j = 0; j <= BORDE; j++) { const i = j % BORDE; p.push(v.cx + V.bx[i] * L, v.cy + V.by[i] * L); }
     const [x0, y0, x1, y1] = visor(v), l = Math.min(M.celular ? 26 : 36, (x1 - x0) / 4, (y1 - y0) / 4), r = l * .4, g = mete(M.celular ? 2.5 : 3, M.celular ? 3 : 3.5, S.k), arco = (x, y, a, b) => { const q = [x, y + b * l]; for (let i = 0; i <= 6; i++) { const w = i / 6 * Math.PI / 2; q.push(x + a * r * (1 - Math.cos(w)), y + b * r * (1 - Math.sin(w))); } q.push(x + a * l, y); return q; };
     const o = [{ p, g: mete(1.5, 2.5, limita(f)), c: mezcla(mezcla(tinta, fondo, .3), toque, limita(f)), a: 1 - .7 * limita(Math.abs(d)) }];
-    for (const q of [arco(x0, y0, 1, 1), arco(x1, y0, -1, 1), arco(x1, y1, -1, -1), arco(x0, y1, 1, -1)]) o.push({ p: q, g, c: tinta, a: 1 });
+    for (const q of [arco(x0, y0, 1, 1), arco(x1, y0, -1, 1), arco(x1, y1, -1, -1), arco(x0, y1, 1, -1)]) o.push({ p: q, g, c: tinta, a: 1, pieza: 0 }); // las esquinas van con el visor
     if (S.linea.v > .01) { const y = corte(v); o.push({ p: [x0 + 10, y, x1 - 10, y], g: 3, c: toque, a: limita(S.linea.v) }); } return o;
   },
   piezas() { const v = vista(), { fondo, tinta } = M.color, z = M.tema() === 'oscuro' ? .13 : .07; return [{ id: 'visor', x: v.x, y: v.y, w: v.w, h: v.h, r: Math.max(0, v.r), f: mezcla(fondo, tinta, z), b: mezcla(fondo, tinta, .26), g: 1, a: 1 }]; },
   debajo(c, a, viaja) { if (viaja || !G) return; for (const p of this.piezas()) { c.globalAlpha = a * p.a; c.fillStyle = p.f; c.strokeStyle = p.b; c.lineWidth = p.g; c.beginPath(); c.roundRect(p.x, p.y, p.w, p.h, p.r); c.fill(); c.stroke(); } },
-  encima(c, a, viaja) {
-    if (!G) return; const v = vista(), f = figura(S.cual), o = FOTO[S.cual];
-    if (S.rev.v > .001 && o?.lista && !S.pasa) { const w = f.w * v.L, h = f.h * v.L, y = corte(v); c.save(); c.globalAlpha = a; if (S.rev.v < 1) { c.beginPath(); c.rect(v.x, v.y, v.w, Math.max(0, y - v.y)); c.clip(); } c.drawImage(o.img, v.cx - w / 2, v.cy - h / 2, w, h); c.restore(); }
+  encima(c, a, viaja) { // en camino, la foto se recoge hacia arriba y deja los puntos, como el escáner al revés
+    if (!G) return; const v = vista(), llega = viaja ? suave(a) : 1, dx = viaja ? viaja[0].x + viaja[0].w / 2 - v.x - v.w / 2 : 0, dy = viaja ? viaja[0].y + viaja[0].h / 2 - v.y - v.h / 2 : 0, f = figura(S.cual), o = FOTO[S.cual];
+    if (S.rev.v > .001 && o?.lista && !S.pasa) { const w = f.w * v.L, h = f.h * v.L, m = S.bh.v * v.L + 10, y = mete(v.cy - m, corte(v), llega); c.save(); c.translate(dx, dy); c.globalAlpha = viaja ? 1 : a; if (S.rev.v < 1 || llega < 1) { c.beginPath(); c.rect(v.x, v.y, v.w, Math.max(0, y - v.y)); c.clip(); } c.drawImage(o.img, v.cx - w / 2, v.cy - h / 2, w, h); c.restore(); }
     if (!viaja) { c.lineJoin = c.lineCap = 'round'; for (const l of this.lineas()) { c.globalAlpha = a * l.a; c.strokeStyle = l.c; c.lineWidth = l.g; traza(c, l.p); } }
     const q = limita(S.fin.v) * (1 - tramo(0, .35, S.k)); if (q > .01) { const m = G.a.m, e = leyenda(G.a.w - 2 * m); c.globalAlpha = a * q; c.drawImage(e.e, v.x + m, v.y + v.h - G.a.pie / 2 - e.h / 2 - 4 + (1 - S.fin.v) * 10, e.w, e.h); } c.globalAlpha = 1;
   },

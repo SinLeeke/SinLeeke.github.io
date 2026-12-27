@@ -31,6 +31,7 @@ const vista = new Resorte(0, .85), mira = new Resorte(0, .4), ojo = [0, 1, 2].ma
 const sale1 = new Float32Array(n), vendida = new Uint8Array(n), apaga = new Float32Array(n), brilla = new Float32Array(n), crece = new Float32Array(n); // por butaca: si ya apareció, si se vendió, cuánto se apagó, el destello y cuánto crece
 const caja = { x: new Float32Array(n), y: new Float32Array(n), w: new Float32Array(n), h: new Float32Array(n), r: new Float32Array(n) };
 let G = null, ui = null, K = 0, C = null, haz = null, tira = null, tarima = null, telon = null;
+const BUENA = BUTACAS.reduce((m, b, i) => VENDIDAS.has(i) || b.lado ? m : m < 0 || Math.abs(b.p[0]) + Math.abs(b.p[2] - 11) * .5 < Math.abs(BUTACAS[m].p[0]) + Math.abs(BUTACAS[m].p[2] - 11) * .5 ? i : m, -1); // la mejor que queda libre: a esa butaca llega la micro
 const libre = i => !vendida[i], enVista = () => vista.v * suave(tramo(0, .9, K));
 
 /* ---------- colores: el terciopelo, el marfil y el oro de la página ---------- */
@@ -163,53 +164,66 @@ const escena = {
     }
     return r;
   },
-  lineas() { const T = tonos(), g = (M.celular ? 1 : 1.5) * mete(1, .5, limita(cortina.v)), r = []; this.pliegues().forEach((p, i) => { if (i % (MITAD + 1)) r.push({ p, g, c: T.filo, a: 1 }); }); return r; }, // el borde contra la pared no es un pliegue
-  piezas() {
-    const T = tonos(), B = boca(), P = plano(), r = [{ id: 'boca', ...B, r: 0, f: mezcla(T.tela[1], T.sala, suave(limita(cortina.v))), b: null, g: 0, a: 1 }];
-    if (S.sel >= 0) { const x = this.b.x[S.sel], y = this.b.y[S.sel], q = this.b.r[S.sel]; r.push({ id: 'butaca', x: x - q, y: y - q, w: 2 * q, h: 2 * q, r: q, f: T.toque, b: null, g: 0, a: 1 }); }
-    if (cortina.v > .5) r.push({ id: 'escenario', x: P.x + EX * P.s, y: P.y + P.arriba * P.s, w: EW * P.s, h: (EY - P.arriba) * P.s, r: 0, f: this.tabla(0), b: null, g: 0, a: 1 }); return r;
+  /* El filo de cada pliegue, con su tela: en camino la tela crece desde ahí */
+  lineas() {
+    const T = tonos(), g = (M.celular ? 1 : 1.5) * mete(1, .5, limita(cortina.v)), L = this.pliegues(), tela = this.bandas().map(([w, v]) => [v, T.tela[w]]), r = [];
+    for (let l = 0; l < 2; l++) for (let i = 1; i <= MITAD; i++) { const p = L[l * (MITAD + 1) + i - 1], q = L[l * (MITAD + 1) + i]; let w = 0; for (let z = 0; z < p.length; z += 2) w += Math.abs(q[z] - p[z]) * 2 / p.length; r.push({ p: p.map((v, z) => (v + q[z]) / 2), g, c: T.filo, a: 1, tela: { w, t: tela } }); }
+    return r;
   },
-  suelo(c, a, P, f, viaja, g1 = 1) { // las tablas y la luz sobre ellas, igual en el plano y en la sala
+  piezas() {
+    const T = tonos(), B = boca(), i = S.sel >= 0 ? S.sel : BUENA, x = this.b.x[i], y = this.b.y[i], q = this.b.r[i]; return [{ id: 'boca', ...B, r: 0, f: mezcla(T.tela[1], T.sala, suave(limita(cortina.v))), b: null, g: 0, a: 1 }, { id: 'butaca', x: x - q, y: y - q, w: 2 * q, h: 2 * q, r: q, f: S.sel >= 0 ? T.toque : T.tinta, b: null, g: 0, a: 1 }];
+  },
+  suelo(c, a, P, f, g1 = 1) { // las tablas y la luz sobre ellas, igual en el plano y en la sala
     const T = C, A = SALA.ancho / 2, F = -SALA.fondo, pinta = (color, caras, op) => { c.fillStyle = color; c.globalAlpha = op; c.beginPath(); caras.forEach(p => cara(c, p, P, f)); c.fill(); };
-    if (!viaja) pinta(this.tabla(f), [[[-A, 0, 0], [A, 0, 0], [A, 0, F], [-A, 0, F]]], a);
+    pinta(this.tabla(f), [[[-A, 0, 0], [A, 0, 0], [A, 0, F], [-A, 0, F]]], a);
     c.strokeStyle = mezcla(this.tabla(f), T.sala, .4); c.lineWidth = g1; c.globalAlpha = a; c.beginPath(); for (let i = 1; i < 14; i++) cara(c, [[-A + i, 0, 0], [-A + i, 0, F]], P, f); c.stroke();
     const luces = (r, op) => { const p = []; for (let i = 0; i < 28; i++) { const g = i / 28 * 6.2832; p.push([Math.cos(g) * r, .01, F * .48 + Math.sin(g) * r * .62]); } pinta(T.tinta, [p], a * op * luz.v); }; for (let i = 0; i < 10; i++) luces(6 - i * .36, mete(.13, .08, f));
   },
   tabla(e) { return mezcla(C.sala, C.tinta, mete(.1, mete(.6, .4, e), luz.v)); },
-  bandas: () => M.celular ? [3, 1, 0, 1] : [3, 2, 1, 0, 1, 2],
+  /* En camino, el escenario va dentro de la boca: su luz se prende cuando la boca ya se abrió y se apaga antes de que se vaya */
+  entre(c, q, cajas) {
+    if (!G || cortina.v < .001) return; const a = 1 - suave(tramo(.04, .42, q)), B = boca(), o = cajas[0], P = plano(), T = tonos(); if (a <= 0) return;
+    c.beginPath(); c.rect(o.x, o.y, o.w, o.h); c.clip(); const s = Math.max(o.w / B.w, .001), x0 = P.x + EX * P.s, y0 = P.y + P.arriba * P.s, w = EW * P.s, h = (EY - P.arriba) * P.s;
+    c.translate(o.x + (x0 - B.x) * s, o.y + (y0 - B.y) * (o.h / B.h)); c.scale(s, s); c.globalAlpha = a; c.drawImage(this.tablado(), 0, 0, w, h); if (luz.v < 1) { c.globalAlpha = a * (1 - luz.v); c.fillStyle = T.sala; c.fillRect(0, 0, w, h); }
+  },
+  /* El escenario con la luz prendida, dibujado una vez */
+  tablado() {
+    const k = K > 0 ? G.b : G.a, D = M.dpr || 1, clave = `${K > 0} ${tonos().clave}`; if (tarima?.clave === clave) return tarima;
+    const e = document.createElement('canvas'), g = e.getContext('2d'), q = k.s * D, v = luz.v; e.width = Math.round(EW * q); e.height = Math.round((EY - k.arriba) * q); luz.v = 1; this.suelo(g, 1, { s: q, x: -EX * q, y: -k.arriba * q, arriba: k.arriba }, 0, D); luz.v = v; e.clave = clave; return tarima = e;
+  },
+  bandas: () => M.celular ? [[0, 1], [1, .75], [3, .25]] : [[0, 1], [1, 5 / 6], [2, .5], [3, 1 / 6]], // de cada pliegue, de la sombra a la luz: el tono y qué parte del ancho toma, al centro
   tela(c, a, e) {
     if (cortina.v === 1 && cola.v === 1) { // ya recogida son franjas rectas: basta una imagen de un pixel de alto, estirada
-      const B = boca(), borde = mete(G.pliegue, M.celular ? 14 : 44, K), W = this.bandas(), N = W.length; if (!tira) { tira = document.createElement('canvas'); tira.width = MITAD * N * 2; tira.height = 1; const g = tira.getContext('2d'); for (let i = 0; i < MITAD * N; i++) { g.fillStyle = C.tela[W[i % N]]; g.fillRect(i * 2, 0, 2, 1); } }
+      const B = boca(), borde = mete(G.pliegue, M.celular ? 14 : 44, K), W = this.bandas(); if (!tira) { tira = document.createElement('canvas'); tira.width = MITAD * 24; tira.height = 1; const g = tira.getContext('2d'); for (let i = 0; i < MITAD; i++) for (const [w, v] of W) { g.fillStyle = C.tela[w]; g.fillRect((i + (1 - v) / 2) * 24, 0, v * 24, 1); } }
       const x = (borde + 8) * e; c.globalAlpha = a; c.drawImage(tira, B.x - x, B.y, borde, B.h); c.save(); c.translate(B.x + B.w + x, B.y); c.scale(-1, 1); c.drawImage(tira, 0, 0, borde, B.h); c.restore(); return;
     }
-    const L = this.pliegues(), T = tonos(), W = this.bandas(), N = W.length; c.globalAlpha = a;
-    for (let w = 0; w < 4; w++) { c.fillStyle = T.tela[w]; c.beginPath(); for (let l = 0; l < 2; l++) for (let i = 0; i < MITAD; i++) { const p = L[l * (MITAD + 1) + i], q = L[l * (MITAD + 1) + i + 1]; for (let j = 0; j < N; j++) if (W[j] === w) { const u = j / N, v = (j + 1) / N, s = p.length; for (let z = 0; z < s; z += 2) c[z ? 'lineTo' : 'moveTo'](mete(p[z], q[z], u) , p[z + 1]); for (let z = s - 2; z >= 0; z -= 2) c.lineTo(mete(p[z], q[z], v) + (l ? -.4 : .4), p[z + 1]); c.closePath(); } } c.fill(); }
+    const L = this.pliegues(), T = tonos(); c.globalAlpha = a;
+    for (const [w, ancho] of this.bandas()) { c.fillStyle = T.tela[w]; const u = (1 - ancho) / 2, v = 1 - u, junta = ancho === 1 ? .4 : 0; c.beginPath(); for (let l = 0; l < 2; l++) for (let i = 0; i < MITAD; i++) { const p = L[l * (MITAD + 1) + i], q = L[l * (MITAD + 1) + i + 1]; const s = p.length; for (let z = 0; z < s; z += 2) c[z ? 'lineTo' : 'moveTo'](mete(p[z], q[z], u) , p[z + 1]); for (let z = s - 2; z >= 0; z -= 2) c.lineTo(mete(p[z], q[z], v) + (l ? -junta : junta), p[z + 1]); c.closePath(); } c.fill(); }
   },
 
   /* Mientras el fondo no cambia (cortina quieta, luz fija) se copia de una imagen ya hecha: en la venta solo se mueven los puntos */
   debajo(c, a, viaja) {
-    if (!G) return; const fijo = v => v === 0 || v === 1, B = G.boca, D = M.dpr || 1;
-    if (viaja || K > 0 || vista.v > 0 || !fijo(cortina.v) || cola.v !== cortina.v || !fijo(luz.v)) { this.fondo(c, a, viaja); return; }
-    const clave = [tonos().clave, cortina.v, luz.v, D].join(); if (telon?.clave !== clave) { const e = document.createElement('canvas'), g = e.getContext('2d', { alpha: false }), x = Math.floor(B.x * D); e.width = Math.ceil((B.x + B.w) * D) - x; e.height = Math.ceil(B.h * D); g.fillStyle = C.fondo; g.fillRect(0, 0, e.width, e.height); g.setTransform(D, 0, 0, D, -x, 0); this.fondo(g, 1, false); telon = { clave, e, x }; }
+    if (!G || viaja) return; const fijo = v => v === 0 || v === 1, B = G.boca, D = M.dpr || 1;
+    if (K > 0 || vista.v > 0 || !fijo(cortina.v) || cola.v !== cortina.v || !fijo(luz.v)) { this.fondo(c, a); return; }
+    const clave = [tonos().clave, cortina.v, luz.v, D].join(); if (telon?.clave !== clave) { const e = document.createElement('canvas'), g = e.getContext('2d', { alpha: false }), x = Math.floor(B.x * D); e.width = Math.ceil((B.x + B.w) * D) - x; e.height = Math.ceil(B.h * D); g.fillStyle = C.fondo; g.fillRect(0, 0, e.width, e.height); g.setTransform(D, 0, 0, D, -x, 0); this.fondo(g, 1); telon = { clave, e, x }; }
     c.globalAlpha = a; c.drawImage(telon.e, telon.x / D, 0, telon.e.width / D, telon.e.height / D);
   },
-  fondo(c, a, viaja) {
+  fondo(c, a) {
     const T = tonos(), B = boca(), P = plano(), e = enVista(), cerrada = cortina.v < .001;
-    if (!viaja && !cerrada) { c.fillStyle = T.sala; c.fillRect(B.x, B.y, B.w, B.h); }
-    if (!cerrada) { c.save(); c.beginPath(); c.rect(B.x, B.y, B.w, B.h); c.clip(); this.escenario(c, a, P, e, viaja); if (e > 0) this.sala(c, a, e); else this.rotulos(c, a, P); c.restore(); }
+    if (!cerrada) { c.fillStyle = T.sala; c.fillRect(B.x, B.y, B.w, B.h); }
+    if (!cerrada) { c.save(); c.beginPath(); c.rect(B.x, B.y, B.w, B.h); c.clip(); this.escenario(c, a, P, e); if (e > 0) this.sala(c, a, e); else this.rotulos(c, a, P); c.restore(); }
     if (e < 1) this.tela(c, a, e); c.globalAlpha = a;
-    if (!viaja && e < 1) for (const l of this.lineas()) { c.strokeStyle = l.c; c.lineWidth = l.g; c.beginPath(); for (let j = 0; j < l.p.length; j += 2) c[j ? 'lineTo' : 'moveTo'](l.p[j], l.p[j + 1]); c.stroke(); }
+    if (e < 1) for (const l of this.lineas()) { c.strokeStyle = l.c; c.lineWidth = l.g; c.beginPath(); for (let j = 0; j < l.p.length; j += 2) c[j ? 'lineTo' : 'moveTo'](l.p[j], l.p[j + 1]); c.stroke(); }
   },
-  escenario(c, a, P, e, viaja) {
+  escenario(c, a, P, e) {
     const T = C, A = SALA.ancho / 2, H = SALA.alto, F = -SALA.fondo, f = suave(e), aire = a * suave(tramo(.15, .8, e)), pinta = (color, caras, op = 1) => { c.fillStyle = color; c.globalAlpha = op; c.beginPath(); caras.forEach(p => cara(c, p, P, f)); c.fill(); };
     if (e > 0) {
       pinta(T.muro, [[[-40, SALA.piso, 0], [40, SALA.piso, 0], [40, 30, 0], [-40, 30, 0]]], aire); pinta(mezcla(T.sala, NEGRO, T.h ? 0 : .5), [[[-A, 0, 0], [A, 0, 0], [A, H, 0], [-A, H, 0]]], aire); // la pared y el hueco de la boca
       const m = M.celular ? 42 : 84; for (let w = 0; w < 3; w++) pinta(T.fondoTela[w], Array.from({ length: m }, (_, i) => i).filter(i => [0, 1, 2, 2, 1, 0][i % 6] === w).map(i => { const x = -A + i * 2 * A / m, y = x + 2 * A / m; return [[x, 0, F], [y, 0, F], [y, H, F], [x, H, F]]; }), aire);
     }
-    if (e <= 0 && luz.v === 1 && !viaja && K > 0) { // en el plano y con la luz prendida no cambia: se dibuja una vez
-      if (!tarima) { const g = (tarima = document.createElement('canvas')).getContext('2d'), q = G.b.s * (M.dpr || 1), Q = { s: q, x: -EX * q, y: -G.b.arriba * q, arriba: G.b.arriba }; tarima.width = Math.round(EW * q); tarima.height = Math.round((EY - G.b.arriba) * q); this.suelo(g, 1, Q, 0, false, M.dpr || 1); }
-      c.globalAlpha = a; c.drawImage(tarima, P.x + EX * P.s, P.y + P.arriba * P.s, EW * P.s, (EY - P.arriba) * P.s);
-    } else this.suelo(c, a, P, f, viaja && e <= 0);
+    if (e <= 0 && luz.v === 1) { // en el plano y con la luz prendida no cambia: se dibuja una vez
+      c.globalAlpha = a; c.drawImage(this.tablado(), P.x + EX * P.s, P.y + P.arriba * P.s, EW * P.s, (EY - P.arriba) * P.s);
+    } else this.suelo(c, a, P, f);
     if (e > 0) {
       if (!T.h) { for (let i = 1; i < 7; i++) pinta(mezcla(T.tinta, T.toque, .3), [[[-.1 * i, H, -1.4], [.1 * i, H, -1.4], [.78 * i, 0, F * .48], [-.78 * i, 0, F * .48]]], aire * .035 * luz.v); }
       const W = [0, 1, 2, 3, 2, 1], m = M.celular ? 3 : 5, V = M.celular ? 48 : 96; for (let w = 0; w < 4; w++) pinta(T.tela[w], [-1, 1].flatMap(s => Array.from({ length: m * 6 }, (_, i) => i).filter(i => W[i % 6] === w).map(i => { const x = s * (A - i * 2.1 / (m * 6)), y = s * (A - (i + 1.05) * 2.1 / (m * 6)); return [[x, 0, -.5], [y, 0, -.5], [y, H, -.5], [x, H, -.5]]; })), aire); // las cortinas a los lados

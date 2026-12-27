@@ -393,7 +393,7 @@ const escena = {
   lineas() {
     const cj = caja(), y = Math.round(cj.y + cj.h / 2) + .5, { fondo, tinta, toque } = M.color, pts = Array.from({ length: 10 }, (_, i) => posPerilla(i, cj)), r = radio();
     return [{ p: [cj.x, y, cj.x + cj.w, y], g: 1, c: tinta, a: .3, s: 1 }, { p: curva(pts, cj.x, cj.x + cj.w), g: mete(2.25, 2.75, S.k), c: toque, a: 1, h: mete(5, 6, S.k), ch: fondo, s: 1 },
-      ...pts.map(([x, py]) => ({ p: punteo(x, py), g: 2 * r - 2.75, c: toque, a: 1, h: 2 * r + 2.75, ch: fondo, s: 1 }))];
+      ...pts.map(([x, py]) => ({ p: punteo(x, py), g: 2 * r - 2.75, c: toque, a: 1, h: 2 * r + 2.75, ch: fondo, s: 1, en: 1 }))]; // las perillas van en la curva
   },
   piezas() { return [{ id: 'campo', ...caja(), r: 0, f: null, b: null, a: 1 }]; },
   encima(c, a, viaja) {

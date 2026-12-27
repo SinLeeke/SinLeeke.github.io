@@ -8,8 +8,10 @@ const SEMANAS = []; for (let d = PARTE; d <= Math.min(HOY, TOPE); d += 7 * DIA) 
 const n = SEMANAS.length, ANOS = SEMANAS.at(-1).a + 1; let tl = 0, corre = false, foto, G = null, llega = 1, marco = null;
 /* Un punto en el borde de un cuadrado de lado 2, partiendo arriba a la izquierda y girando como un reloj */
 const borde = k => { const p = (k % 1) * 4, q = p % 1 * 2 - 1; return p < 1 ? [q, -1] : p < 2 ? [1, q] : p < 3 ? [-q, 1] : [-1, -q]; };
-const baja = () => G?.cal ? suave(tramo(G.desde, G.hasta, scrollY)) : 0; // 0 con la foto, 1 en el calendario
+let saliendo = false; // el motor pregunta cómo queda al terminar de leer
+const baja = () => saliendo ? 1 : G?.cal ? suave(tramo(G.desde, G.hasta, M.y)) : 0; // 0 con la foto, 1 en el calendario
 export default {
+  set saliendo(v) { saliendo = v; },
   id: 'sobre', n, contada: false, nombre: () => '',
   mide() {
     const m = this.marco, s = document.querySelector('#sobre'), t = s.getBoundingClientRect(), c = s.querySelector('.sb-calendario').getBoundingClientRect(); foto = document.querySelector('#foto'); const f = foto.getBoundingClientRect(), l = f.width, paso = Math.max(8, Math.min((Math.min(m.w, m.h + 40) - l) / 2 / (ANOS + .6), 26));
@@ -30,10 +32,10 @@ export default {
   /* El marco de la foto y sus cuatro esquinas; al bajar se estiran y son las rayas del calendario */
   cuadro() { const { x, y, l, paso } = G, v = l / 2 + Math.max(5, paso * .34), q = l * .11, { fondo, tinta, toque } = M.color; return [{ p: [x - v, y - v, x + v, y - v, x + v, y + v, x - v, y + v, x - v, y - v], g: 1, c: mezcla(fondo, tinta, .4), a: 1 }, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ p: [x + i * v, y + j * (v - q), x + i * v, y + j * v, x + i * (v - q), y + j * v], g: 3, c: toque, a: 1 }))]; },
   rayas() { const { x, y, col, fil } = G.cal, c = mezcla(M.color.fondo, M.color.tinta, .22); return [{ p: [x - 10, y, x - 10, y + fil * ANOS], g: 1, c, a: 1 }, ...Array.from({ length: ANOS - 1 }, (_, i) => ({ p: [x, y + (i + 1) * fil, x + 52 * col, y + (i + 1) * fil], g: 1, c, a: 1 }))]; },
-  lineas() { return baja() < .5 ? this.cuadro() : G.filas.length ? G.filas.map(([a, y, b]) => ({ p: [a, y, b, y], g: 1, c: mezcla(M.color.fondo, M.color.tinta, .22), a: 1 })) : this.rayas(); },
+  lineas() { return baja() < .5 ? this.cuadro().map((l, i) => i ? { ...l, pieza: 0 } : l) : G.filas.length ? G.filas.map(([a, y, b]) => ({ p: [a, y, b, y], g: 1, c: mezcla(M.color.fondo, M.color.tinta, .22), a: 1 })) : this.rayas(); },
   piezas() { const l = baja() < .5 || !G.filas.length ? [[G.x - G.l / 2, G.y - G.l / 2, G.x + G.l / 2], [0, G.y + G.l / 2, 0]] : G.filas, x = l[0][0], w = Math.max(...l.map(q => q[2])) - x, y = l[0][1], h = Math.max(...l.map(q => q[1])) - y; return [{ id: 'marco', x, y, w, h: Math.max(h, 1), r: 0, f: null, b: null, a: 1 }]; },
   /* La foto espera quieta en su lugar y aparece cuando el marco ya está armado: ni se deforma ni se tapa */
-  sigue(q, cajas, tope) { const s = document.querySelector('#sobre'); s.classList.toggle('viaja', !!cajas); const entra = cajas && scrollY < tope; llega = entra ? tramo(.76, .98, 1 - q) : 1; foto.style.transform = entra ? `translateY(${(scrollY - tope).toFixed(1)}px)` : ''; this.tapa(); },
+  sigue(q, cajas, tope) { const s = document.querySelector('#sobre'); s.classList.toggle('viaja', !!cajas); const entra = cajas && M.y < tope; llega = entra ? tramo(.76, .98, 1 - q) : 1; foto.style.transform = entra ? `translateY(${(M.y - tope).toFixed(1)}px)` : ''; this.tapa(); },
   debajo(c, a, viaja) {
     if (viaja) return; const j = quieto() ? Math.round(baja()) : baja(); if (!j || j === 1) { (j ? this.rayas() : this.cuadro()).forEach(l => pintaLinea(c, l, a)); return; }
     const clave = M.color.clave; if (marco?.clave !== clave) { marco = new Tejido({ l: this.cuadro(), p: [], dy: 0 }, { l: this.rayas(), p: [], dy: 0 }); marco.clave = clave; } marco.mueve(j, j); marco.pintaLineas(c);
