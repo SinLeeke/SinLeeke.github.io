@@ -32,9 +32,10 @@ export const M = {
   u: new Resorte(0, .32), k: new Resorte(0, .5), color: null, alCambiar: new Set(), alMedir: new Set(),
   asoma: () => -parseFloat(getComputedStyle($('#hoja')).marginTop) || 136, // cuánto asoma la hoja con un proyecto abierto; lo decide el CSS
   tema: () => raiz.dataset.theme === 'dark' ? 'oscuro' : 'claro',
+  get pedido() { return !!cuadroId; }, // hay un cuadro del motor en camino
   pide() { if (dibujando) otro = true; /* una escena puede pedirlo mientras se dibuja: sin esto quedaban dos ciclos y todo se dibujaba dos veces */ else if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
 };
-let cuadroId = 0, antes = 0, reposo = 0, dibujando = false, otro = false;
+let cualCorte = '', corte = 1, cuadroId = 0, antes = 0, reposo = 0, dibujando = false, otro = false;
 
 /* ---------- escenas y secciones ---------- */
 export function registra(escena) {
@@ -59,7 +60,7 @@ function rumbo(ea, eb, a, b, da, mira) { // da: cuánto está corrida la que se 
 }
 export function mide() {
   M.antesDeMedir?.();
-  const corte = window.cortes?.() || 1; // va antes de medir nada: con la letra grande cambia el diseño entero
+  const cual = [raiz.dataset.size, innerHeight > 500, document.styleSheets.length].join(); if (cual !== cualCorte) { cualCorte = cual; corte = window.cortes?.() || 1; } // va antes de medir nada: con la letra grande cambia el diseño entero. Recorre todo el CSS, así que solo si algo cambió
   for (const e of enCamino) e.sigue?.(0, null, 0); enCamino = []; // lo que va en camino vuelve a su lugar, para medirlo ahí
   // lo de arriba se encogió y el navegador recortó el scroll: donde se estaba ya no existe (Contacto, al llegar los dibujos de Visitas). Según llegue antes la medida o el cuadro, ese lugar está en M.y o en M.yAntes
   const fondo = raiz.scrollHeight - innerHeight, era = M.y > fondo + 1 ? M.y : M.yAntes, recortado = era > fondo + 1 && scrollY >= fondo - 1;

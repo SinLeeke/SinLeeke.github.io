@@ -9,12 +9,14 @@ for (let v = 1; v <= VUELTAS; v++) { const c = v < VUELTAS ? Math.round(v * 745 
 let G = null, tl = 0, corre = false;
 const DURA = 1.7;
 
-export default {
+const radio = m => M.celular ? Math.max(m.w * .74, m.h * .62) : Math.max(m.w * .62, m.h * .74);
+
+const escena = {
   id: 'algo', n, contada: false, nombre: () => '',
   mide() { // en computador se sale por la derecha y por abajo; en celular, por arriba y por la derecha, para no pasar por el texto
-    const m = this.marco, r = M.celular ? Math.max(m.w * .74, m.h * .62) : Math.max(m.w * .62, m.h * .74);
-    G = { r, x: m.x + r, y: M.celular ? m.y + m.h - r : m.y + r };
+    const { cx: x, cy: y } = this.centro(); G = { r: radio(this.marco), x, y };
   },
+  centro: () => { const m = escena.marco, r = radio(m); return { cx: m.x + r, cy: M.celular ? m.y + m.h - r : m.y + r }; }, // de ahí salen las ondas del fondo
   arranca() { tl = 0; corre = true; },
   final() { tl = DURA; corre = false; },
   avanza(dt) { if (corre && (tl += dt) >= DURA) { tl = DURA; corre = false; } return corre; },
@@ -30,3 +32,4 @@ export default {
   piezas() { const { x, y, r } = G; return [{ id: 'disco', x: x - r, y: y - r, w: 2 * r, h: 2 * r, r, f: mezcla(M.color.fondo, M.color.tinta, .07), b: null, a: 1 }]; },
   debajo(c, a, viaja) { if (viaja || !G) return; this.piezas().forEach(p => pintaPieza(c, p, a)); this.lineas().forEach(l => pintaLinea(c, l, a)); },
 };
+export default escena;

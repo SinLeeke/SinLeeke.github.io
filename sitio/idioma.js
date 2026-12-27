@@ -28,8 +28,9 @@ const clave = n => n.parentElement, indice = n => [...n.parentElement.childNodes
 
 /* ---------- dibujar ---------- */
 const ancho = (f, c) => { let m = anchos.get(f); if (!m) { if (anchos.size > 40) anchos.clear(); anchos.set(f, m = new Map()); } let w = m.get(c); if (w === undefined) { ctx.font = f; m.set(c, w = ctx.measureText(c).width); } return w; };
-function azar(f, q) { // una letra al azar que quepa donde va la de verdad
-  const s = q.c === q.c.toLowerCase() && q.c !== q.c.toUpperCase() ? MINUS : MAYUS; let c = s[Math.random() * s.length | 0]; for (let v = 0; v < 5 && ancho(f, c) > q.w * 1.15 + .5; v++) c = s[Math.random() * s.length | 0]; return c;
+const FINAS = 'ijltfr1!:;/|', fina = (f, q) => q.w < ancho(f, 'r') * 1.12;
+function azar(f, q) { // una letra al azar que quepa donde va la de verdad; si es angosta, otra angosta
+  const s = fina(f, q) ? FINAS : q.c === q.c.toLowerCase() && q.c !== q.c.toUpperCase() ? MINUS : MAYUS; let c = s[Math.random() * s.length | 0]; for (let v = 0; v < 12 && ancho(f, c) > q.w * 1.08 + .5; v++) { const o = s[Math.random() * s.length | 0]; if (ancho(f, o) < ancho(f, c)) c = o; } return c;
 }
 function pinta(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height); const d = lienzo.width / innerWidth; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.textBaseline = 'alphabetic';
@@ -43,8 +44,8 @@ function pinta(t) {
   }
   ctx.globalAlpha = 1;
 }
-const suelta = o => { o.p.removeAttribute('data-mezcla'); };
-export function termina() { cancelAnimationFrame(id); id = 0; turno++; l.forEach(suelta); l = []; lienzo?.remove(); }
+const suelta = o => { if (!l.some(q => q !== o && q.p === o.p)) o.p.removeAttribute('data-mezcla'); }; // un mismo elemento puede tener dos textos
+export function termina() { cancelAnimationFrame(id); id = 0; turno++; document.querySelectorAll('[data-mezcla]').forEach(e => e.removeAttribute('data-mezcla')); l = []; lienzo?.remove(); }
 function anda(ahora) {
   id = requestAnimationFrame(anda); const t = ahora - partio; if (t >= DURA || Math.abs(scrollY - desde) > 1) { termina(); return; }
   l.forEach(o => { if (o.p.isConnected) return; const n = nodos(o.caja).find(n => n.data === o.texto && !n.parentElement.hasAttribute('data-mezcla')); if (n) { o.n = n; o.p = n.parentElement; o.p.setAttribute('data-mezcla', ''); } }); // la escena volvió a armar ese pedazo entero
