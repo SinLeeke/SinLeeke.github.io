@@ -19,7 +19,7 @@
 .uf-tarjeta { background: var(--papel); border-top: 3px solid var(--tinta); box-shadow: inset 0 0 0 1px var(--raya); font-family: Barlow, 'Hanken respaldo', sans-serif; line-height: 1.35; }
 .uf-tarjeta b { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; }
 .uf-evento { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 8px 8px 8px 24px; border-bottom: 1px solid var(--raya); }
-.uf-evento p { min-width: 0; } .uf-evento p > * { display: block; } .uf-evento p > :empty { display: none; } .uf-evento b { font-weight: 600; font-size: 1.125rem; line-height: 1.2; letter-spacing: .01em; } .uf-evento span { font-size: var(--t5); color: var(--suave); }
+.uf-evento p { min-width: 0; } .uf-evento p > * { display: block; } .uf-evento p > [data-uf-fecha], .uf-evento p > [data-uf-numero] { display: inline-block; } .uf-evento [data-uf-numero] { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--raya); line-height: 1.1; } .uf-evento p > :empty { display: none !important; } .uf-evento b { font-weight: 600; font-size: 1.125rem; line-height: 1.2; letter-spacing: .01em; } .uf-evento span { font-size: var(--t5); color: var(--suave); }
 .uf-pasos { display: flex; flex: none; } .uf-pasos button { width: 44px; height: 44px; display: grid; place-items: center; transition: transform .16s var(--sale), background-color .16s; } .uf-pasos button:active { transform: scale(.94); }
 .uf-pasos svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -61,6 +61,7 @@
 @media (max-width: 767px) {
   .uf-panel { left: 0; right: 0; top: auto; bottom: calc(var(--pie) + 4rem); transform: none; width: 100%; max-height: none; padding: 0 var(--lado) 8px; gap: 8px; overflow: visible; }
   .uf-evento { min-height: 0; padding: 8px 12px; } .uf-evento p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; width: 100%; min-height: 1.35rem; } .uf-evento b { font-size: 1rem; } .uf-evento span { font-size: .875rem; }
+  .uf-evento p > [data-uf-numero] { display: none; }
   .uf-pasos { position: absolute; left: 8px; right: 8px; bottom: 100%; justify-content: space-between; pointer-events: none; } .uf-pasos button { pointer-events: auto; border: 1.5px solid var(--borde); border-radius: 50%; background: var(--fondo); margin-bottom: 8px; }
   .uf-pelea { min-height: 11.25rem; } .uf-cara { grid-template-columns: 1fr 8px 1fr; min-height: 3.75rem; padding: 8px 12px; gap: 8px; } .uf-cara b { font-size: 1.375rem; } .uf-cara i { height: 32px; }
   .uf-dijo { padding: 0 12px 8px; font-size: .875rem; } .uf-dijo b { display: block; line-height: 1.2; } .uf-escala { display: none; } .uf-barra { margin-top: 4px; }
@@ -69,7 +70,7 @@
   .uf-panel .estado > :last-child { display: none; }
   #uf-lista, .uf-nada { left: var(--lado); right: var(--lado); }
 }
-@media (min-width: 768px) and (max-width: 1199px) and (max-height: 860px) { .uf-panel .estado > :last-child { display: none; } }
+@media (min-width: 768px) and (max-width: 1199px) and (max-height: 860px) { .uf-evento p > [data-uf-numero], .uf-panel .estado > :last-child { display: none; } }
 @media (max-width: 767px) and (max-height: 760px), (max-width: 379px) { /* celular bajo o angosto: los controles en una fila que se desliza, para dejarle lugar a la jaula */
   .uf-usa { display: flex; margin: 0 calc(-1 * var(--lado)); padding: 0 var(--lado); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .uf-usa > * { flex: none; } .uf-busca { width: 10.25rem; } .uf-minimo { width: 18rem; padding-left: 8px; }
   .uf-evento p { flex-wrap: nowrap; } .uf-evento b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } [data-uf-fecha] { flex: none; } .uf-evento [data-uf-fecha] { font-size: .8125rem; }

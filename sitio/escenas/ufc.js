@@ -49,7 +49,8 @@ function ordena(o, ya = quieto()) {
   LUGAR[o].forEach(([x, y], i) => { if (ya) { px[i] = x; py[i] = y; vx[i] = vy[i] = tarda[i] = 0; } else tarda[i] = (y + 1) * .1 + (i * 7919 % 97) / 97 * .06; });
   ui?.orden.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.orden === o))); M.pide();
 }
-const metas = i => [i < S.rev - .5 && !P[i][4] ? 1 : 0, i < S.rev - .5 ? 1 : 0, S.corre && S.rev > 0 && i === Math.floor(S.rev) ? 1 : 0, P[i][3] < S.min * 10 ? 1 : 0, S.quien >= 0 && P[i][1] !== S.quien && P[i][2] !== S.quien ? 1 : 0];
+const META = [0, 0, 0, 0, 0]; // se reutiliza: son 628 puntos en cada cuadro
+function metas(i) { const p = P[i], ya = i < S.rev - .5; META[0] = ya && !p[4] ? 1 : 0; META[1] = ya ? 1 : 0; META[2] = S.corre && S.rev > 0 && i === Math.floor(S.rev) ? 1 : 0; META[3] = p[3] < S.min * 10 ? 1 : 0; META[4] = S.quien >= 0 && p[1] !== S.quien && p[2] !== S.quien ? 1 : 0; return META; }
 const CAMPOS = [hueco, vista, brillo, chico, lejos], PRISA = [16, 18, 9, 13, 13];
 const asienta = () => { for (let i = 0; i < n; i++) metas(i).forEach((m, q) => { CAMPOS[q][i] = m; }); };
 function termina() { if (S.tl >= 90) return; S.tl = 99; S.corre = false; S.rev = n + 1; ordena('resultado'); } // quien toca algo no espera a que termine la historia
@@ -60,7 +61,7 @@ const revisadas = s => s <= 0 ? 0 : s < LENTAS * CADA ? Math.max(.001, s / CADA)
 
 /* ---------- geometría: la jaula de la portada (k = 0) y la del proyecto abierto (k = 1) ---------- */
 function mideAbierto() {
-  if (!G) return; const cel = M.celular, cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72, rem = parseFloat(getComputedStyle(document.documentElement).fontSize), r = ui?.panel.getBoundingClientRect();
+  if (!G) return; const cel = M.celular, cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72, rem = parseFloat(getComputedStyle(document.documentElement).fontSize), r = ui?.panel.isConnected ? ui.panel.getBoundingClientRect() : null; // si se armó otro proyecto, este panel ya no está
   if (cel) { // lo más grande que quepa sobre el panel, con la esquina de la jaula libre para el botón Volver
     const alto = M.alto - (r ? parseFloat(getComputedStyle(ui.panel).bottom) + r.height : M.alto * .5) - 12, w = M.ancho, tapa = l => Math.max(12, 170 - w / 2 + .207 * l); let l = Math.min(w - 32, alto - 12); while (l > 120 && l + tapa(l) > alto) l -= 2;
     G.abierto = { x: w / 2, y: tapa(l) + Math.max(l, alto - tapa(l)) / 2, r: l / 2 / COS }; return;
@@ -125,12 +126,12 @@ const escena = {
       if (S.rev > 0 && S.tl < JUNTA && performance.now() - S.tDice >= 250) avisa('e.revisa', { i: limita(Math.floor(S.rev) + 1, 1, n), a: SUMA[i] });
       if (S.tl >= JUNTA && S.orden !== 'resultado') ordena('resultado'); if (S.tl >= FIN) { S.tl = 99; S.corre = false; avisa('e.fin', null, true); }
     }
-    const w = 2 * Math.PI / .62, ya = quieto(), cae = Math.exp(-w * dt), L = LUGAR[S.orden];
+    const w = 2 * Math.PI / .62, ya = quieto(), cae = Math.exp(-w * dt), L = LUGAR[S.orden], va = PRISA.map(p => 1 - Math.exp(-p * dt));
     for (let i = 0; i < n; i++) {
-      const [mx, my] = L[i], dx = px[i] - mx, dy = py[i] - my;
+      const mx = L[i][0], my = L[i][1], dx = px[i] - mx, dy = py[i] - my;
       if (dx || dy) { if (ya) { px[i] = mx; py[i] = my; vx[i] = vy[i] = 0; } else {
         vivo = true; if (tarda[i] > 0 && !vx[i] && !vy[i]) tarda[i] -= dt; else { const cx = vx[i] + w * dx, cy = vy[i] + w * dy; px[i] = mx + (dx + cx * dt) * cae; py[i] = my + (dy + cy * dt) * cae; vx[i] = (vx[i] - w * cx * dt) * cae; vy[i] = (vy[i] - w * cy * dt) * cae; if (Math.abs(px[i] - mx) + Math.abs(py[i] - my) < 6e-4 && Math.abs(vx[i]) + Math.abs(vy[i]) < .004) { px[i] = mx; py[i] = my; vx[i] = vy[i] = 0; } } } }
-      const m = metas(i); for (let q = 0; q < 5; q++) { const c = CAMPOS[q], d = m[q] - c[i]; if (!d) continue; vivo = true; c[i] = ya || Math.abs(d) < .01 ? m[q] : q === 2 && d > 0 ? 1 : c[i] + d * (1 - Math.exp(-PRISA[q] * dt)); }
+      const m = metas(i); for (let q = 0; q < 5; q++) { const c = CAMPOS[q], d = m[q] - c[i]; if (!d) continue; vivo = true; c[i] = ya || Math.abs(d) < .01 ? m[q] : q === 2 && d > 0 ? 1 : c[i] + d * va[q]; }
     }
     if (ya) S.junta.fija(S.junta.meta); else vivo = S.junta.paso(dt, .001) || vivo;
     const lento = S.corre && S.rev > 0 && S.rev < LENTAS + .6, tag = S.sobre >= 0 ? S.sobre : lento ? Math.min(LENTAS - 1, Math.floor(S.rev)) : k < .5 && !S.corre ? S.sel : -1; // con el proyecto abierto, la elegida se lee en la tarjeta
@@ -164,7 +165,7 @@ const escena = {
   encima(c, a, viaja) {
     const { x, y, r } = jaula(), { fondo, tinta, toque } = M.color, { b } = this;
     c.fillStyle = fondo; c.beginPath(); for (let i = 0; i < n; i++) if (hueco[i] > .02) { const h = b.r[i] * .62 * hueco[i] * a; c.moveTo(b.x[i] + h, b.y[i]); c.arc(b.x[i], b.y[i], h, 0, 6.2832); } c.globalAlpha = 1; c.fill(); // las falladas: un aro
-    const g = tramo(.55, 1, S.junta.v);
+    const g = tramo(.8, 1, S.junta.v);
     if (g > 0) { // el resultado en la lona: 419 llenas hacia abajo, 209 vacías hacia arriba
       const f = filtradas(), R = G.portada.r, s = r / R, z = v => Math.round(R * v), sube = (1 - g) * .03 * r, y1 = y + GRUPO.y1 * r, y2 = y + GRUPO.y2 * r, alto = y2 - y1;
       const si = letra(String(f.a), z(.4), tinta), no = letra(String(f.n - f.a), z(.2), tinta, 800, Math.max(1.5, R * .007)), siT = letra(t('ufc.demo.acertadas'), z(.105), tinta, 600), noT = letra(t('ufc.demo.falladas'), z(.105), tinta, 600);
@@ -188,7 +189,7 @@ const escena = {
     const flecha = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
     ventana.innerHTML = `<div class="uf-panel" data-control data-solido>
         <div class="uf-tarjeta">
-          <div class="uf-evento"><p><b data-uf-evento></b><span data-uf-fecha></span><span class="uf-toca" data-t="ufc.demo.toca"></span></p><div class="uf-pasos"><button type="button" data-uf="antes" data-t-aria="ufc.demo.antes">${flecha('M10 3 5 8l5 5')}</button><button type="button" data-uf="despues" data-t-aria="ufc.demo.despues">${flecha('m6 3 5 5-5 5')}</button></div></div>
+          <div class="uf-evento"><p><b data-uf-evento></b><span data-uf-fecha></span><span data-uf-numero></span><span class="uf-toca" data-t="ufc.demo.toca"></span></p><div class="uf-pasos"><button type="button" data-uf="antes" data-t-aria="ufc.demo.antes">${flecha('M10 3 5 8l5 5')}</button><button type="button" data-uf="despues" data-t-aria="ufc.demo.despues">${flecha('m6 3 5 5-5 5')}</button></div></div>
           <div class="uf-pelea">
             <p class="uf-cara"><b data-uf-x></b><i aria-hidden="true"></i><b data-uf-y></b></p>
             <div class="uf-dijo"><p><span data-t="ufc.demo.eligio"></span> <b data-uf-elegido></b></p><p class="uf-seguro" data-uf-seguro></p><div class="uf-barra" aria-hidden="true"><i></i></div><p class="uf-escala" aria-hidden="true"><span>50 %</span><span>100 %</span></p></div>
@@ -205,11 +206,11 @@ const escena = {
       </div>`;
     hoja.innerHTML = hojaDe('ufc', { capturas: [['octagono', 599], 'cartelera', 'analisis', 'resultados'], ancho: 1200, alto: 750, dato: `${REPO}/blob/main/modelado/evaluar_modelo.py`, repo: REPO });
     const q = s => ventana.querySelector(s);
-    ui = { panel: q('.uf-panel'), toca: q('.uf-toca'), pelea: q('.uf-pelea'), evento: q('[data-uf-evento]'), fecha: q('[data-uf-fecha]'), x: q('[data-uf-x]'), y: q('[data-uf-y]'), elegido: q('[data-uf-elegido]'), seguro: q('[data-uf-seguro]'), barra: q('.uf-barra i'), sello: q('.uf-sello'), marca: q('[data-uf-marca]'), gano: q('[data-uf-gano]'), como: q('[data-uf-como]'), busca: q('#uf-busca'), lista: q('#uf-lista'), nada: q('.uf-nada'), orden: [...ventana.querySelectorAll('[data-orden]')], filtro: q('#uf-filtro'), valor: q('output'), activa: -1 };
+    ui = { panel: q('.uf-panel'), toca: q('.uf-toca'), pelea: q('.uf-pelea'), evento: q('[data-uf-evento]'), fecha: q('[data-uf-fecha]'), numero: q('[data-uf-numero]'), x: q('[data-uf-x]'), y: q('[data-uf-y]'), elegido: q('[data-uf-elegido]'), seguro: q('[data-uf-seguro]'), barra: q('.uf-barra i'), sello: q('.uf-sello'), marca: q('[data-uf-marca]'), gano: q('[data-uf-gano]'), como: q('[data-uf-como]'), busca: q('#uf-busca'), lista: q('#uf-lista'), nada: q('.uf-nada'), orden: [...ventana.querySelectorAll('[data-orden]')], filtro: q('#uf-filtro'), valor: q('output'), activa: -1 };
     M.traduce(ventana); M.traduce(hoja); repite(); tarjeta(); filtro(); ui.orden.forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.orden === S.orden)); b.onclick = () => { termina(); S.sucio = true; ordena(b.dataset.orden); }; });
     q('[data-uf=antes]').onclick = () => pasa(-1); q('[data-uf=despues]').onclick = () => pasa(1);
     ui.filtro.oninput = () => { termina(); S.min = +ui.filtro.value; S.sucio = true; if (quieto()) asienta(); filtro(); base(); M.pide(); };
-    buscador(); new ResizeObserver(() => { ui.panel.style.setProperty('--sobre', `${ui.panel.getBoundingClientRect().bottom - q('.uf-usa').getBoundingClientRect().top + 8}px`); mideAbierto(); M.pide(); }).observe(ui.panel); enlaza(document.querySelector('#ventana'));
+    buscador(); const panel = ui.panel, usa = q('.uf-usa'); new ResizeObserver(() => { if (!panel.isConnected) return; panel.style.setProperty('--sobre', `${panel.getBoundingClientRect().bottom - usa.getBoundingClientRect().top + 8}px`); mideAbierto(); M.pide(); }).observe(panel); enlaza(document.querySelector('#ventana'));
   },
   alAbrir() { S.sobre = -1; mideAbierto(); },
   abre() { if (!M.abierta) limpia(); },
@@ -220,9 +221,9 @@ export default escena;
 /* ---------- el proyecto abierto ---------- */
 function tarjeta() {
   if (!ui) return; const hay = S.sel >= 0; ui.toca.hidden = hay; ui.pelea.classList.toggle('vacia', !hay); ui.pelea.setAttribute('aria-hidden', String(!hay)); ui.busca.placeholder = t('ufc.demo.busca');
-  if (!hay) { ui.evento.textContent = ui.fecha.textContent = ''; ui.barra.style.transform = ''; return; }
+  if (!hay) { ui.evento.textContent = ui.fecha.textContent = ui.numero.textContent = ''; ui.barra.style.transform = ''; return; }
   const [ev, , , s, si, m, asalto, minuto] = P[S.sel], { x, y } = nombres(S.sel), [f, nombre] = EVENTOS[ev], [a, me, d] = f.split('-').map(Number), pon = (e, v) => { e.textContent = v; };
-  pon(ui.evento, nombre); pon(ui.fecha, new Date(a, me - 1, d).toLocaleDateString(local(), { day: 'numeric', month: M.celular ? 'short' : 'long', year: 'numeric' })); pon(ui.x, x); pon(ui.y, y); pon(ui.elegido, x); pon(ui.seguro, t('ufc.demo.seguro', { s: pct(s) }));
+  pon(ui.evento, nombre); pon(ui.fecha, new Date(a, me - 1, d).toLocaleDateString(local(), { day: 'numeric', month: M.celular ? 'short' : 'long', year: 'numeric' })); pon(ui.numero, t('ufc.demo.de', { i: S.sel + 1 })); pon(ui.x, x); pon(ui.y, y); pon(ui.elegido, x); pon(ui.seguro, t('ufc.demo.seguro', { s: pct(s) }));
   ui.barra.style.transform = `scaleX(${(s - 500) / 500})`; ui.sello.dataset.si = si; pon(ui.sello.lastElementChild, t(si ? 'ufc.demo.acerto' : 'ufc.demo.fallo')); ui.marca.setAttribute('d', si ? 'M2.5 8.5 6 12l7.5-8' : 'M3.5 3.5l9 9M12.5 3.5l-9 9');
   pon(ui.gano, t('ufc.demo.gano', { x: si ? x : y })); pon(ui.como, t(`ufc.demo.m${m}`) + (asalto && minuto ? `, ${t('ufc.demo.cuando', { r: asalto, m: minuto })}` : ''));
 }
