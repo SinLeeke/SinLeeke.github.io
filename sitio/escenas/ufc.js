@@ -30,6 +30,7 @@ const GRUPO = (() => {
 const LUGAR = { fecha: FECHA.v, resultado: GRUPO.v };
 
 /* ---------- estado ---------- */
+const AGUJERO = .62; // qué parte de una fallada va vacía
 const lista = v => new Float32Array(n).fill(v);
 const px = lista(0), py = lista(0), vx = lista(0), vy = lista(0), tarda = lista(0); // dónde está cada punto y a qué velocidad va
 const hueco = lista(0), vista = lista(0), brillo = lista(0), chico = lista(0), lejos = lista(0);
@@ -142,20 +143,20 @@ const escena = {
   puntos(b, fin) {
     const { x, y, r } = jaula(fin ? 0 : S.k), r0 = (fin ? GRUPO.paso * .36 : radio()) * r;
     for (let i = 0; i < n; i++) {
-      if (fin) { b.x[i] = x + GRUPO.v[i][0] * r; b.y[i] = y + GRUPO.v[i][1] * r; b.r[i] = r0; b.a[i] = 1; b.c[i] = 0; continue; }
-      const es = i === S.sel || i === S.sobre; b.x[i] = x + px[i] * r; b.y[i] = y + py[i] * r; b.c[i] = es || brillo[i] > .3 ? 1 : 0;
+      if (fin) { b.x[i] = x + GRUPO.v[i][0] * r; b.y[i] = y + GRUPO.v[i][1] * r; b.r[i] = r0; b.a[i] = 1; b.c[i] = 0; b.h[i] = P[i][4] ? 0 : AGUJERO; continue; }
+      const es = i === S.sel || i === S.sobre; b.x[i] = x + px[i] * r; b.y[i] = y + py[i] * r; b.c[i] = es || brillo[i] > .3 ? 1 : 0; b.h[i] = AGUJERO * hueco[i]; // las falladas: un aro
       b.r[i] = es ? r0 * 1.3 : r0 * mete(.84, 1, vista[i]) * (1 + .4 * brillo[i]) * mete(1, .5, chico[i]); b.a[i] = es ? 1 : Math.max(brillo[i], mete(.5, 1, vista[i])) * mete(1, .36, Math.max(chico[i], lejos[i]));
     }
   },
   /* La jaula: la baranda, la línea de adentro y un poste en cada esquina. Cuando se agrupan, también los bordes de la franja. */
   lineas() {
     const { x, y, r } = jaula(), { fondo, tinta, toque } = M.color, oct = q => [...ESQUINAS, ESQUINAS[0]].flatMap(([a, b]) => [x + a * q * r, y + b * q * r]), g = limita(S.junta.v), raya = mezcla(fondo, tinta, .5);
-    const l = [{ p: oct(FUERA), g: Math.max(3.5, r * .022), c: tinta, a: 1 }, { p: oct(REJA), g: 1.25, c: raya, a: 1 }, ...ESQUINAS.map(([a, b]) => ({ p: [x + a * .967 * r, y + b * .967 * r, x + a * .995 * r, y + b * .995 * r], g: Math.max(6, r * .038), c: toque, a: 1 }))];
-    if (g > .02) for (const v of [GRUPO.y1, GRUPO.y2]) { const w = mitad(v, REJA) * r * g; l.push({ p: [x - w, y + v * r, x + w, y + v * r], g: 1.25, c: raya, a: g }); }
+    const l = [{ p: oct(FUERA), g: Math.max(3.5, r * .022), c: tinta, a: 1 }, { p: oct(REJA), g: 1.25, c: raya, a: 1 }, ...ESQUINAS.map(([a, b]) => ({ p: [x + a * .967 * r, y + b * .967 * r, x + a * .995 * r, y + b * .995 * r], g: Math.max(6, r * .038), c: toque, a: 1, en: 0 }))]; // los postes van en la baranda
+    if (g > .02) for (const v of [GRUPO.y1, GRUPO.y2]) { const w = mitad(v, REJA) * r * g; l.push({ p: [x - w, y + v * r, x + w, y + v * r], g: 1.25, c: raya, a: g, pieza: 0 }); } // van con el piso
     return l;
   },
-  piezas() { // el piso es del color del fondo: ahí la caja que lo contiene y el octágono se ven igual
-    const { x, y, r } = jaula(), l = r * COS * REJA, e = etiqueta(), v = [{ id: 'piso', x: x - l, y: y - l, w: 2 * l, h: 2 * l, r: l * .3, f: M.color.fondo, b: null, g: 0, a: 1 }];
+  piezas() { // el piso es del color del fondo; con las esquinas cortadas es un octágono
+    const { x, y, r } = jaula(), l = r * COS * REJA, e = etiqueta(), v = [{ id: 'piso', x: x - l, y: y - l, w: 2 * l, h: 2 * l, r: .2929 * 2 * l, corte: 1, f: M.color.fondo, b: null, g: 0, a: 1 }];
     if (e) v.push({ id: 'etiqueta', x: e.x, y: e.y, w: e.w, h: e.h, r: 4, f: M.color.tinta, b: null, g: 0, a: e.a }); return v;
   },
   debajo(c, a, viaja) {
@@ -164,7 +165,6 @@ const escena = {
   },
   encima(c, a, viaja) {
     const { x, y, r } = jaula(), { fondo, tinta, toque } = M.color, { b } = this;
-    c.fillStyle = fondo; c.beginPath(); for (let i = 0; i < n; i++) if (hueco[i] > .02) { const h = b.r[i] * .62 * hueco[i] * a; c.moveTo(b.x[i] + h, b.y[i]); c.arc(b.x[i], b.y[i], h, 0, 6.2832); } c.globalAlpha = 1; c.fill(); // las falladas: un aro
     const g = tramo(.8, 1, S.junta.v);
     if (g > 0) { // el resultado en la lona: 419 llenas hacia abajo, 209 vacías hacia arriba
       const f = filtradas(), R = G.portada.r, s = r / R, z = v => Math.round(R * v), sube = (1 - g) * .03 * r, y1 = y + GRUPO.y1 * r, y2 = y + GRUPO.y2 * r, alto = y2 - y1;
@@ -176,7 +176,7 @@ const escena = {
     c.lineCap = c.lineJoin = 'round'; c.globalAlpha = a; c.strokeStyle = toque;
     for (let i = 0; i < n; i++) { // la elegida y las del peleador buscado: un aro, con aire para que no choque con las vecinas
       const es = i === S.sel || i === S.sobre; if (!es && !(S.quien >= 0 && (P[i][1] === S.quien || P[i][2] === S.quien))) continue; const q = b.r[i], arco = v => { c.beginPath(); c.arc(b.x[i], b.y[i], v, 0, 6.2832); };
-      c.fillStyle = fondo; arco(q + 5); c.fill(); c.fillStyle = es ? toque : tinta; arco(q); c.fill(); if (hueco[i] > .02) { c.fillStyle = fondo; arco(q * .62 * hueco[i]); c.fill(); } c.lineWidth = 2; arco(q + 4); c.stroke();
+      c.fillStyle = fondo; arco(q + 5); c.fill(); c.fillStyle = es ? toque : tinta; arco(q); c.fill(); if (hueco[i] > .02) { c.fillStyle = fondo; arco(q * AGUJERO * hueco[i]); c.fill(); } c.lineWidth = 2; arco(q + 4); c.stroke();
     }
     const e = !viaja && etiqueta(); if (!e) return; c.globalAlpha = a * e.a; c.fillStyle = tinta; c.beginPath(); c.roundRect(e.x, e.y, e.w, e.h, 4); c.fill(); pega(c, e.q1, e.x + 40, e.y + 25); pega(c, e.q2, e.x + 40, e.y + 44);
     if (e.i >= S.rev - .5) { c.fillStyle = SELLO[M.tema() === 'claro' ? 'oscuro' : 'claro'][0]; c.beginPath(); c.arc(e.x + 21, e.y + 28, 6, 0, 6.2832); c.fill(); } else { c.strokeStyle = SELLO[M.tema() === 'claro' ? 'oscuro' : 'claro'][P[e.i][4]]; c.lineWidth = 3; marca(c, e.x + 21, e.y + 28, 8, P[e.i][4]); }
