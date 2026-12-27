@@ -66,12 +66,14 @@ const rem = () => parseFloat(getComputedStyle(raiz).fontSize) || 16, propiedad =
 function mideAbierto() {
   if (!G) return; const cel = M.celular, z = rem(), p = ui?.panel?.offsetHeight ? ui.panel : null;
   if (cel) { const h = Math.max(150, p ? p.offsetTop : M.alto * .42); G.b = { x: 0, y: 0, w: M.ancho, h, r: 0, zx: 40, zy: 88, zw: M.ancho - 80, zh: h - 128 }; }
-  else { const lado = limita(M.ancho * .05, 1.25 * z, 5 * z) - 24, y = propiedad('--cab'), w = Math.max(200, (p ? p.offsetLeft : M.ancho - 30 * z) - 32 - lado), h = Math.max(120, M.alto - y - 8.5 * z - 16); G.b = { x: lado, y, w, h, r: 30, zx: 56, zy: Math.min(56, h * .12), zw: w - 112, zh: h - Math.min(56, h * .12) - Math.min(80, h * .2) }; }
+  else { const lado = limita(M.ancho * .05, 1.25 * z, 5 * z) - 24, y = propiedad('--cab'), w = Math.max(200, (p ? p.offsetLeft : M.ancho - 30 * z) - 32 - lado), h = Math.max(120, M.alto - y - 8.5 * z - 16); const q = Math.min(56, w * .13), a = Math.min(56, h * .12); G.b = { x: lado, y, w, h, r: 30, zx: q, zy: a, zw: w - 2 * q, zh: h - a - Math.min(94, h * .24) }; } // abajo queda sitio para el logro
   if (ui) { const s = ui.ventana.style; s.setProperty('--rc-x', `${G.b.x}px`); s.setProperty('--rc-w', `${G.b.w}px`); }
 }
+/* Cuánto sube el motor el dibujo cuando la página pasó del inicio de la sección. Abierto, el visor va fijo a la ventana, así que se le suma de vuelta. */
+const corrido = () => Math.max(0, scrollY - (M.secciones.find(s => s.id === 'rocas')?.tope ?? scrollY));
 /* El visor (x, y, w, h, r) y la roca: centro y tamaño de su lado mayor en px */
 function vista(k = S.k) {
-  const a = G.a, b = G.b, m = c => mete(a[c], b[c], k), v = { x: m('x'), y: m('y'), w: m('w'), h: m('h'), r: m('r') }, L = mete(Math.min(a.zw, a.zh), Math.min(b.zw, b.zh), k);
+  const a = G.a, b = G.b, m = c => mete(a[c], b[c], k), v = { x: m('x'), y: m('y') + k * corrido(), w: m('w'), h: m('h'), r: m('r') }, L = mete(Math.min(a.zw, a.zh), Math.min(b.zw, b.zh), k);
   v.L = Math.max(40, L); v.cx = v.x + m('zx') + m('zw') / 2; v.cy = v.y + m('zy') + m('zh') / 2; return v;
 }
 const AIRE = 26; // entre la roca y las esquinas
@@ -120,7 +122,7 @@ const traza = (c, p) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i
 const escena = {
   id: 'rocas', n, contada: false, nombre: () => t('rocas.nombre'),
   mide() {
-    const m = this.marco, cel = M.celular, z = rem() / 16, sube = cel ? 14 : 0, pie = (cel ? 68 : 96) * z, p = cel ? 44 : 68; trae(0);
+    const m = this.marco, cel = M.celular, z = rem() / 16, pie = (cel ? 68 : 96) * z, p = Math.min(cel ? 44 : 68, m.w * .13), sube = Math.max(cel ? 14 : 0, m.h - m.w * 1.3); trae(0); // en celular el menú se difumina sobre el borde; en una tableta el visor no se estira
     G = { a: { x: m.x, y: m.y + sube, w: m.w, h: m.h - sube, r: cel ? 24 : 32, zx: p, zy: p, zw: m.w - 2 * p, zh: Math.max(80, m.h - sube - p - pie - (cel ? 28 : 36)), pie, m: cel ? 20 : 32 } };
     mideAbierto(); if (S.dicho[1] !== undefined) di(...S.dicho); muestraUI(); vuelos.forEach(apunta);
   },
@@ -191,7 +193,7 @@ escena.monta = ({ ventana, hoja }) => {
   ui.vaciar.onclick = () => { aterriza(); tengo.clear(); logro = ''; di('elige'); if (S.lista) pon(S.cual, false); muestraUI(); ui.foto.focus({ preventScroll: true }); };
   new ResizeObserver(() => { mideAbierto(); vuelos.forEach(apunta); M.pide(); }).observe(ui.panel);
   const v = document.querySelector('#ventana'); if (v && !v.dataset.rocas) { v.dataset.rocas = '1'; const sirve = e => M.abierta === 'rocas' && !e.target.closest('.rc-panel,button,a'); // tocar la roca también es sacar la foto
-    v.addEventListener('click', e => { if (sirve(e) && escena.enRoca(e.clientX, e.clientY)) dispara(); }); v.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') v.style.cursor = sirve(e) && escena.enRoca(e.clientX, e.clientY) ? 'pointer' : ''; }); }
+    v.addEventListener('click', e => { if (sirve(e) && escena.enRoca(e.clientX, e.clientY + corrido())) dispara(); }); v.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') v.style.cursor = sirve(e) && escena.enRoca(e.clientX, e.clientY + corrido()) ? 'pointer' : ''; }); }
 };
 function dispara() {
   if (S.escanea || S.foto) return; logro = ''; if (S.sigue !== NADA) S.foto = true; else if (S.muestra || S.rev.v > .01) pon(S.cual, true); else S.foto = true;
@@ -216,7 +218,7 @@ function suma(q) {
   if (tengo.has(q)) { di(tengo.size === ROCAS.length ? 'todas' : 'ya', q); return; } if (vuelos.some(v => v.q === q)) return;
   if (quieto() || !ui || !FOTO[q]?.lista) { guarda(q); return; }
   const v = vista(), f = figura(q), e = ui.lugares[q].querySelector('img').cloneNode(); e.className = 'rc-vuela'; e.style.width = `${f.w * v.L}px`; e.style.height = `${f.h * v.L}px`; ui.ventana.append(e);
-  const o = { q, e, w: f.w * v.L, espera: .3, x: new Resorte(v.cx, .5, .92), y: new Resorte(v.cy, .58, .86), s: new Resorte(1, .5) }; e.style.visibility = 'hidden'; apunta(o); vuelos.push(o);
+  const o = { q, e, w: f.w * v.L, espera: .3, x: new Resorte(v.cx, .5, .92), y: new Resorte(v.cy - corrido(), .58, .86), s: new Resorte(1, .5) }; e.style.visibility = 'hidden'; apunta(o); vuelos.push(o);
 }
 function apunta(o) { const a = ui.lugares[o.q].firstElementChild.getBoundingClientRect(), b = ui.ventana.getBoundingClientRect(), f = figura(o.q); o.x.meta = a.left - b.left + a.width / 2; o.y.meta = a.top - b.top + a.height / 2; o.s.meta = a.width * f.w / o.w; }
 function vuela(dt) {
