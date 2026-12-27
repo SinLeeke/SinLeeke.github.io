@@ -41,7 +41,7 @@ function cruza(o, hasta, { a, b, c }) { // ¿el segmento atraviesa el triángulo
 }
 
 /* ---------- en el navegador ---------- */
-const srv = await servir(), b = await chromium.launch(chrome('--use-angle=swiftshader', '--enable-unsafe-swiftshader')), errores = [];
+const srv = await servir(), b = await chromium.launch(chrome(...(process.env.TARJETA ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']))), errores = [];
 const escucha = (p, donde) => { p.on('pageerror', e => errores.push(`${donde}: ${e.message}`)); p.on('console', m => /error|warning/.test(m.type()) && !/GPU stall due to ReadPixels/.test(m.text()) && errores.push(`${donde}: ${m.text()}`)); }; // ese aviso lo da el navegador sin tarjeta de video, con cualquier lienzo WebGL
 const p = await b.newPage({ viewport: { width: 192, height: 108 } }); escucha(p, 'prueba');
 await p.goto(srv.url + 'pruebas/teatro/index.html?solo', { waitUntil: 'load' }); await p.waitForFunction(() => window.visor, null, { timeout: 90000 });
