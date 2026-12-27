@@ -37,7 +37,7 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 
 ## Cómo se ve
 
-- **Tres colores por pantalla:** fondo, tinta y toque, más sus mezclas. Están en `sitio/colores.js`, en claro y en oscuro, y salen de cada proyecto: el azul oficial de la 102, el terciopelo del teatro, los del predictor. Así cada pantalla tiene su carácter sin dejar de ser el mismo sitio.
+- **Tres colores por pantalla:** fondo, tinta y toque, más sus mezclas. Están en `sitio/colores.js`, en claro y en oscuro, y salen de cada proyecto: el azul oficial de la 102, el terciopelo del teatro, los del predictor. Así cada pantalla tiene su carácter sin dejar de ser el mismo sitio. La excepción son los colores propios de una app real (el teléfono de VoyBus, el panel de UFC) y los de la hoja de Visitas, que van en su CSS.
 - **El toque es para lo que importa:** lo que se puede tocar o lo elegido. Si todo lleva color, nada destaca.
 - **Una letra, Hanken Grotesk, en cinco tamaños** (`--t1` a `--t5`). Otra letra solo entra dentro de una app real que la usa.
 - **Espacios en múltiplos de 8 px** y mucho aire. La figura es lo más grande de la pantalla.
@@ -48,17 +48,13 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 
 - **Los mismos materiales forman lo siguiente (Juan).** Al bajar, los puntos, las líneas y las piezas que ya están en pantalla se mueven y se deforman hasta ser lo nuevo. La boca del teatro se vuelve el octágono, los postes de la jaula se vuelven las perillas del ecualizador y la hoja de Visitas se vuelve el QR. No se cambia una figura por otra con un desvanecido. Al subir, se recorre el mismo camino al revés.
 - **La figura se tiene que leer a mitad de camino (Diseño).** En la primera versión los puntos partían en desorden y a la mitad solo se veía ruido. Ahora los vecinos viajan juntos, los caminos no se cruzan y la partida es una ola en el sentido del viaje.
-- **Abrir y cerrar es un solo movimiento.** Un valor `k` va de 0 a 1 y vuelve por el mismo camino.
-- **Todo se puede interrumpir sin saltos.** Lo que la persona toca usa `Resorte`, que siempre parte de lo que se ve. Al arrastrar sigue al dedo, y al soltar conserva la velocidad. El rebote es raro y chico, y nunca va en un panel que se abre con un botón.
-- **Cada historia corre una vez, en menos de 9 segundos,** con inicio, desarrollo y resultado. Después la pantalla queda quieta y no gasta batería.
+- **El rebote es raro y chico,** y nunca va en un panel que se abre con un botón.
+- **Cada historia corre una vez,** con inicio, desarrollo y resultado. Después la pantalla queda quieta y no gasta batería.
 - **La página no se gira, inclina ni sacude (Juan):** "parece transición de PowerPoint". Se mueve lo que está dentro.
-- **Con movimiento reducido** se muestra la imagen terminada.
 
 ## Celular y accesibilidad
 
 - En celular la figura va arriba y los controles abajo, cerca del pulgar. Acostado, la figura va a un lado y los controles al otro.
-- Lo que se toca mide 44 px o más. El texto tiene contraste 4,5:1; los puntos y controles, 3:1.
-- Todo se usa con teclado, el foco siempre se ve y vuelve a donde estaba al cerrar.
 - La cámara del teléfono no puede tapar nada: usa `--izq` y `--der`.
 - El QR va oscuro sobre claro también en tema oscuro, porque muchos lectores no leen uno invertido.
 

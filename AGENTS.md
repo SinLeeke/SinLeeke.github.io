@@ -22,20 +22,13 @@ Un solo conjunto de puntos se reordena al bajar y forma cada proyecto. **Cada pu
 
 No empieces un cambio visual sin leer `docs/mover.md`: el dibujo no está en el HTML y es fácil arreglar un tamaño y romper otro.
 
-## Diseño en breve
+## Lo que no va
 
-- Tres colores por pantalla: `--fondo`, `--tinta` y `--toque`. Salen solo de `sitio/colores.js`, en claro y en oscuro.
-- Letra Hanken Grotesk en cinco tamaños (`--t1` a `--t5`). Espacios en múltiplos de 8 px.
-- Una app se muestra con su propia interfaz, sacada de su repo.
-- Dos textos vecinos se separan con una línea de 1 px o con espacio claro.
-- Al bajar, lo que ya está en pantalla se transforma en lo siguiente. Nada se cambia por otra cosa con un desvanecido.
-- Todo se puede interrumpir sin saltos, y con movimiento reducido se ve la imagen terminada.
-- Contraste de 4,5:1 en texto y 3:1 en puntos y controles. Lo que se toca mide 44 px o más.
-- **No va:** tarjetas repetidas, resplandores, degradados de adorno, partículas, efectos de fondo, efectos sobre la foto de Juan, música, ni girar o inclinar la página.
+Tarjetas repetidas, resplandores, degradados de adorno, partículas, efectos de fondo, efectos sobre la foto de Juan, música, ni girar o inclinar la página. Las razones están en `docs/diseno.md`.
 
 ## Cómo se escribe
 
-Primera persona, de tú, simple. Sin eslóganes, exclamaciones, rayas largas ni palabras de venta. Sin "no solo X, sino Y" ni listas de tres por costumbre. En VoyBus se dice "micro", no "bus". Todo va en `sitio/textos.js`, con las mismas claves en los dos idiomas.
+Primera persona, de tú, simple. Sin eslóganes ni palabras de venta. Sin "no solo X, sino Y" ni listas de tres por costumbre. Todo va en `sitio/textos.js`, con las mismas claves en los dos idiomas.
 
 | Así no | Así sí |
 |---|---|
@@ -76,7 +69,6 @@ Son del sitio anterior: `propuestas/` y las pruebas `recorrido`, `inventario`, `
 ## Cuidados
 
 - Si cambias el script de la cabecera de `index.html`, corre `node pruebas/seguridad.mjs --pon`. Si no, el navegador lo bloquea.
-- Si cambias `--suave`, `--raya` o `--velo` en `estilo.css`, cámbialos también en `MEZCLAS` de `motor.js`.
 - Al publicar va también `cielo/`: la página donde Juan aprueba los dibujos carga archivos de ahí.
 - Los 419 aciertos de 628 promedian las dos esquinas de cada pelea. El README del modelo muestra otra cifra porque no las promedia.
 
@@ -93,6 +85,7 @@ node pruebas/escena.mjs ufc   # una demo: divine, ufc, velo o rocas
 node pruebas/visitas.mjs      # dibujar y enviar, con un servidor de mentira
 node pruebas/contraste.mjs
 node pruebas/textos.mjs
+node pruebas/reglas.mjs       # el CSS, sin abrir el navegador
 node pruebas/seguridad.mjs
 node pruebas/fluidez.mjs      # sola, sin nada más corriendo
 ```
