@@ -7,10 +7,10 @@ const prueba = (nombre, op, tema, f) => (!process.argv[2] || nombre.includes(pro
   const cx = await b.newContext({ locale: 'es-CL', ...op }), err = [], falla = []; await cx.addInitScript(t => localStorage.setItem('jj-prefs', JSON.stringify({ theme: t })), tema); const p = await cx.newPage(); p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
   const ok = (q, v, d = '') => { if (!v) falla.push(`${q} ${d}`); };
   try {
-    await p.goto(srv.url, { waitUntil: 'load' }); await p.waitForFunction(() => import('/sitio/motor.js').then(m => Object.keys(m.M.escenas).length === 8)); await p.waitForTimeout(1200);
+    await p.goto(srv.url, { waitUntil: 'load' }); await p.waitForFunction(() => import('/sitio/motor.js').then(m => Object.keys(m.M.escenas).length === 9)); await p.waitForTimeout(1200);
     await p.evaluate(async () => { // todas las historias terminadas, para comparar solo el viaje
       const { M } = await import('/sitio/motor.js'), { Tejido } = await import('/sitio/viaje.js'), raiz = document.documentElement, cv = document.querySelector('#puntos'), chico = document.createElement('canvas'), W = 360, H = Math.round(W * cv.height / cv.width); chico.width = W; chico.height = H; const c = chico.getContext('2d', { willReadFrequently: true });
-      raiz.style.scrollSnapType = 'none'; Object.values(M.escenas).forEach(e => { e.contada = true; e.final(); }); window.__tejidos = 0; const mueve = Tejido.prototype.mueve; Tejido.prototype.mueve = function (...a) { window.__tejidos++; return mueve.apply(this, a); };
+      raiz.style.scrollSnapType = 'none'; document.querySelector('#trama').style.visibility = 'hidden'; /* el fondo se mueve solo y estorba al comparar */ Object.values(M.escenas).forEach(e => { e.contada = true; e.final(); }); window.__tejidos = 0; const mueve = Tejido.prototype.mueve; Tejido.prototype.mueve = function (...a) { window.__tejidos++; return mueve.apply(this, a); };
       const cuadro = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       window.__tope = (i, f) => { const s = M.secciones[i], q = M.secciones[i + 1]; return s.tope + s.alto - M.alto + (q.tope - (s.tope + s.alto - M.alto)) * f; };
       window.__va = async (i, f) => { scrollTo({ top: __tope(i, f), behavior: 'instant' }); const t = M.secciones[i + 1].tope; M.u.fija(i + Math.min(1, Math.max(0, (scrollY - t + M.alto) / M.alto))); M.pide(); await cuadro(); };
@@ -24,17 +24,17 @@ const prueba = (nombre, op, tema, f) => (!process.argv[2] || nombre.includes(pro
 /* Compara dos capturas de la pantalla completa, sin los textos, que se mueven con la página */
 const comparaFotos = (p, a, b) => p.evaluate(async l => { const d = await Promise.all(l.map(async x => { const m = await createImageBitmap(new Blob([Uint8Array.from(atob(x), q => q.charCodeAt(0))], { type: 'image/png' })), c = new OffscreenCanvas(m.width, m.height).getContext('2d'); c.drawImage(m, 0, 0); return c.getImageData(0, 0, m.width, m.height).data; })); let s = 0, n = 0; for (let i = 0; i < d[0].length; i += 4) { const v = Math.max(...[0, 1, 2].map(j => Math.abs(d[0][i + j] - d[1][i + j]))); s += v; if (v > 48) n++; } return { media: s / (d[0].length / 4), cambia: n / (d[0].length / 4) }; }, [a.toString('base64'), b.toString('base64')]);
 const nota = ({ media, cambia }) => `media ${media.toFixed(2)} de 255, ${(cambia * 100).toFixed(2)} % de la pantalla`;
-const TRAMOS = ['voybus a divine', 'divine a ufc', 'ufc a velo', 'velo a rocas', 'rocas a sobre', 'sobre a visitas', 'visitas a contacto'];
+const TRAMOS = ['voybus a divine', 'divine a ufc', 'ufc a velo', 'velo a rocas', 'rocas a algo', 'algo a sobre', 'sobre a visitas', 'visitas a contacto'];
 for (const [q, op] of [['computador', PC], ['celular', CEL]]) for (const [tn, tema] of [['claro', 'light'], ['oscuro', 'dark']]) {
   prueba(`${q} ${tn}: calza al partir y al llegar`, op, tema, async (p, ok) => {
     await p.addStyleTag({ content: '#barra,#menu,#lista,.texto,.vi-muro,.vi-punta{visibility:hidden!important}#sobre .sb-parte *{color:transparent!important;background-image:none!important}.sb-camino li{border-color:transparent!important}*{transition:none!important;animation:none!important}' });
-    for (let i = 0; i < 7; i++) for (const [n, quieto, anda] of [['parte', 0, .003], ['llega', 1, .997]]) {
+    for (let i = 0; i < TRAMOS.length; i++) for (const [n, quieto, anda] of [['parte', 0, .003], ['llega', 1, .997]]) {
       await p.evaluate(([i, f]) => __va(i, f), [i, quieto]); await p.waitForTimeout(150); const a = await p.screenshot(); await p.evaluate(([i, f]) => __va(i, f), [i, anda]); const z = await comparaFotos(p, a, await p.screenshot());
       ok(`${TRAMOS[i]}, ${n}:`, z.media < .7 && z.cambia < .004, nota(z));
     }
   });
   prueba(`${q} ${tn}: sin saltos, y la vuelta es la ida al revés`, op, tema, async (p, ok) => {
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < TRAMOS.length; i++) {
       const r = await p.evaluate(async i => {
         const P = 40, ida = [], pasos = []; let peor = { media: 0 }, en = 0, vuelta = { media: 0 }, donde = 0, quieta = 0; for (let k = 0; k <= P; k++) { await __va(i, k / P); ida.push(__lee()); if (k) pasos.push([__difiere(ida[k], ida[k - 1]).media, k]); }
         // moverse rápido no es saltar: se recorren de a un píxel de scroll los pedazos que más cambian y los que más se apartan de sus vecinos, y un salto es un píxel que cambia mucho más que los de al lado
@@ -44,15 +44,15 @@ for (const [q, op] of [['computador', PC], ['celular', CEL]]) for (const [tn, te
       }, i);
       const salto = `${r.peor.media.toFixed(2)} de 255 sobre los ${(r.peor.de || 0).toFixed(2)} de sus vecinos`; ok(`${TRAMOS[i]} salta en f = ${r.en.toFixed(3)}:`, r.peor.media < Math.max(1.5, r.peor.de), salto); ok(`${TRAMOS[i]} vuelve distinto en f = ${r.donde.toFixed(2)}:`, r.vuelta.media < .05, nota(r.vuelta)); ok(`${TRAMOS[i]} no se mueve`, r.quieta > .5); if (process.env.DETALLE) console.log(`     ${q} ${tn} ${TRAMOS[i]}: lo que más se aparta un píxel de scroll: ${salto}, en ${r.en.toFixed(3)}`);
     }
-    if (F) for (let i = 0; i < 7; i++) for (const f of [.25, .5, .75]) { await p.evaluate(([i, f]) => __va(i, f), [i, f]); await p.waitForTimeout(60); await p.screenshot({ path: path.join(F, `${q}-${tn}-${i + 1}-${f * 100}.jpg`), type: 'jpeg', quality: 82 }); }
+    if (F) for (let i = 0; i < TRAMOS.length; i++) for (const f of [.25, .5, .75]) { await p.evaluate(([i, f]) => __va(i, f), [i, f]); await p.waitForTimeout(60); await p.screenshot({ path: path.join(F, `${q}-${tn}-${i + 1}-${f * 100}.jpg`), type: 'jpeg', quality: 82 }); }
   });
   prueba(`${q} ${tn}: reducido, nada se desplaza`, { ...op, reducedMotion: 'reduce' }, tema, async (p, ok) => {
-    const r = await p.evaluate(async () => { const l = []; for (let i = 0; i < 7; i++) for (const f of [.1, .4, .6, .9]) { await __va(i, f); document.querySelectorAll('.vb-casa, #foto, #vi-hoja, .vi-aqui, .vi-ficha').forEach(e => { if (e.style.transform) l.push(`${i} ${f} ${e.className || e.id}`); }); } return { l, tejidos: __tejidos }; });
+    const r = await p.evaluate(async n => { const l = []; for (let i = 0; i < n; i++) for (const f of [.1, .4, .6, .9]) { await __va(i, f); document.querySelectorAll('.vb-casa, #foto, #vi-hoja, .vi-aqui, .vi-ficha').forEach(e => { if (e.style.transform) l.push(`${i} ${f} ${e.className || e.id}`); }); } return { l, tejidos: __tejidos }; }, TRAMOS.length);
     ok('se movió', !r.l.length, r.l.join(', ')); ok('el motor tejió líneas', !r.tejidos, String(r.tejidos));
   });
 }
 /* Bajar mientras una historia todavía corre: cada una se deja a los segundos que se piden y se congela ahí. Tiene que calzar con lo que se veía, no saltar y volver por el mismo camino. */
-const MEDIAS = [['voybus', .5, 0], ['voybus', 1.6, 0], ['divine', 0, 0], ['divine', 1.5, 0], ['divine', 1.5, 1], ['ufc', 0, 1], ['ufc', 2.9, 1], ['ufc', 2.9, 2], ['velo', 1.4, 2], ['velo', 1.4, 3], ['rocas', 0, 3], ['rocas', 1.7, 3], ['rocas', 1.7, 4], ['sobre', .9, 4], ['visitas', .3, 5]];
+const MEDIAS = [['voybus', .5, 0], ['voybus', 1.6, 0], ['divine', 0, 0], ['divine', 1.5, 0], ['divine', 1.5, 1], ['ufc', 0, 1], ['ufc', 2.9, 1], ['ufc', 2.9, 2], ['velo', 1.4, 2], ['velo', 1.4, 3], ['rocas', 0, 3], ['rocas', 1.7, 3], ['rocas', 1.7, 4], ['algo', .6, 4], ['algo', .6, 5], ['sobre', .9, 5], ['visitas', .3, 6]];
 for (const [q, op] of [['computador', PC], ['celular', CEL]]) prueba(`${q} claro: con las historias a medio camino`, op, 'light', async (p, ok) => {
   await p.addStyleTag({ content: '#barra,#menu,#lista,.texto,.vi-muro,.vi-punta{visibility:hidden!important}#sobre .sb-parte *{color:transparent!important;background-image:none!important}.sb-camino li{border-color:transparent!important}*{transition:none!important;animation:none!important}' });
   for (const [id, seg, i] of MEDIAS) {

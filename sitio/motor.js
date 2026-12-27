@@ -2,6 +2,7 @@
    El contrato de una escena está en .orquestar/escenas.md. */
 import { paleta, mezcla, luz } from './colores.js';
 import { Tejido } from './viaje.js';
+import * as trama from './trama.js';
 
 const raiz = document.documentElement, $ = s => document.querySelector(s);
 export const quieto = () => raiz.dataset.motion === 'reduce';
@@ -25,10 +26,10 @@ export class Resorte {
 }
 
 const N = 746; // tantos puntos como paraderos; las escenas con menos los juntan de a varios
-const lienzo = $('#puntos'), ctx = lienzo.getContext('2d', { alpha: false }); // opaco: el fondo lo pinta el lienzo y no hay que mezclarlo con la página
+const lienzo = $('#puntos'), ctx = lienzo.getContext('2d'); // el fondo lo pinta trama.js en el lienzo de atrás, en el mismo cuadro
 export const M = {
   ancho: 0, alto: 0, y: 0, celular: false, escenas: {}, secciones: [], abierta: null, activa: null,
-  u: new Resorte(0, .32), k: new Resorte(0, .5), color: null, alCambiar: new Set(),
+  u: new Resorte(0, .32), k: new Resorte(0, .5), color: null, alCambiar: new Set(), alMedir: new Set(),
   asoma: () => -parseFloat(getComputedStyle($('#hoja')).marginTop) || 136, // cuánto asoma la hoja con un proyecto abierto; lo decide el CSS
   tema: () => raiz.dataset.theme === 'dark' ? 'oscuro' : 'claro',
   pide() { if (dibujando) otro = true; /* una escena puede pedirlo mientras se dibuja: sin esto quedaban dos ciclos y todo se dibujaba dos veces */ else if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
@@ -57,10 +58,15 @@ function rumbo(ea, eb, a, b, da, mira) { // da: cuánto está corrida la que se 
   const r = { i, j, t, fa: copiaDe(a, ea.n), fb: copiaDe(b, eb.n) }; rumbos.set(clave, r); return r;
 }
 export function mide() {
+  M.antesDeMedir?.();
+  const corte = window.cortes?.() || 1; // va antes de medir nada: con la letra grande cambia el diseño entero
   for (const e of enCamino) e.sigue?.(0, null, 0); enCamino = []; // lo que va en camino vuelve a su lugar, para medirlo ahí
-  const puesta = !M.abierta && [...document.querySelectorAll('section[data-escena]')].find(el => Math.abs(el.offsetTop - scrollY) <= 2); // si se está justo al inicio de una sección, ahí se queda aunque cambie lo de arriba
+  // lo de arriba se encogió y el navegador recortó el scroll: donde se estaba ya no existe (Contacto, al llegar los dibujos de Visitas). Según llegue antes la medida o el cuadro, ese lugar está en M.y o en M.yAntes
+  const fondo = raiz.scrollHeight - innerHeight, era = M.y > fondo + 1 ? M.y : M.yAntes, recortado = era > fondo + 1 && scrollY >= fondo - 1;
+  const puesta = !M.abierta && ([...document.querySelectorAll('section[data-escena]')].find(el => Math.abs(el.offsetTop - scrollY) <= 2) // si se está justo al inicio de una sección, ahí se queda aunque cambie lo de arriba
+    || recortado && M.secciones.find(s => Math.abs(s.tope - era) <= 2)?.el);
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  M.ancho = raiz.clientWidth - (raiz.classList.contains('abierto') ? parseFloat(raiz.style.getPropertyValue('--sb')) || 0 : 0); M.alto = innerHeight; M.celular = M.ancho < 768;
+  M.ancho = raiz.clientWidth - (raiz.classList.contains('abierto') ? parseFloat(raiz.style.getPropertyValue('--sb')) || 0 : 0); M.alto = innerHeight; M.celular = M.ancho < 768 * corte;
   const alto = lienzo.clientHeight; const lw = Math.round(M.ancho * dpr), lh = Math.round(alto * dpr); lienzo.style.width = `${M.ancho}px`; if (lienzo.width !== lw || lienzo.height !== lh) { lienzo.width = lw; lienzo.height = lh; } M.dpr = dpr; M.altoLienzo = alto;
   raiz.style.setProperty('--cab', `${$('#barra').offsetHeight}px`); Object.values(M.escenas).forEach(e => e.acomoda?.(M));
   if (puesta && Math.abs(puesta.offsetTop - scrollY) > 2) scrollTo({ top: puesta.offsetTop, behavior: 'instant' });
@@ -70,10 +76,11 @@ export function mide() {
     e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; conColor(s.id, () => { e.mide?.(M); }); // con sus colores
   }
   if (M.abierta) scrollTo({ top: M.secciones.find(s => s.id === M.abierta).tope, behavior: 'instant' }); // al girar el teléfono con un proyecto abierto, la página de atrás sigue en su sección
-  tejido = null; parejas.clear(); rumbos.clear(); tejidos.clear(); M.u.fija(posicion()); M.pide();
+  trama.mide(M); tejido = null; parejas.clear(); rumbos.clear(); tejidos.clear(); M.u.fija(posicion()); M.pide();
+  M.alMedir.forEach(g => g());
 }
 /* En qué escena va el scroll: 0 la primera, 1 la segunda, y con decimales entre medio */
-function posicion() { const y = M.y = scrollY; /* se lee una vez por cuadro y antes de cambiar nada: después obliga a recalcular la página entera */ let u = 0; for (let j = 1; j < M.secciones.length; j++) u += tramo(M.secciones[j].tope - M.alto, M.secciones[j].tope, y); return u; }
+function posicion() { const y = scrollY; if (y !== M.y) M.yAntes = M.y; M.y = y; /* se lee una vez por cuadro y antes de cambiar nada: después obliga a recalcular la página entera */let u = 0; for (let j = 1; j < M.secciones.length; j++) u += tramo(M.secciones[j].tope - M.alto, M.secciones[j].tope, y); return u; }
 
 /* ---------- color ---------- */
 /* Si la tinta pasa de oscura a clara, cruza rápido y cuando el fondo ya está del lado oscuro: así a mitad de camino se sigue viendo */
@@ -152,13 +159,13 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   if (quieto()) M.k.fija(M.k.meta); else vivo = M.k.paso(dt, .0008) || vivo;
   const max = M.secciones.length - 1, u = limita(M.u.v, 0, max), i = Math.min(Math.floor(u), Math.max(0, max - 1)), f = max ? u - i : 0, k = limita(M.k.v);
   const cerca = Math.round(u), firme = Math.abs(M.u.meta - Math.round(M.u.meta)) < .02 && Math.abs(u - cerca) < .02, act = M.escenas[M.secciones[cerca].id];
-  colores(i, f); { const s = M.secciones[cerca]; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && M.y > s.tope + 8); } // al leer una sección larga, el menú y la lista llevan fondo
+  colores(i, f); { const s = M.secciones[cerca]; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && M.y > s.tope + 8); raiz.classList.toggle('pasa-bajo', !M.abierta && s.alto > M.alto + 8); } // al leer una sección larga, el menú y la lista llevan fondo; donde el texto puede pasar bajo la lista, ella siempre
   // la historia parte cuando la escena ya está en su lugar, y solo la primera vez
   if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; marcaLista(M.secciones[cerca].id); }
   if (firme && act && !act.contada) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
 
   const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > .001);
-  ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = M.color.fondo; ctx.fillRect(0, 0, M.ancho, M.altoLienzo);
+  ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, M.ancho, M.altoLienzo); trama.pinta(i, f, M.color.fondo, suColor, k);
   let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); } vivo = vivas || vivo;
   const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
   for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;

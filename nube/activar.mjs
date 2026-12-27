@@ -6,7 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const aqui = path.dirname(fileURLToPath(import.meta.url)), wr = path.join(aqui, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), DOMINIO = 'sinleeke.github.io';
+const aqui = path.dirname(fileURLToPath(import.meta.url)), wr = path.join(aqui, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), DOMINIOS = ['sinleeke.github.io', 'portafolio-prueba.sinleeke.workers.dev', 'sinleeke.dev'];
 const salida = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cielo-')), 'salida.ndjson'), env = { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' };
 const corre = (args, o = {}) => spawnSync(process.execPath, [wr, ...args], { cwd: aqui, env, encoding: 'utf8', ...o });
 const fin = m => { console.error('\n' + m + '\nAvísale a Claude y pégale este mensaje.'); process.exit(1); };
@@ -36,7 +36,7 @@ let clave; for (;;) {
 
 console.log('\n3 de 3. Creo el freno a los robots y guardo todo. Tarda cerca de un minuto.');
 const ya = json(callado(['turnstile', 'widget', 'list', '--json'], 'revisar el freno a los robots')), viejo = (Array.isArray(ya) ? ya : ya.result || []).find(w => w.name === 'cielo');
-const robot = json(callado(viejo ? ['turnstile', 'widget', 'get', viejo.sitekey, '--json'] : ['turnstile', 'widget', 'create', 'cielo', '--domain', DOMINIO, '--mode', 'managed', '--json'], 'crear el freno a los robots'));
+const robot = json(callado(viejo ? ['turnstile', 'widget', 'get', viejo.sitekey, '--json'] : ['turnstile', 'widget', 'create', 'cielo', ...DOMINIOS.flatMap(d => ['--domain', d]), '--mode', 'managed', '--json'], 'crear el freno a los robots'));
 if (!robot.sitekey || !robot.secret) fin('Cloudflare no entregó las llaves del freno a los robots.');
 callado(['secret', 'bulk'], 'guardar las claves', JSON.stringify({ ROBOT_SECRETA: robot.secret, CLAVE: clave }));
 

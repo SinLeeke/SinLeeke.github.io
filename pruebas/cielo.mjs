@@ -20,6 +20,21 @@ chk('Un dibujo inválido se descarta', V({ dibujo: tr(99, 6, 1, 1) }) === 'VACIA
 chk('Un punto fuera de la hoja vuelve al borde', JSON.stringify(V({ dibujo: tr(1, 6, 250, 10, 9999, 0) }).dibujo.trazos) === '[[1,6,250,10,6,0]]');
 chk('Un dibujo enorme no pasa', V({ dibujo: { trazos: Array.from({ length: 200 }, (_, i) => [1, 6, ...Array.from({ length: 40 }, (_, k) => (i + k) % 7 + 1)]) } }) === 'GRANDE');
 
+/* ---------- direcciones permitidas: el Worker solo, con el freno de robots y la base de mentira ---------- */
+{
+  const fuente = fs.readFileSync(path.join(nube, 'src', 'index.js'), 'utf8').replace(/^import .*$/gm, ''), { default: W } = await import('data:text/javascript,' + encodeURIComponent("const PAGINA = '';\n" + fuente));
+  const env = { SITIO: 'https://uno.cl', OTROS: 'https://dos.cl https://tres.dev', ROBOT_SECRETA: 'x', CIELO: { prepare: () => ({ first: async () => ({ n: 0 }), bind: () => ({ run: async () => ({}) }) }) } };
+  const red = globalThis.fetch; let dice = ''; globalThis.fetch = async () => Response.json({ success: true, hostname: dice }); // lo que respondería Turnstile: dónde se sacó el token
+  const firma = async (origin, hostname, e = env) => { dice = hostname; const r = await W.fetch(new Request('https://cielo.local/tarjetas', { method: 'POST', headers: { origin }, body: JSON.stringify({ mensaje: 'hola', token: 't' }) }), e); return [r.status, r.headers.get('access-control-allow-origin'), r.headers.get('vary'), (await r.json()).error || ''].join(); };
+  try {
+    let r = await firma('https://dos.cl', 'dos.cl'); chk('Acepta una dirección de OTROS y le responde a ella', r === '201,https://dos.cl,Origin,', r);
+    r = await firma('https://uno.cl', 'uno.cl'); chk('El sitio sigue entrando', r === '201,https://uno.cl,Origin,', r);
+    r = await firma('https://otro.cl', 'otro.cl'); chk('Una dirección desconocida no entra', r === '403,https://uno.cl,Origin,ORIGEN', r);
+    r = await firma('https://dos.cl', 'uno.cl'); chk('Un token sacado en otra dirección no sirve, aunque esté permitida', r === '403,https://dos.cl,Origin,ROBOT', r);
+    r = await firma('https://dos.cl', 'dos.cl', { ...env, OTROS: undefined }); chk('Sin OTROS, solo entra el sitio', r === '403,https://uno.cl,Origin,ORIGEN', r);
+  } finally { globalThis.fetch = red; }
+}
+
 /* ---------- servidor y base temporales ---------- */
 const srv = await servir(raiz), SITIO = srv.url.slice(0, -1), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cielo-')), wr = path.join(nube, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), env = { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: '1' };
 execFileSync(process.execPath, [wr, 'd1', 'execute', 'cielo', '--local', '--persist-to', tmp, '--file', 'esquema.sql', '--yes'], { cwd: nube, env, stdio: 'pipe' });
@@ -51,6 +66,8 @@ try {
   chk('Desde otro sitio no se puede firmar', String(await manda({ mensaje: 'x' }, { origin: 'https://otro.cl' })) === '403,ORIGEN');
   chk('Sin pasar el freno de robots no se puede firmar', String(await manda({ mensaje: 'x' })) === '403,ROBOT');
   const r4 = await manda('{'), r5 = await manda({ mensaje: 'x' }); chk('A la quinta seguida, se frena', r4[0] === 400 && String(r5) === '429,MUCHAS', JSON.stringify([r4, r5]));
+  const cors = o => fetch(API + '/tarjetas', { method: 'OPTIONS', headers: { origin: o } }).then(r => r.headers.get('access-control-allow-origin'));
+  chk('El servidor de verdad lee OTROS', await cors('https://sinleeke.dev') === 'https://sinleeke.dev' && await cors('https://otro.cl') === SITIO, JSON.stringify([await cors('https://sinleeke.dev'), await cors('https://otro.cl')]));
   chk('Lo pendiente no sale en público', (await fetch(API + '/tarjetas').then(r => r.json())).length === 0);
   chk('Sin clave no se ve ni se aprueba nada', (await fetch(API + '/revisar/tarjetas')).status === 401 && (await fetch(API + '/revisar/tarjetas/' + '0'.repeat(36), { method: 'POST', headers: { origin: API }, body: '{"estado":"aprobada"}' })).status === 401 && (await fetch(API + '/revisar/tarjetas', { headers: { cookie: 'revisa=9999999999999.falsa' } })).status === 401);
 

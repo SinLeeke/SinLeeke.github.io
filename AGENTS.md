@@ -25,13 +25,14 @@ No empieces un cambio visual sin leer `docs/mover.md`: el dibujo no está en el 
 ## Diseño en breve
 
 - Tres colores por pantalla: `--fondo`, `--tinta` y `--toque`. Salen solo de `sitio/colores.js`, en claro y en oscuro.
+- Son dos normales y uno que destaca: el toque va de un tono distinto al del fondo.
 - Letra Hanken Grotesk en cinco tamaños (`--t1` a `--t5`). Espacios en múltiplos de 8 px.
 - Una app se muestra con su propia interfaz, sacada de su repo.
 - Dos textos vecinos se separan con una línea de 1 px o con espacio claro.
 - Al bajar, lo que ya está en pantalla se transforma en lo siguiente. Nada se cambia por otra cosa con un desvanecido.
 - Todo se puede interrumpir sin saltos, y con movimiento reducido se ve la imagen terminada.
 - Contraste de 4,5:1 en texto y 3:1 en puntos y controles. Lo que se toca mide 44 px o más.
-- **No va:** tarjetas repetidas, resplandores, degradados de adorno, partículas, efectos de fondo, efectos sobre la foto de Juan, música, ni girar o inclinar la página.
+- **No va:** tarjetas repetidas, resplandores, degradados de adorno, partículas, otro efecto de fondo que no sea la trama de `trama.js`, efectos sobre la foto de Juan, música, ni girar o inclinar la página.
 
 ## Cómo se escribe
 
@@ -63,6 +64,8 @@ No uses otras skills de estilo: traen otra dirección de arte y mezclan criterio
 |---|---|
 | `index.html` | la estructura y los textos en español, para leer antes de que llegue el código |
 | `sitio/motor.js` | scroll, resortes, puntos, colores en camino, abrir y cerrar |
+| `sitio/trama.js` | el fondo que se mueve, con un movimiento por pantalla |
+| `sitio/idioma.js` | el efecto de letras al cambiar de idioma |
 | `sitio/viaje.js` | líneas y piezas que se transforman entre pantallas |
 | `sitio/escenas/` | una por pantalla. `voybus.js` es el ejemplo completo y `contacto.js` el mínimo |
 | `sitio/estilo.css` | variables, estructura, VoyBus y Contacto. Las demás demos y Visitas tienen su CSS en `escenas/` |
@@ -78,6 +81,8 @@ Son del sitio anterior: `propuestas/` y las pruebas `recorrido`, `inventario`, `
 - Si cambias el script de la cabecera de `index.html`, corre `node pruebas/seguridad.mjs --pon`. Si no, el navegador lo bloquea.
 - Si cambias `--suave`, `--raya` o `--velo` en `estilo.css`, cámbialos también en `MEZCLAS` de `motor.js`.
 - Al publicar va también `cielo/`: la página donde Juan aprueba los dibujos carga archivos de ahí.
+- La página de prueba se publica con `node pruebas/publica.mjs`, que usa lo que está en el último commit. `--seco` arma todo sin publicar.
+- La imagen del enlace es `assets/vista-previa.png` y sale de `node sitio/datos/generar-og.mjs`. Vuelve a generarla si cambia la primera pantalla.
 - Los 419 aciertos de 628 promedian las dos esquinas de cada pelea. El README del modelo muestra otra cifra porque no las promedia.
 
 ## Pruebas
@@ -94,6 +99,7 @@ node pruebas/visitas.mjs      # dibujar y enviar, con un servidor de mentira
 node pruebas/contraste.mjs
 node pruebas/textos.mjs
 node pruebas/seguridad.mjs
+node pruebas/accesibilidad.mjs # el panel y las secciones con todo al máximo
 node pruebas/fluidez.mjs      # sola, sin nada más corriendo
 ```
 

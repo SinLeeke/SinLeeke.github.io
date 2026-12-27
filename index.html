@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-jleFSIXBFAfLSYmqq93xW3mW28CZzX6RSTHRs2vl6Jk=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://cielo.sinleeke.workers.dev; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-7elEwmrU/wJatfldW5rmfkeCanRtNoZjYoPvju0pVMU=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://cielo.sinleeke.workers.dev; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Juan José Gómez Vergara · Portafolio</title>
 <meta name="description" content="Estudiante de Ingeniería en Computación. Aquí puedes ver y probar mis proyectos.">
@@ -10,13 +10,20 @@
 <meta property="og:title" content="Juan José Gómez Vergara · Portafolio">
 <meta property="og:description" content="Estudiante de Ingeniería en Computación. Aquí puedes ver y probar mis proyectos.">
 <meta property="og:url" content="https://sinleeke.github.io/">
-<meta property="og:image" content="https://sinleeke.github.io/assets/og.png">
+<meta property="og:image" content="https://sinleeke.github.io/assets/vista-previa.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Juan José Gómez Vergara, estudiante de Ingeniería en Computación. Mapa de Antofagasta con sus líneas de micro.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_CL">
+<meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://sinleeke.github.io/assets/og.png">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#DCEAF1">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1C25">
+<meta name="twitter:title" content="Juan José Gómez Vergara · Portafolio">
+<meta name="twitter:description" content="Estudiante de Ingeniería en Computación. Aquí puedes ver y probar mis proyectos.">
+<meta name="twitter:image" content="https://sinleeke.github.io/assets/vista-previa.png">
+<meta name="twitter:image:alt" content="Juan José Gómez Vergara, estudiante de Ingeniería en Computación. Mapa de Antofagasta con sus líneas de micro.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#B9E0F5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06263A">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preload" as="font" type="font/woff2" href="sitio/fuentes/hanken-grotesk.woff2" crossorigin>
@@ -24,6 +31,8 @@
 <link rel="stylesheet" href="sitio/escenas/visitas.css">
 <link rel="modulepreload" href="sitio/sitio.js">
 <link rel="modulepreload" href="sitio/motor.js">
+<link rel="modulepreload" href="sitio/trama.js">
+<link rel="modulepreload" href="sitio/idioma.js">
 <link rel="modulepreload" href="sitio/colores.js">
 <link rel="modulepreload" href="sitio/textos.js">
 <link rel="modulepreload" href="sitio/hoja.js">
@@ -36,11 +45,14 @@ d.dataset.theme=s.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'da
 d.dataset.contrast=s.contrast||(matchMedia('(prefers-contrast: more)').matches?'high':'normal');
 d.dataset.links=s.links||'normal';d.dataset.spacing=s.spacing||'normal';d.dataset.size=s.size||1;
 d.dataset.motion=s.motion||(matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'normal');
-var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset.lang=l;d.lang=l;d.classList.add('js')})()
+var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset.lang=l;d.lang=l;d.classList.add('js');
+/* Los cortes de ancho crecen con la letra: con A++ un 1024 se arma como celular, igual que con el zoom. Los de alto no: achican textos. Acostado no se escala, ya está ajustado aparte. El max-width se calcula desde el píxel siguiente, para que no quede un ancho que no entra ni en max ni en min */
+(window.cortes=function(){var k=innerHeight>500?(+d.dataset.size||1):1;[].forEach.call(document.styleSheets,function(h){try{[].forEach.call(h.cssRules,function(r){if(!r.media)return;var o=r.corte||(r.corte=r.media.mediaText),n=k==1?o:o.replace(/(max-|min-)(width: )([\d.]+)px/g,function(_,m,a,v){return m+a+(m=='max-'?(+v+1)*k-.02:v*k)+'px'});if(r.media.mediaText!==n)r.media.mediaText=n})}catch(e){}});return k})()})()
 </script>
 </head>
 <body>
 <a class="salta" href="#contenido" data-t="saltar">Saltar al contenido</a>
+<canvas id="trama" aria-hidden="true"></canvas>
 <canvas id="puntos" aria-hidden="true"></canvas>
 
 <header id="barra">
@@ -85,7 +97,7 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
     <div class="marco" role="img" aria-label="Plano de la sala visto desde arriba: el escenario, 447 butacas en cinco zonas y las que ya se vendieron." data-t-aria="divine.figura"></div>
     <div class="texto" data-texto>
       <h2 class="t1" data-t="divine.nombre">La Divine</h2>
-      <p class="t3" data-t="divine.frase">Reserva de entradas para un teatro. La hicimos entre cuatro para un cliente real y yo fui el full-stack.</p>
+      <p class="t3" data-t="divine.frase">Una página para reservar entradas de un teatro. La hicimos entre cuatro para un cliente real y yo fui el full-stack.</p>
       <div class="acciones">
         <button type="button" class="boton" data-abrir="divine" data-t="divine.abrir">Abrir La Divine</button>
         <button type="button" class="enlace" data-otra-vez="divine" data-t="otraVez">Ver de nuevo</button>
@@ -129,7 +141,14 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
         <button type="button" class="boton" data-abrir="rocas" data-t="rocas.abrir">Abrir Rocas</button>
         <button type="button" class="enlace" data-otra-vez="rocas" data-t="otraVez">Ver de nuevo</button>
       </div>
-      <p class="estado"><span data-estado="rocas" aria-live="polite">La cámara enfoca la roca.</span> <span data-t="rocas.simulada">Aquí el reconocimiento es simulado; en la app lo hace GeoDex.</span></p>
+      <p class="estado"><span data-estado="rocas" aria-live="polite">La cámara enfoca la roca.</span> <span data-t="rocas.simulada">Aquí el reconocimiento es simulado. En la app lo hace GeoDex.</span></p>
+    </div>
+  </section>
+
+  <section class="escena dos" id="algo" data-escena="algo">
+    <div class="marco" aria-hidden="true"></div>
+    <div class="texto" data-texto>
+      <h2 class="t1" data-t="algo.titulo">Estamos trabajando en algo más grande</h2>
     </div>
   </section>
 
@@ -139,8 +158,8 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
       <div class="texto" data-texto>
         <h2 class="t1" data-t="sobre.titulo">Sobre mí</h2>
         <p class="t3" data-t="sobre.frase">Estudiante de Ingeniería en Computación. Me gusta hacer cosas que alguien pueda usar al día siguiente.</p>
-        <p data-t="sobre.historia">Muchos de mis proyectos parten como un script para una sola tarea y terminan siendo programas que cualquiera puede instalar. Ahora me interesan sobre todo los datos y la inteligencia artificial: entrenar un modelo, medir si de verdad acierta y trabajar con agentes que programan conmigo.</p>
-        <p data-t="sobre.historia2">También he sido ayudante de programación. Explicar algo me obliga a entenderlo bien.</p>
+        <p data-t="sobre.historia">Muchos de mis proyectos parten como un script para una sola tarea y terminan siendo programas que cualquiera puede instalar. Ahora lo que más me interesa son los datos y la inteligencia artificial, sobre todo entrenar un modelo y medir si de verdad acierta. También trabajo con agentes que programan conmigo.</p>
+        <p data-t="sobre.historia2">También he sido ayudante de programación, en Java y en Python.</p>
         <p class="estado"><span data-t="sobre.figura">Cada punto es una semana desde que entré a la universidad y cada vuelta es un año.</span> <span data-t="sobre.color">En color, las semanas en que fui ayudante.</span></p>
       </div>
     </div>
@@ -161,7 +180,7 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
       <div class="marco"><canvas id="vi-hoja" tabindex="0" role="application" aria-label="Hoja para dibujar" data-t-aria="visitas.hoja" aria-describedby="vi-ayuda"></canvas><p class="vi-aqui" data-t="visitas.aqui" aria-hidden="true">Dibuja aquí</p><p class="oculto" id="vi-ayuda" data-t="visitas.ayuda">Con teclado, las flechas mueven el pincel, espacio empieza y termina un trazo, y Z deshace.</p></div>
       <div class="texto" data-texto>
         <h2 class="t1" data-t="visitas.titulo">Visitas</h2>
-        <p class="t3" data-t="visitas.frase">Pasaste por aquí, así que déjame un dibujo. Elige el color y el tamaño del pincel.</p>
+        <p class="t3" data-t="visitas.frase">Ya que pasaste por aquí, déjame un dibujo. Elige un color y el tamaño del pincel.</p>
         <div class="vi-util"></div>
         <p class="estado"><span data-estado="visitas" aria-live="polite">Elige un color y dibuja.</span></p>
       </div>
@@ -191,7 +210,7 @@ var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset
   <div id="ventana"><button type="button" id="volver" data-control><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><span data-t="volver">Volver</span></button><div id="ventana-dentro"></div></div>
   <article id="hoja"></article>
 </div>
-<noscript><style>#puntos,#lista,.acciones,.estado{display:none}</style></noscript>
+<noscript><style>#trama,#puntos,#lista,.acciones,.estado{display:none}</style></noscript>
 <script type="module" src="sitio/sitio.js"></script>
 </body>
 </html>

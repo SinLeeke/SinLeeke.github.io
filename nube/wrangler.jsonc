@@ -4,7 +4,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
-  "vars": { "SITIO": "https://sinleeke.github.io" },
+  "vars": { "SITIO": "https://sinleeke.github.io", "OTROS": "https://portafolio-prueba.sinleeke.workers.dev https://sinleeke.dev" },
   // el id de la base no es secreto: sin permiso en la cuenta no sirve de nada
   "d1_databases": [{ "binding": "CIELO", "database_name": "cielo", "database_id": "1c610303-e7df-46de-b5e0-b9fdfefd7735" }],
   "ratelimits": [

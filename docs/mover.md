@@ -8,7 +8,8 @@ De atrás hacia adelante:
 
 | Capa | Qué es |
 |---|---|
-| `#puntos` (0) | un solo canvas fijo: el fondo, los puntos, las líneas y las piezas de **todas** las pantallas |
+| `#trama` (0) | canvas fijo de atrás: el color de fondo y la trama que se mueve (`sitio/trama.js`) |
+| `#puntos` (0) | un solo canvas fijo y transparente: los puntos, las líneas y las piezas de **todas** las pantallas |
 | `main` (1) | las secciones, con sus textos y botones. Son transparentes: detrás se ve el canvas |
 | `#lista` (2) | la lista de pantallas, abajo |
 | `#proyecto` (10) | el proyecto abierto. Adentro, `#ventana` es la demo, también transparente, y `#hoja` es el texto que sube por encima |
@@ -48,7 +49,7 @@ Un mismo control tiene reglas en varios `@media`. Antes de editar, busca su clas
 | 768 × 1024 | tableta de pie |
 | 320 × 640 | celular chico |
 
-El corte entre celular y computador es 768 px. En el código es `M.celular`; el teléfono acostado es `max-height: 500px`.
+El corte entre celular y computador es 768 px con la letra normal. Con A+ y A++ sube en la misma proporción: lo calcula `cortes()`, en la cabecera de `index.html`. En el código usa siempre `M.celular`, no el ancho; el teléfono acostado es `max-height: 500px`.
 
 Mira también con la letra al 150 %, en inglés y en tema oscuro.
 

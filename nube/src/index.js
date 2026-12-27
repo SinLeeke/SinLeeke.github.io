@@ -17,18 +17,21 @@ async function cuerpo(q, max) {
 }
 
 /* ---------- público ---------- */
+/* Desde dónde se puede firmar: el sitio y, si está OTROS (direcciones separadas por espacio), la de prueba y el dominio propio */
+const permitido = (origen, env) => !!origen && [env.SITIO, ...(env.OTROS || '').split(/\s+/)].includes(origen);
 async function esPersona(token, q, env) {
   if (typeof token !== 'string' || !token || token.length > 2048) return false;
   const f = new FormData(); f.set('secret', env.ROBOT_SECRETA); f.set('response', token); f.set('remoteip', ip(q));
   const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: f }).then(x => x.json()).catch(() => ({}));
-  return r.success === true && (env.PRUEBA === '1' || r.hostname === new URL(env.SITIO).hostname);
+  // el token tiene que venir de la misma dirección que firma, no de cualquiera de las permitidas
+  return r.success === true && (env.PRUEBA === '1' || r.hostname === new URL(q.headers.get('origin')).hostname);
 }
 async function lee(env, h) {
   const { results } = await env.CIELO.prepare(`SELECT ${CAMPOS} FROM tarjetas WHERE estado = 'aprobada' ORDER BY creada DESC LIMIT ${MUESTRA}`).all();
   return json(results.reverse().map(tarjeta), 200, { ...h, 'cache-control': 'public, max-age=30' });
 }
 async function crea(q, env, h) {
-  if (q.headers.get('origin') !== env.SITIO) return error('ORIGEN', 403, h);
+  if (!permitido(q.headers.get('origin'), env)) return error('ORIGEN', 403, h);
   if (!await cabe(env.FIRMAR, ip(q))) return error('MUCHAS', 429, h);
   let d, t; try { d = await cuerpo(q, 12000); t = validar(d); } catch (e) { return error(e.code || (typeof e === 'string' ? e : 'MAL'), 400, h); }
   if (!await esPersona(d.token, q, env)) return error('ROBOT', 403, h);
@@ -82,7 +85,7 @@ async function revisar(q, env, ruta) {
 
 export default {
   async fetch(q, env) {
-    const ruta = new URL(q.url).pathname.replace(/\/+$/, '') || '/', h = { 'access-control-allow-origin': env.SITIO, vary: 'origin' };
+    const ruta = new URL(q.url).pathname.replace(/\/+$/, '') || '/', origen = q.headers.get('origin'), h = { 'access-control-allow-origin': permitido(origen, env) ? origen : env.SITIO, vary: 'Origin' };
     try {
       if (ruta === '/tarjetas') {
         if (q.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });

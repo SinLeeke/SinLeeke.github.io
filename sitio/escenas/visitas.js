@@ -3,6 +3,7 @@ import { M, Resorte, quieto, limita, tramo, sale, lleva } from '../motor.js';
 import { contraste, mezcla } from '../colores.js';
 import { PALETA, PAPEL, FINO, GORDO } from '../datos/visitas.js';
 import { ANCHO, ALTO, MAX_MENSAJE, MAX_AUTOR, cabe, prepara, lee, envia } from './visitas-datos.js';
+import { montaColor } from './visitas-color.js';
 import { dice } from '../hoja.js';
 import { t, idioma } from '../textos.js';
 
@@ -212,7 +213,6 @@ function sincronizaPincel() {
   ui.otroLabel.style.setProperty('--otro', pincel.otro);
   ui.otroLabel.dataset.activo = String(pincel.propio);
   ui.otroLabel.dataset.usado = String(pincel.otroUsado);
-  ui.otro.value = pincel.otro;
   let activoId = '';
   ui.opciones.forEach(op => {
     const es = !pincel.propio && +op.dataset.c === pincel.col && +op.dataset.r === pincel.fil;
@@ -430,7 +430,7 @@ function monta() {
   util.innerHTML = `<div class="vi-controles">
       <div class="vi-paleta" role="listbox" tabindex="0" data-t-aria="visitas.paleta">${htmlTonos}</div>
       <div class="vi-fila-pincel">
-        <label class="vi-otro" for="vi-otro"><input type="color" id="vi-otro" data-t-aria="visitas.otro"><i class="vi-otro-muestra" aria-hidden="true"></i><span class="vi-otro-txt" data-t="visitas.otro"></span></label>
+        <button type="button" class="vi-otro"><i class="vi-otro-muestra" aria-hidden="true"></i><span class="vi-otro-txt" data-t="visitas.otro"></span></button>
         <div class="vi-grosor">
           <svg class="vi-cuna" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true"><path d="M12 12.5 Q112 11.2 184 3 A11 11 0 0 1 184 25 Q112 16.8 12 15.5 A1.5 1.5 0 0 1 12 12.5 Z"/></svg>
           <span class="vi-pulgar" aria-hidden="true"><i></i></span>
@@ -465,7 +465,6 @@ function monta() {
     paleta: util.querySelector('.vi-paleta'),
     opciones: [...util.querySelectorAll('.vi-tono')],
     otroLabel: util.querySelector('.vi-otro'),
-    otro: util.querySelector('#vi-otro'),
     grosor: util.querySelector('.vi-grosor'),
     pulgar: util.querySelector('.vi-pulgar'),
     tamano: util.querySelector('#vi-tamano'),
@@ -582,8 +581,7 @@ function monta() {
   });
 
   /* otro color y tamaño */
-  ui.otro.addEventListener('input', e => eligeOtro(e.target.value));
-  ui.otro.addEventListener('change', e => eligeOtro(e.target.value));
+  montaColor({ boton: ui.otroLabel, lee: () => pincel.c, elige: eligeOtro }); // parte del color que tiene el pincel
 
   let tamId = null;
   const arrastraTam = e => {

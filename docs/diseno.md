@@ -17,6 +17,7 @@ De ahí sale la regla que ordena todo lo demás (**Diseño**): *cada pantalla es
 | UFC | una pelea que el modelo no conocía (628) | buscar un peleador, filtrar y ver el resultado |
 | Velo | una parte del nivel de cada frecuencia | mover las 10 bandas y cargar una canción propia |
 | Rocas | una muestra de la foto de una roca | fotografiar cuatro rocas y juntarlas |
+| Algo más grande | los 746 de VoyBus, juntos en un solo punto a medio llenar | nada: es un adelanto, sin detalles ni fechas |
 | Sobre mí | una semana desde que entró a la universidad | ver qué usa y saltar al proyecto donde lo usó |
 | Visitas | la trama de la hoja | dibujar y dejar el dibujo |
 | Contacto | un cuadro del código QR | abrir WhatsApp |
@@ -37,11 +38,13 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 
 ## Cómo se ve
 
-- **Tres colores por pantalla:** fondo, tinta y toque, más sus mezclas. Están en `sitio/colores.js`, en claro y en oscuro, y salen de cada proyecto: el azul oficial de la 102, el terciopelo del teatro, los del predictor. Así cada pantalla tiene su carácter sin dejar de ser el mismo sitio.
+- **Tres colores por pantalla:** fondo, tinta y toque, más sus mezclas. Están en `sitio/colores.js`, en claro y en oscuro, y salen de cada proyecto: el mar y el azul de VoyBus, el terciopelo del teatro, los del predictor. Así cada pantalla tiene su carácter sin dejar de ser el mismo sitio.
+- **Dos colores normales y uno que destaca (Juan).** El fondo tiene un color claro de reconocer, la letra es neutra y el toque se nota de inmediato. Por eso el toque casi siempre es de otro tono que el fondo: azul con naranjo, amarillo con violeta, verde con frambuesa. En oscuro cada pantalla conserva su color, más hondo; no se va a negro.
 - **El toque es para lo que importa:** lo que se puede tocar o lo elegido. Si todo lleva color, nada destaca.
 - **Una letra, Hanken Grotesk, en cinco tamaños** (`--t1` a `--t5`). Otra letra solo entra dentro de una app real que la usa.
 - **Espacios en múltiplos de 8 px** y mucho aire. La figura es lo más grande de la pantalla.
-- **Fuera de lugar:** tarjetas repetidas, resplandores, degradados de adorno, partículas y efectos de fondo.
+- **Fuera de lugar:** tarjetas repetidas, resplandores, degradados de adorno y partículas.
+- **El fondo se mueve apenas (Juan).** Es una trama de puntos que crecen y se achican en su lugar, como en una imprenta. Cada pantalla la mueve según lo que muestra: el oleaje en VoyBus, los pliegues del telón, las capas de una roca. Se apaga detrás del texto y dentro de las figuras. Con movimiento reducido queda quieta y con alto contraste no se dibuja.
 - **Nombres directos (Juan).** Nada de llamar "la obra" a los proyectos ni metáforas parecidas.
 
 ## Cómo se mueve
@@ -51,6 +54,7 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 - **Abrir y cerrar es un solo movimiento.** Un valor `k` va de 0 a 1 y vuelve por el mismo camino.
 - **Todo se puede interrumpir sin saltos.** Lo que la persona toca usa `Resorte`, que siempre parte de lo que se ve. Al arrastrar sigue al dedo, y al soltar conserva la velocidad. El rebote es raro y chico, y nunca va en un panel que se abre con un botón.
 - **Cada historia corre una vez, en menos de 9 segundos,** con inicio, desarrollo y resultado. Después la pantalla queda quieta y no gasta batería.
+- **Al cambiar de idioma las letras se mezclan y se ordenan (Juan)** en cerca de un segundo. El texto final está puesto desde el primer momento, así que nada se corre ni confunde a un lector de pantalla. Con movimiento reducido cambia directo.
 - **La página no se gira, inclina ni sacude (Juan):** "parece transición de PowerPoint". Se mueve lo que está dentro.
 - **Con movimiento reducido** se muestra la imagen terminada.
 
@@ -59,6 +63,7 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 - En celular la figura va arriba y los controles abajo, cerca del pulgar. Acostado, la figura va a un lado y los controles al otro.
 - Lo que se toca mide 44 px o más. El texto tiene contraste 4,5:1; los puntos y controles, 3:1.
 - Todo se usa con teclado, el foco siempre se ve y vuelve a donde estaba al cerrar.
+- **Con la letra grande cambia el diseño, no la letra.** Los cortes de ancho se miden en letras: una ventana de 1024 px con A++ usa el diseño de celular. Los paneles siempre caben y, si no alcanza, tienen scroll adentro.
 - La cámara del teléfono no puede tapar nada: usa `--izq` y `--der`.
 - El QR va oscuro sobre claro también en tema oscuro, porque muchos lectores no leen uno invertido.
 

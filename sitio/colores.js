@@ -1,14 +1,17 @@
 /* Los colores del sitio viven solo aquí: tres por pantalla (fondo, puntos y toque), en claro y en oscuro.
    pruebas/contraste.mjs mide que cumplan: 4,5:1 en texto y 3:1 en puntos y controles. */
+/* Dos colores base y uno que destaca. Si el toque es del mismo tono que el fondo, no se nota: por eso casi siempre va del otro lado de la rueda.
+   En oscuro cada pantalla conserva su tono, solo que hondo. */
 export const COLORES = {
-  voybus:   { claro: ['#DCEAF1', '#14303B', '#005BAA'], oscuro: ['#0B1C25', '#CFE1EA', '#6FB6F4'] }, // el toque es el azul oficial de la 102
-  divine:   { claro: ['#8B0000', '#F5F0E8', '#E6C229'], oscuro: ['#0B0304', '#F5F0E8', '#E6C229'] }, // terciopelo, marfil y el amarillo con que la página marca tu butaca
-  ufc:      { claro: ['#ECE6DB', '#141210', '#B8102A'], oscuro: ['#0E0D0C', '#EFE9DF', '#F2434F'] }, // los de la aplicación (DESIGN.md)
-  velo:     { claro: ['#0E57AA', '#F4F7FB', '#A8F5C0'], oscuro: ['#020408', '#F4F7FB', '#4FED8A'] }, // el azul cobalto de la canción y el verde del programa
-  rocas:    { claro: ['#E6E1D8', '#1C1A17', '#0F6B52'], oscuro: ['#121110', '#F3EFE9', '#5CCFA6'] }, // el cuaderno de la app
-  sobre:    { claro: ['#E8EAF1', '#1B2438', '#2B4FA0'], oscuro: ['#0E121C', '#D9DEEA', '#9DB6F2'] },
-  visitas:  { claro: ['#F5E6AE', '#2A230C', '#8A3B00'], oscuro: ['#17140A', '#F0E7CB', '#F2B84B'] }, // la hoja va blanca en los dos, para que el dibujo no cambie
-  contacto: { claro: ['#DDEFE4', '#14352A', '#0A6A42'], oscuro: ['#0B1F17', '#CFE6DA', '#62D29D'] },
+  voybus:   { claro: ['#B9E0F5', '#0B2A3A', '#123FC4'], oscuro: ['#06263A', '#DDEEF7', '#C8F477'] }, // el mar de Antofagasta con el azul y el verde lima de la app
+  divine:   { claro: ['#8B0000', '#FFF6E9', '#FFD21F'], oscuro: ['#2E0206', '#FFF1E0', '#FFD21F'] }, // terciopelo, marfil y el amarillo con que la página marca tu butaca
+  ufc:      { claro: ['#F2E8D5', '#141210', '#C40A26'], oscuro: ['#15100D', '#F6EEDF', '#FF4351'] }, // los de la aplicación (DESIGN.md), con el rojo más vivo
+  velo:     { claro: ['#0B4FB3', '#F4F8FF', '#8DFFB4'], oscuro: ['#041838', '#F1F6FF', '#4FF08E'] }, // el azul cobalto de la canción y el verde del programa
+  rocas:    { claro: ['#E9CFA6', '#241609', '#00674A'], oscuro: ['#27170A', '#FBEFDD', '#5FE3B0'] }, // arenisca y el verde de la app
+  algo:     { claro: ['#00674A', '#FFFFFF', '#FFC94D'], oscuro: ['#00362A', '#EAF8F1', '#FFC94D'] }, // el toque de Rocas se toma la pantalla entera
+  sobre:    { claro: ['#CBD6FF', '#141C45', '#A32E00'], oscuro: ['#141B47', '#E6EAFF', '#FF9E66'] }, // el azul del traje y el naranjo del tronco de la foto
+  visitas:  { claro: ['#FFD84F', '#231B00', '#4B22B0'], oscuro: ['#372300', '#FFF3CB', '#FFCF33'] }, // la hoja va blanca en los dos, para que el dibujo no cambie
+  contacto: { claro: ['#B5F0CB', '#05301F', '#A3114C'], oscuro: ['#053322', '#DFF8E9', '#FF93B5'] }, // el verde de WhatsApp
 };
 const ALTO = { claro: ['#FFFFFF', '#000000', '#003E8A'], oscuro: ['#000000', '#FFFFFF', '#8CCBFF'] }; // con "Alto contraste" activado
 

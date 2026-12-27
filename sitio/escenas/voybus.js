@@ -38,7 +38,7 @@ function camara() { // de la ciudad completa a la calle: el zoom va en escala lo
   V.s = Math.exp(mete(Math.log(casa.s), Math.log(s1), k)); const w = Math.abs(s1 - casa.s) < 1e-4 ? k : (1 / casa.s - 1 / V.s) / (1 / casa.s - 1 / s1);
   V.cx = mete(a[0], b[0], w); V.cy = mete(a[1], b[1], w); V.ox = O[0]; V.oy = O[1];
 }
-const tono = () => A.l ? col[A.l] : M.color.toque; // la 102 usa el color de la página; las demás, el suyo
+const tono = () => col[A.l]; // cada línea con su color oficial
 const apunta = () => { const [x, y] = en(S.s); cam.x.meta = x; cam.y.meta = y; };
 
 /* ---------- lo que pasa: pedir, avisar, detenerse ---------- */
@@ -177,13 +177,13 @@ const escena = {
   },
   encima(c, a, viaja) {
     nuevas = 0; if (viaja) tine();
-    const cajas = [], choca = q => cajas.some(o => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]), W = M.ancho, H = M.altoLienzo, { fondo, tinta, toque } = M.color;
+    const cajas = [], choca = q => cajas.some(o => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]), W = M.ancho, H = M.altoLienzo, { fondo, tinta } = M.color;
     c.lineJoin = 'round';
     const halo = tonos().tierra, pega = (txt, x, y, peso, color, op = 1, giro = 0) => { c.save(); c.translate(x, y); c.rotate(giro); c.globalAlpha = a * op; rotula(c, txt, peso, color, halo); c.restore(); };
     const { x: mx, y: my, w: mw, h: mh, e } = placa(), hay = S.tl > 3.1;
     if (hay) cajas.push([mx - mw / 2 - 6, my - mh / 2 - 6, mx + mw / 2 + 6, my + mh / 2 + 6]);
     // el nombre de la parada pedida, o de la que estás apuntando
-    const rot = i => { const [x, y] = px(wx(i), wy(i)), txt = k > .5 ? NOMBRE[i] : corto(NOMBRE[i]); const w = largo(txt) + 24, al = V.giro ? 0 : 1, lx = limita(x - al * (w / 2 + mw / 2 + 8), w / 2 + 8, W - w / 2 - 8), cy = y + (al && lx + w / 2 < x - mw / 2 ? 0 : mh / 2 + 26); cajas.push([lx - w / 2 - 4, cy - 18, lx + w / 2 + 4, cy + 18]); // siempre hacia el mar, donde no tapa nada
+    const rot = i => { const [x, y] = px(wx(i), wy(i)), txt = k > .5 ? NOMBRE[i] : corto(NOMBRE[i]); const w = largo(txt) + 24, al = V.giro ? 0 : 1, lx = limita(x - al * (w / 2 + mw / 2 + 8), w / 2 + 8, W - w / 2 - 8), cy = y + (al && lx + w / 2 < x - mw / 2 ? 0 : mh / 2 + 26); if (k < .5 && tel && lx - w / 2 < tel.x + tel.w && lx + w / 2 > tel.x && cy - 15 < tel.y + tel.h && cy + 15 > tel.y) return () => {}; /* con la letra al máximo caería detrás del teléfono, que ya dice qué parada es */ cajas.push([lx - w / 2 - 4, cy - 18, lx + w / 2 + 4, cy + 18]); // siempre hacia el mar, donde no tapa nada
       return () => { c.globalAlpha = a; c.fillStyle = tinta; c.beginPath(); c.roundRect(lx - w / 2, cy - 15, w, 30, 15); c.fill(); c.save(); c.translate(lx, cy + 1); rotula(c, txt, 600, fondo); c.restore(); }; };
     const rotulos = [], u = S.pide[0]; if (S.donde >= 0) rotulos.push(rot(S.donde)); else if (u && hay) rotulos.push(rot(A.ids[u.j]));
     const calles = tramo(.16, .26, V.s) * tramo(.3, .9, k); // al acercarse aparecen los nombres de las calles
@@ -193,7 +193,7 @@ const escena = {
       cajas.push(q); (v || ya.set(txt, []).get(txt)).push([sx, sy]); pega(txt, sx + ox, sy + oy, 500, tinta, calles * .86, g); } }
     rotulos.forEach(g => g());
     if (S.anillo > 0 && !quieto()) { c.globalAlpha = a * S.anillo; c.strokeStyle = tono(); c.lineWidth = 2; c.beginPath(); c.arc(mx, my, mw / 2 + (1 - S.anillo) * 34, 0, 6.2832); c.stroke(); c.globalAlpha = a; }
-    if (hay) { c.globalAlpha = a * e; c.fillStyle = tono(); c.strokeStyle = fondo; c.lineWidth = 3; c.beginPath(); c.roundRect(mx - mw / 2, my - mh / 2, mw, mh, mh / 2.6); if (!viaja) { c.stroke(); c.fill(); } const o = viaja && viaja.at(-1); c.save(); c.translate(o ? o.x + o.w / 2 : mx, (o ? o.y + o.h / 2 : my) + 1); const z = mete(15, 17, k) * e / 17; c.scale(z, z); rotula(c, A.cod, 700, A.l ? sobre(tono()) : fondo, '', 17); c.restore(); }
+    if (hay) { c.globalAlpha = a * e; c.fillStyle = tono(); c.strokeStyle = fondo; c.lineWidth = 3; c.beginPath(); c.roundRect(mx - mw / 2, my - mh / 2, mw, mh, mh / 2.6); if (!viaja) { c.stroke(); c.fill(); } const o = viaja && viaja.at(-1); c.save(); c.translate(o ? o.x + o.w / 2 : mx, (o ? o.y + o.h / 2 : my) + 1); const z = mete(15, 17, k) * e / 17; c.scale(z, z); rotula(c, A.cod, 700, sobre(tono()), '', 17); c.restore(); }
   },
   /* tocar un paradero de la línea elegida pide la parada */
   cerca(x, y, r = 24) { let mejor = -1, d = r; A.ids.forEach((i, j) => { const [a, b] = px(wx(i), wy(i)), e = Math.hypot(a - x, b - y); if (e < d) { d = e; mejor = j; } }); return mejor; },
