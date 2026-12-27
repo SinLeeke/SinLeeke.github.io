@@ -41,7 +41,7 @@ prueba('sale una sola vez y dura menos de 1,8 s', PC, async (p, ok, { espera, ur
       const e = id === 'voybus' ? document.querySelector('#voybus .texto') : document.getElementById(id);
       const s = getComputedStyle(e); return [id, s.opacity, s.transform];
     });
-    return { dura: window.__i.t1 - window.__i.t0, guardada: sessionStorage.getItem('jj-intro'), contada: M.escenas.voybus?.contada, st };
+    return { dura: window.__i.t1 - performance.getEntriesByName('intro')[0].startTime, /* desde su primer cuadro: la carga del código va aparte */ guardada: sessionStorage.getItem('jj-intro'), contada: M.escenas.voybus?.contada, st };
   });
   ok('dura menos de 1800 ms', r.dura > 800 && r.dura < 1800, `${Math.round(r.dura)} ms`);
   ok('marca la sesión', r.guardada === '1', String(r.guardada));

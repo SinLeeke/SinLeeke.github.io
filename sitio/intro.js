@@ -228,7 +228,7 @@ export function avanza(dt) {
   if (S.modo === 'no') return false;
   if (S.modo === 'corre') {
     const ahora = performance.now();
-    if (!S.t0) S.t0 = ahora;
+    if (!S.t0) { S.t0 = ahora; performance.mark('intro'); } // la marca es para la prueba
     S.t = Math.max(S.t + dt, (ahora - S.t0) / 1000);
     if (!S.saleDom && S.t >= SALE_DOM) {
       S.saleDom = true;

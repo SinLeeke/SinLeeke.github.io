@@ -603,7 +603,7 @@ function monta() {
   /* Ctrl+Z, o Cmd+Z en Mac, desde cualquier parte de la sección con la hoja a la vista. En un campo de texto deshace lo escrito, como siempre */
   document.addEventListener('keydown', e => {
     if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
-    if (!activa || enForm || M.abierta || M.activa !== M.escenas.visitas || e.target.closest?.('textarea,input:not([type=range])')) return;
+    if (!activa || enForm || M.abierta || document.querySelector('[popover]:popover-open') || M.activa !== M.escenas.visitas || e.target.closest?.('textarea,input:not([type=range])')) return;
     const c = hoja.getBoundingClientRect(); if (c.bottom < 0 || c.top > innerHeight) return;
     if (vivo || !hist.length) return; // con un trazo a medias se espera a que termine
     e.preventDefault(); deshacer();

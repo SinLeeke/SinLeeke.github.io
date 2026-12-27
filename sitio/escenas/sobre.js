@@ -5,9 +5,13 @@ import { M, limita, mete, tramo, suave, sale, quieto } from '../motor.js';
 import { idioma } from '../textos.js';
 const DIA = 864e5, PARTE = Date.UTC(2022, 2, 7), HOY = Math.max(Date.UTC(2026, 11, 28), Date.now()), TOPE = Date.UTC(2027, 11, 31); // la primera semana de clases de 2022 y hoy
 const AYUDA = [[Date.UTC(2024, 7, 1), Date.UTC(2025, 0, 31)], [Date.UTC(2026, 8, 1), Date.UTC(2026, 11, 31)]]; // las dos ayudantías
-const SEMANAS = []; for (let d = PARTE; d <= Math.min(HOY, TOPE); d += 7 * DIA) { const f = new Date(d), a = f.getUTCFullYear(); SEMANAS.push({ a: a - 2022, s: Math.min(51, Math.floor((d - Date.UTC(a, 0, 1)) / DIA / 7)), ayuda: AYUDA.some(([p, q]) => d + 6 * DIA >= p && d <= q) }); }
-/* Semana donde parte cada mes, con la misma cuenta floor(día del año / 7) que SEMANAS */
-const MESES = [...Array.from({ length: 12 }, (_, m) => Math.floor((Date.UTC(2023, m, 1) - Date.UTC(2023, 0, 1)) / DIA / 7)), 52];
+/* Dónde parte cada mes, de 0 a 1 en el año, según sus días */
+const MESES = Array.from({ length: 13 }, (_, m) => (Date.UTC(2023, m, 1) - Date.UTC(2023, 0, 1)) / DIA / 365);
+/* Cada semana, de lunes a domingo, va en el mes y el año de su jueves, que es donde tiene más días. Dentro del mes, sus 4 o 5 semanas se reparten parejas y ninguna queda sobre una raya. u: su lugar en el año, de 0 a 1 */
+const SEMANAS = []; for (let d = PARTE; d <= Math.min(HOY, TOPE); d += 7 * DIA) {
+  const f = new Date(d + 3 * DIA), a = f.getUTCFullYear(), m = f.getUTCMonth(), dia = f.getUTCDate(), dias = new Date(Date.UTC(a, m + 1, 0)).getUTCDate(), k = Math.ceil(dia / 7) - 1, hay = k + 1 + Math.floor((dias - dia) / 7);
+  SEMANAS.push({ a: a - 2022, m, u: mete(MESES[m], MESES[m + 1], (k + .5) / hay), ayuda: AYUDA.some(([p, q]) => d + 6 * DIA >= p && d <= q) });
+}
 const NOMBRES = {};
 const mesesDe = l => NOMBRES[l] ||= ['short', 'narrow'].map(month => {
   const fmt = new Intl.DateTimeFormat(l === 'en' ? 'en-US' : 'es-CL', { month, timeZone: 'UTC' });
@@ -25,7 +29,7 @@ export default {
     const m = this.marco, s = document.querySelector('#sobre'), t = s.getBoundingClientRect(), c = s.querySelector('.sb-calendario').getBoundingClientRect(); foto = document.querySelector('#foto'); const f = foto.getBoundingClientRect(), l = f.width, paso = Math.max(8, Math.min((Math.min(m.w, m.h + 40) - l) / 2 / (ANOS + .6), 26));
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, fAno = Math.round(limita(rem * .94, 13, 18)), fMes = Math.round(limita(rem * .78, 11, 15)), cab = Math.round(fMes + 12), izq = Math.round(fAno * 3.1 + 12);
     G = { x: f.left + l / 2, y: f.top - t.top + l / 2, l, paso, r: limita(paso * .2, 2, 4.2), cal: { x: c.left + izq, y: c.top - t.top + cab, col: (c.width - izq) / 52, fil: (c.height - cab) / ANOS, cab, fAno, fMes, izq }, desde: s.offsetTop + Math.max(40, c.top - t.top - innerHeight * 1.02), hasta: s.offsetTop + c.top - t.top + c.height - innerHeight * .72 };
-    G.rc = Math.min(G.cal.col, G.cal.fil) * .32; marco = null; this.tapa();
+    G.rc = Math.min(G.cal.col, G.cal.fil) * .3; marco = null; this.tapa();
     const fin = s.offsetHeight - M.alto; G.filas = [...s.querySelectorAll('.sb-sabe :is(dl > div, h3)')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.bottom - t.top - .5, r.right]; }).filter(([, y]) => y > fin + 64 && y < fin + M.alto); // las rayas de la tabla que quedan a la vista al terminar de leer
   },
   arranca() { tl = 0; corre = true; }, final() { tl = 9; corre = false; this.tapa(); },
@@ -34,8 +38,8 @@ export default {
   puntos(b, fin) {
     const q = fin ? 9 : tl, k = quieto() ? Math.round(baja()) : baja(), { x, y, l, paso, r, cal, rc } = G;
     for (let i = 0; i < n; i++) {
-      const w = SEMANAS[i], v = l / 2 + paso * (w.a + .9), [bx, by] = borde((w.s + .5) / 52), e = sale(tramo(i / n * 1.1, i / n * 1.1 + .4, q)); // aparecen en el orden en que pasaron
-      const tarda = (w.s / 52) * .35, j = suave(limita((k - tarda) / .65)); b.x[i] = mete(x + bx * v, cal.x + (w.s + .5) * cal.col, j); b.y[i] = mete(y + by * v, cal.y + (w.a + .5) * cal.fil, j); b.r[i] = mete(r, rc, j) * e * (w.ayuda ? 1.3 : 1); b.a[i] = w.ayuda ? 1 : .72; b.c[i] = w.ayuda ? 1 : 0;
+      const w = SEMANAS[i], v = l / 2 + paso * (w.a + .9), [bx, by] = borde(w.u), e = sale(tramo(i / n * 1.1, i / n * 1.1 + .4, q)); // aparecen en el orden en que pasaron
+      const tarda = w.u * .35, j = suave(limita((k - tarda) / .65)); b.x[i] = mete(x + bx * v, cal.x + w.u * 52 * cal.col, j); b.y[i] = mete(y + by * v, cal.y + (w.a + .5) * cal.fil, j); b.r[i] = mete(r, rc, j) * e * (w.ayuda ? 1.3 : 1); b.a[i] = w.ayuda ? 1 : .72; b.c[i] = w.ayuda ? 1 : 0;
     }
   },
   /* El marco de la foto y sus cuatro esquinas; al bajar se estiran y son las rayas del calendario */
@@ -46,13 +50,13 @@ export default {
       { p: [x - 10, y, x - 10, y + h], g: 1, c: cAno, a: 1 },
       { p: [x, y, x + w, y], g: 1, c: cAno, a: 1 },
       ...Array.from({ length: ANOS - 1 }, (_, i) => ({ p: [x, y + (i + 1) * fil, x + w, y + (i + 1) * fil], g: 1, c: cAno, a: 1 })),
-      ...MESES.slice(1, 12).map(s => ({ p: [x + s * col, y, x + s * col, y + h], g: 1, c: cMes, a: 1 })),
+      ...MESES.slice(1, 12).map(s => ({ p: [x + s * w, y, x + s * w, y + h], g: 1, c: cMes, a: tramo(.8, 1, baja()) })), // llegan al final, con los nombres, para no cruzar el texto en el camino
     ];
   },
   lineas() { return baja() < .5 ? this.cuadro().map((l, i) => i ? { ...l, pieza: 0 } : l) : G.filas.length ? G.filas.map(([a, y, b]) => ({ p: [a, y, b, y], g: 1, c: mezcla(M.color.fondo, M.color.tinta, .22), a: 1 })) : this.rayas(); },
   piezas() { const l = baja() < .5 || !G.filas.length ? [[G.x - G.l / 2, G.y - G.l / 2, G.x + G.l / 2], [0, G.y + G.l / 2, 0]] : G.filas, x = l[0][0], w = Math.max(...l.map(q => q[2])) - x, y = l[0][1], h = Math.max(...l.map(q => q[1])) - y; return [{ id: 'marco', x, y, w, h: Math.max(h, 1), r: 0, f: null, b: null, a: 1 }]; },
   /* La foto espera quieta en su lugar y aparece cuando el marco ya está armado: ni se deforma ni se tapa */
-  sigue(q, cajas, tope) { const s = document.querySelector('#sobre'); s.classList.toggle('viaja', !!cajas); const entra = cajas && M.y < tope; llega = entra ? tramo(.76, .98, 1 - q) : 1; foto.style.transform = entra ? `translateY(${(M.y - tope).toFixed(1)}px)` : ''; this.tapa(); },
+  sigue(q, cajas, tope) { const s = document.querySelector('#sobre'); s.classList.toggle('viaja', !!cajas); const entra = cajas && (M.y < tope || (M.saltando && Math.abs(M.y - tope) <= 4)); llega = entra ? tramo(.76, .98, 1 - q) : 1; foto.style.transform = cajas && M.y < tope ? `translateY(${(M.y - tope).toFixed(1)}px)` : ''; this.tapa(); },
   debajo(c, a, viaja) {
     if (viaja) return; const j = quieto() ? Math.round(baja()) : baja(); if (!j || j === 1) { (j ? this.rayas() : this.cuadro()).forEach(l => pintaLinea(c, l, a)); return; }
     const clave = M.color.clave; if (marco?.clave !== clave) { marco = new Tejido({ l: this.cuadro(), p: [], dy: 0 }, { l: this.rayas(), p: [], dy: 0 }); marco.clave = clave; } marco.mueve(j, j); marco.pintaLineas(c);
@@ -64,10 +68,10 @@ export default {
     c.globalAlpha = a * k; c.fillStyle = M.color.tinta; c.font = `600 ${fAno}px "Hanken Grotesk", sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'right';
     for (let i = 0; i < ANOS; i++) c.fillText(2022 + i, x - 18, y + (i + .5) * fil + 1);
     const [cortos, iniciales] = mesesDe(idioma()); c.font = `600 ${fMes}px "Hanken Grotesk", sans-serif`;
-    const minMes = Math.min(...Array.from({ length: 12 }, (_, m) => (MESES[m + 1] - MESES[m]) * col));
+    const minMes = Math.min(...Array.from({ length: 12 }, (_, m) => (MESES[m + 1] - MESES[m]) * 52 * col));
     const maxCorto = Math.max(...cortos.map(s => c.measureText(s).width));
     const lista = maxCorto <= minMes - 6 ? cortos : iniciales;
     c.fillStyle = alto ? M.color.tinta : mezcla(M.color.fondo, M.color.tinta, .78); c.textAlign = 'center';
-    for (let m = 0; m < 12; m++) c.fillText(lista[m], x + (MESES[m] + MESES[m + 1]) / 2 * col, y - cab / 2);
+    for (let m = 0; m < 12; m++) c.fillText(lista[m], x + (MESES[m] + MESES[m + 1]) / 2 * 52 * col, y - cab / 2);
   },
 };

@@ -186,9 +186,9 @@ main { position: relative; z-index: 1; }
 }
 #sobre a, [data-enlaces] :is(a, button), [data-cv] a { scroll-margin-bottom: 6rem; } /* con teclado, que el foco no quede debajo del menú fijo */
 /* ---------- intro: primera visita sin # ni movimiento reducido ---------- */
-html.intro:not(.intro-sale, .intro-corta) #voybus .texto { opacity: 0; transform: translateY(14px); }
-html.intro:not(.intro-sale, .intro-corta) #voybus .vb-casa { opacity: 0; transform: translateY(18px); }
-html.intro:not(.intro-sale, .intro-corta) :is(#barra, #lista) { opacity: 0; }
+html.intro:not(.intro-sale, .intro-corta) #voybus .texto { opacity: 0; transform: translateY(14px); pointer-events: none; }
+html.intro:not(.intro-sale, .intro-corta) #voybus .vb-casa { opacity: 0; transform: translateY(18px); pointer-events: none; }
+html.intro:not(.intro-sale, .intro-corta) :is(#barra, #lista) { opacity: 0; pointer-events: none; }
 html.intro.intro-mide #voybus :is(.texto, .vb-casa) { transform: none !important; transition: none !important; }
 html.intro.intro-sale #voybus .texto { transition: opacity .44s var(--sale), transform .48s var(--sale); }
 html.intro.intro-sale #voybus .vb-casa { transition: opacity .44s var(--sale) .06s, transform .5s var(--sale) .06s; }
