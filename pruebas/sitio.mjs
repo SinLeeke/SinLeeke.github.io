@@ -115,6 +115,13 @@ for (const [op, donde] of [[PC, 'computador'], [CEL, 'celular']]) prueba(`VoyBus
   await p.click('[data-sentido="0"]'); ok('vuelve a la ida', (await cam()).sentido === 0 && (await est()).startsWith('Línea E01 de ida')); await p.click('[data-sentido="0"]'); ok('tocar el que ya está no apaga la línea', (await est()).startsWith('Línea E01 de ida') && await p.locator('.vb-lineas [aria-pressed=true]').count() === 1);
   await p.click('[data-sentido="1"]'); await p.keyboard.press('Escape'); await p.waitForTimeout(1200); await p.locator('[data-otra-vez=voybus]').click(); await p.waitForTimeout(300); const d = await cam(); ok('la historia parte de ida', d.linea === '102' && d.sentido === 0);
 });
+prueba('girar el teléfono con un proyecto abierto', { ...CEL, hash: '#abrir-voybus' }, async (p, ok) => {
+  await p.waitForTimeout(800); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(1200);
+  const v = await p.evaluate(async () => { const c = (await import('/sitio/escenas/voybus.js')).camaraVoybus(), r = s => document.querySelector(s).getBoundingClientRect(); return { micro: c.micro[1], lineas: r('.vb-lineas button').bottom, formulario: r('.vb-pasajero').top }; });
+  ok('la micro se ve entre las líneas y el formulario', v.micro > v.lineas && v.micro < v.formulario, JSON.stringify(v));
+  await p.evaluate(async () => { const m = await import('/sitio/motor.js'); m.cerrar(); await m.M.trae('rocas'); m.abrir('rocas', { desde: null }); }); await p.waitForTimeout(1200); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(900);
+  ok('la página de atrás sigue en su sección', await p.evaluate(() => Math.abs(scrollY - document.querySelector('#rocas').offsetTop) < 2));
+});
 prueba('celular: botones de 44 px', { ...CEL, hash: '#abrir-voybus', reducedMotion: 'reduce' }, async (p, ok) => {
   const chicos = () => p.evaluate(() => [...document.querySelectorAll('button,a,select')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && !e.closest('[inert]') && !e.closest('.estado') && !e.classList.contains('salta') && getComputedStyle(e).visibility !== 'hidden' && (r.height < 43.5 || r.width < 43.5); }).map(e => `${e.textContent.trim().slice(0, 20) || e.ariaLabel} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`)); ok('en VoyBus abierto', !(await chicos()).length, (await chicos()).join(' | '));
   await p.click('#volver'); await p.waitForTimeout(200); for (const m of ['proyectos', 'cv', 'contacto', 'ajustes']) { await p.click(`[popovertarget=p-${m}]`); await p.waitForTimeout(150); ok(`en ${m}`, !(await chicos()).length, (await chicos()).join(' | ')); await p.keyboard.press('Escape'); }

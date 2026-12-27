@@ -31,7 +31,8 @@ let casa = null, tel = null, ui = null, k = 0, colorClave = '', col = [], colTxt
 
 const px = (x, y) => V.giro ? [V.ox + (y - V.cy) * V.s, V.oy - (x - V.cx) * V.s] : [V.ox + (x - V.cx) * V.s, V.oy + (y - V.cy) * V.s];
 const mundo = (a, b, c = V) => c.giro ? [c.cx - (b - c.oy) / c.s, c.cy + (a - c.ox) / c.s] : [c.cx + (a - c.ox) / c.s, c.cy + (b - c.oy) / c.s];
-const zona = () => M.celular ? { x: M.ancho / 2, y: M.alto * .3 } : { x: (M.ancho - 344) / 2, y: 72 + (M.alto - 232) / 2 }; // el centro libre del mapa abierto, sin el teléfono ni la hoja
+let altoForm = 0;
+const zona = () => M.celular ? { x: M.ancho / 2, y: M.alto * .3 } : M.alto <= 500 ? { x: (M.ancho - 344) / 2, y: (M.alto - altoForm) / 2 } /* acostado: entre las líneas y el formulario */ : { x: (M.ancho - 344) / 2, y: 72 + (M.alto - 232) / 2 }; // el centro libre del mapa abierto, sin el teléfono ni la hoja
 function camara() { // de la ciudad completa a la calle: el zoom va en escala logarítmica y hacia un punto fijo
   const s1 = Math.exp(cam.ls.v), z = zona(), O = [M.ancho / 2, M.alto / 2], a = mundo(...O, casa), g = V.giro, b = g ? [cam.x.v - (O[1] - z.y) / s1, cam.y.v + (O[0] - z.x) / s1] : [cam.x.v + (O[0] - z.x) / s1, cam.y.v + (O[1] - z.y) / s1];
   V.s = Math.exp(mete(Math.log(casa.s), Math.log(s1), k)); const w = Math.abs(s1 - casa.s) < 1e-4 ? k : (1 / casa.s - 1 / V.s) / (1 / casa.s - 1 / s1);
@@ -227,7 +228,7 @@ escena.monta = ({ ventana, hoja }) => {
   const zoom = (d, x, y) => { const s = limita(Math.exp(cam.ls.meta) * d, M.celular ? .06 : .1, 1.4), z = zona(); if (x !== undefined) { const [a, b] = mundo(x, y), r = V.s / s, [ca, cb] = mundo(z.x, z.y); cam.x.meta = a + (ca - a) * r; cam.y.meta = b + (cb - b) * r; suelta(false); } cam.ls.meta = Math.log(s); M.pide(); };
   ventana.querySelectorAll('[data-zoom]').forEach(b => { b.onclick = () => zoom(+b.dataset.zoom > 0 ? 1.6 : 1 / 1.6); });
   ui.seguir.onclick = () => { suelta(true); M.pide(); };
-  const f = ventana.querySelector('form'); new ResizeObserver(() => ventana.style.setProperty('--vb-form', `${f.offsetHeight}px`)).observe(f); // en celular el teléfono va justo encima del formulario
+  const f = ventana.querySelector('form'); new ResizeObserver(() => { altoForm = f.offsetHeight; ventana.style.setProperty('--vb-form', `${altoForm}px`); M.pide(); }).observe(f); // en celular el teléfono va justo encima del formulario
   arrastre(document.querySelector('#ventana'), zoom);
 };
 const suelta = s => { cam.sigue = s; if (ui) ui.seguir.hidden = s; if (s) apunta(); };

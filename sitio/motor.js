@@ -29,6 +29,7 @@ const lienzo = $('#puntos'), ctx = lienzo.getContext('2d', { alpha: false }); //
 export const M = {
   ancho: 0, alto: 0, y: 0, celular: false, escenas: {}, secciones: [], abierta: null, activa: null,
   u: new Resorte(0, .32), k: new Resorte(0, .5), color: null, alCambiar: new Set(),
+  asoma: () => -parseFloat(getComputedStyle($('#hoja')).marginTop) || 136, // cuánto asoma la hoja con un proyecto abierto; lo decide el CSS
   tema: () => raiz.dataset.theme === 'dark' ? 'oscuro' : 'claro',
   pide() { if (dibujando) otro = true; /* una escena puede pedirlo mientras se dibuja: sin esto quedaban dos ciclos y todo se dibujaba dos veces */ else if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
 };
@@ -68,6 +69,7 @@ export function mide() {
     const e = M.escenas[s.id]; if (!e) continue; const r = s.marco.getBoundingClientRect(), t = s.el.getBoundingClientRect();
     e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; conColor(s.id, () => { e.mide?.(M); }); // con sus colores
   }
+  if (M.abierta) scrollTo({ top: M.secciones.find(s => s.id === M.abierta).tope, behavior: 'instant' }); // al girar el teléfono con un proyecto abierto, la página de atrás sigue en su sección
   tejido = null; parejas.clear(); rumbos.clear(); tejidos.clear(); M.u.fija(posicion()); M.pide();
 }
 /* En qué escena va el scroll: 0 la primera, 1 la segunda, y con decimales entre medio */

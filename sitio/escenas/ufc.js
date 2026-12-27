@@ -62,12 +62,12 @@ const revisadas = s => s <= 0 ? 0 : s < LENTAS * CADA ? Math.max(.001, s / CADA)
 
 /* ---------- geometría: la jaula de la portada (k = 0) y la del proyecto abierto (k = 1) ---------- */
 function mideAbierto() {
-  if (!G) return; const cel = M.celular, cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72, rem = parseFloat(getComputedStyle(document.documentElement).fontSize), r = ui?.panel.isConnected ? ui.panel.getBoundingClientRect() : null; // si se armó otro proyecto, este panel ya no está
+  if (!G) return; const cel = M.celular, cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72, r = ui?.panel.isConnected ? ui.panel.getBoundingClientRect() : null; // si se armó otro proyecto, este panel ya no está
   if (cel) { // lo más grande que quepa sobre el panel, con la esquina de la jaula libre para el botón Volver
     const alto = M.alto - (r ? parseFloat(getComputedStyle(ui.panel).bottom) + r.height : M.alto * .5) - 12, w = M.ancho, tapa = l => Math.max(12, 170 - w / 2 + .207 * l); let l = Math.min(w - 32, alto - 12); while (l > 120 && l + tapa(l) > alto) l -= 2;
     G.abierto = { x: w / 2, y: tapa(l) + Math.max(l, alto - tapa(l)) / 2, r: l / 2 / COS }; return;
   }
-  const izq = Math.max(24, G.portada.lado), der = (r?.width ? r.left : M.ancho * .54) - 48, top = cab + 16, bot = M.alto - 8.5 * rem - 16, l = Math.max(160, Math.min(der - izq, bot - top));
+  const izq = Math.max(24, G.portada.lado), der = (r?.width ? r.left : M.ancho * .54) - 48, top = Math.max(60, cab + 16) /* bajo el botón Volver */, bot = M.alto - M.asoma() - 16, l = Math.max(160, Math.min(der - izq, bot - top));
   G.abierto = { x: izq + (der - izq) / 2, y: top + Math.max(l, bot - top) / 2, r: l / 2 / COS };
 }
 const jaula = (k = S.k) => { const a = G.portada, b = G.abierto; return { x: mete(a.x, b.x, k), y: mete(a.y, b.y, k), r: mete(a.r, b.r, k) }; };

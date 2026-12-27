@@ -60,13 +60,13 @@ M.alCambiar.add(() => { ROTULOS.clear(); });
 /* Geometría interpolada entre la portada (k = 0) y el proyecto abierto (k = 1) */
 function mideAbierto() {
   if (!G) return;
-  const cel = M.celular;
-  const top1 = cel ? 64 : Math.max(120, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72) + 52);
-  const hojaAsoma = cel ? 128 : 144;
+  const cel = M.celular, bajo = !cel && M.alto <= 500; // bajo: el teléfono acostado
+  const top1 = cel || bajo ? 64 : Math.max(120, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72) + 52);
+  const hojaAsoma = bajo ? 24 : cel ? 128 : 144;
   const pRect = ui?.panel?.offsetHeight || (cel ? 220 : 188);
   const bot1 = M.alto - hojaAsoma - pRect - (cel ? 12 : 20);
   const w1 = cel ? M.ancho - 24 : Math.min(1120, M.ancho - Math.max(96, M.ancho * .12));
-  G.abierto = { x: (M.ancho - w1) / 2, y: top1 + 20, w: Math.max(200, w1), h: Math.max(136, bot1 - top1 - 28) };
+  G.abierto = { x: (M.ancho - w1) / 2, y: top1 + 20, w: Math.max(200, w1), h: Math.max(bajo ? 100 : 136, bot1 - top1 - 28) };
 }
 function caja(k = S.k) {
   const p = G.portada, a = G.abierto;

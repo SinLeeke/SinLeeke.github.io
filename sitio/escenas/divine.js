@@ -63,8 +63,8 @@ function encaja(x, y, w, h) { // el escenario crece hacia arriba con el alto que
   const s = Math.min(w / PLANO.w, h / 610), arriba = limita(610 - h / s, -90, 10); return { s, x: x + (w - PLANO.w * s) / 2, y: y + (h - (610 - arriba) * s) / 2 - arriba * s, arriba };
 }
 function mideAbierto() {
-  if (!G) return; tarima = null; const cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72, p = ui?.panel, W = M.ancho, cel = M.celular, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  const bajo = cel || (p && p.offsetTop > M.alto * .35), izq = bajo ? W : p ? p.offsetLeft : W - 440, abajo = bajo ? (p ? p.offsetTop : M.alto - 400) : M.alto - 8.5 * rem, y0 = cel ? 64 : cab + 24, lado = cel ? 12 : 64; // en celular y en tableta vertical el panel va debajo
+  if (!G) return; tarima = null; const cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72, p = ui?.panel, W = M.ancho, cel = M.celular;
+  const bajo = cel || (p && p.offsetTop > M.alto * .35), izq = bajo ? W : p ? p.offsetLeft : W - 440, abajo = bajo ? (p ? p.offsetTop : M.alto - 400) : M.alto - M.asoma(), y0 = cel ? 64 : cab + 24, lado = cel ? 12 : 64; // en celular y en tableta vertical el panel va debajo
   G.b = encaja(lado, y0, izq - lado - (cel ? 12 : bajo ? 64 : 40), Math.max(120, abajo - y0 - (cel ? 12 : 32)));
   G.v = { x: izq / 2, y: cel ? abajo / 2 : (cab + abajo) / 2, F: (cel ? abajo : abajo - cab) / 2 / Math.tan(30 * RAD) }; // 60° de campo en el espacio libre
 }
