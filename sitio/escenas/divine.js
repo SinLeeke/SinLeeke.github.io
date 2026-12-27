@@ -1,14 +1,286 @@
-/* La Divine: cada punto es una butaca real del teatro. */
+/* La Divine: cada punto es una butaca real del teatro. Se abre la cortina, se prende la luz y se venden; al abrirlo eliges la tuya y ves el escenario desde ahí. */
 import { M, Resorte, quieto, limita, mete, tramo, suave, sale } from '../motor.js';
+import { mezcla, paleta, COLORES } from '../colores.js';
 import { PLANO, SALA, ZONAS, BUTACAS, precio, metros } from '../datos/divine.js';
 import { hojaDe, dice } from '../hoja.js';
-import { t } from '../textos.js';
-const n = BUTACAS.length; let G = null;
+import { t, idioma } from '../textos.js';
+
+const n = BUTACAS.length, NEGRO = '#000000', LINEAS = 26, MITAD = LINEAS / 2, PLAZO = 600, RAD = Math.PI / 180, GIRO = 35 * RAD;
+const [EX, , EW] = PLANO.escenario, EY = PLANO.escenario[1] + PLANO.escenario[3], CX = EX + EW / 2;
+const plata = v => `$${String(v).replace(/\B(?=(\d{3})+$)/g, '.')}`, alto = () => document.documentElement.dataset.contrast === 'high';
+
+/* ---------- quién compra: el mismo orden en cada visita, de a grupos sentados juntos y más cerca del centro ---------- */
+const VENTAS = (() => {
+  let q = 1933; const azar = () => { q = (q + 0x6D2B79F5) | 0; let v = Math.imul(q ^ (q >>> 15), 1 | q); v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v; return ((v ^ (v >>> 14)) >>> 0) / 4294967296; };
+  const peso = { vip: 1.5, platea: 1.35, palco: .8, anfi: .75, galeria: .5 }, ya = new Uint8Array(n), r = []; let total = 0;
+  while (total < 260) {
+    const i = azar() * n | 0, b = BUTACAS[i], junto = 2 + (azar() * 3 | 0), g = []; if (azar() > peso[b.zona] * (1.05 - Math.abs(b.x - CX) / 520) / 1.5) continue;
+    for (let j = i; j < n && g.length < junto && BUTACAS[j].fila === b.fila && BUTACAS[j].zona === b.zona && BUTACAS[j].lado === b.lado && !ya[j]; j++) g.push(j);
+    if (g.length < 2) continue; g.forEach(j => { ya[j] = 1; }); r.push(g); total += g.length;
+  }
+  return r;
+})();
+const VENDIDAS = new Set(VENTAS.flat()), FONDO = Math.max(...BUTACAS.map(b => b.p[2]));
+/* Las filas de atrás hacia adelante para dibujar la sala: lo cercano tapa lo lejano */
+const filas = f => { const m = new Map(); BUTACAS.forEach((b, i) => { if (f(b)) { const c = b.p[2].toFixed(2); (m.get(c) || m.set(c, []).get(c)).push(i); } }); return [...m].sort((a, b) => a[0] - b[0]).map(v => v[1]); };
+const PLATEA = filas(b => !b.lado), PALCOS = { [-1]: filas(b => b.lado < 0), 1: filas(b => b.lado > 0) };
+
+const S = { fase: 'espera', t: 0, van: 0, cuenta: 0, tDice: 0, habla: false, sel: -1, sobre: -1, mia: -1, vence: 0, reloj: 0, vista: false, dicho: null, lengua: '' };
+const cortina = new Resorte(0, 1.7), cola = new Resorte(0, 1.7), luz = new Resorte(0, 1.1); // la cola es el ruedo: la tela pesa y abajo llega después
+const vista = new Resorte(0, .85), mira = new Resorte(0, .4), ojo = [0, 1, 2].map(() => new Resorte(0, .9));
+const sale1 = new Float32Array(n), vendida = new Uint8Array(n), apaga = new Float32Array(n), brilla = new Float32Array(n), crece = new Float32Array(n); // por butaca: si ya apareció, si se vendió, cuánto se apagó, el destello y cuánto crece
+const caja = { x: new Float32Array(n), y: new Float32Array(n), w: new Float32Array(n), h: new Float32Array(n), r: new Float32Array(n) };
+let G = null, ui = null, K = 0, C = null, haz = null;
+const libre = i => !vendida[i], enVista = () => vista.v * suave(tramo(0, .9, K));
+
+/* ---------- colores: el terciopelo, el marfil y el oro de la página ---------- */
+function tonos() {
+  const h = alto(), clave = M.tema() + h; if (C?.clave === clave) return C;
+  const [fondo, tinta, toque] = paleta('divine', M.tema(), h), rojo = h ? mezcla(fondo, tinta, .14) : COLORES.divine.claro[0], sala = h ? fondo : mezcla(fondo, NEGRO, .66), oscuro = h ? fondo : NEGRO;
+  const tela = [.78, .56, .34, .14].map(v => mezcla(rojo, oscuro, v)); // cuatro bandas por pliegue, de la sombra a la luz
+  haz = null; return C = { clave, h, fondo, tinta, toque, rojo, sala, tela, filo: mezcla(rojo, tinta, h ? .7 : .24), oro: h ? tinta : mezcla(toque, rojo, .34), muro: mezcla(sala, rojo, .3), fondoTela: [.8, .66, .54].map(v => mezcla(rojo, oscuro, v)) };
+}
+/* El cono de luz se calcula una vez en una imagen chica y después solo se estira */
+function cono() {
+  if (haz) return haz; const N = 160, e = document.createElement('canvas'), g = e.getContext('2d'), d = g.createImageData(e.width = N, e.height = N), c = mezcla(C.tinta, C.toque, .3), q = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = y / (N - 1), u = Math.abs(x / (N - 1) - .5) * 2, borde = mete(.42, 1, v), a = (1 - suave(tramo(borde * .45, borde, u))) * (1 - v) ** 1.5 * .42, i = (y * N + x) * 4; d.data[i] = q[0]; d.data[i + 1] = q[1]; d.data[i + 2] = q[2]; d.data[i + 3] = a * 255; }
+  g.putImageData(d, 0, 0); return haz = e;
+}
+
+/* ---------- textos dibujados una sola vez ---------- */
+const LETRAS = new Map();
+function rotulo(txt, px, color, peso = 600) {
+  const k = [txt, px, color, peso].join('|'); let q = LETRAS.get(k); if (q) return q; if (LETRAS.size > 120) LETRAS.clear();
+  const e = document.createElement('canvas'), g = e.getContext('2d'), f = `${peso} ${px}px "Hanken Grotesk", sans-serif`; g.font = f; const w = Math.ceil(g.measureText(txt).width) + 4, h = Math.ceil(px * 1.6);
+  e.width = w * 2; e.height = h * 2; g.scale(2, 2); g.font = f; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(txt, w / 2, h / 2 + px * .04); LETRAS.set(k, q = { e, w, h }); return q;
+}
+const pega = (c, q, x, y) => c.drawImage(q.e, x - q.w / 2, y - q.h / 2, q.w, q.h);
+document.fonts.addEventListener('loadingdone', () => { LETRAS.clear(); M.pide(); });
+
+/* ---------- el plano: dónde va cada cosa entre la portada (k = 0) y el proyecto abierto (k = 1) ---------- */
+function encaja(x, y, w, h) { // el escenario crece hacia arriba con el alto que sobre
+  const s = Math.min(w / PLANO.w, h / 610), arriba = limita(610 - h / s, -90, 10); return { s, x: x + (w - PLANO.w * s) / 2, y: y + (h - (610 - arriba) * s) / 2 - arriba * s, arriba };
+}
+function mideAbierto() {
+  if (!G) return; const cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab')) || 72, p = ui?.panel, W = M.ancho, cel = M.celular, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const izq = cel ? W : p ? p.offsetLeft : W - 440, abajo = cel ? (p ? p.offsetTop : M.alto - 400) : M.alto - 8.5 * rem, y0 = cel ? 64 : cab + 24, lado = cel ? 12 : 64;
+  G.b = encaja(lado, y0, izq - lado - (cel ? 12 : 40), Math.max(120, abajo - y0 - (cel ? 12 : 32)));
+  G.v = { x: izq / 2, y: cel ? abajo / 2 : (cab + abajo) / 2, F: (cel ? abajo : abajo - cab) / 2 / Math.tan(30 * RAD) }; // 60° de campo en el espacio libre
+}
+const plano = (e = K) => { const { a, b } = G; return { s: mete(a.s, b.s, e), x: mete(a.x, b.x, e), y: mete(a.y, b.y, e), arriba: mete(a.arriba, b.arriba, e) }; };
+const boca = () => ({ x: mete(G.boca.x, 0, K), y: G.boca.y, w: mete(G.boca.w, M.ancho, K), h: mete(G.boca.h, Math.max(M.alto, M.altoLienzo), K) });
+
+/* ---------- la cámara sentada en la butaca ---------- */
+let cam = null;
+function camara() {
+  const [x, y, z] = ojo.map(r => r.v), dx = -x, dy = SALA.alto * .36 - y, dz = z + SALA.fondo / 2, a = Math.atan2(dx, dz) + mira.v, p = Math.atan2(dy, Math.hypot(dx, dz)), sa = Math.sin(a), ca = Math.cos(a), sp = Math.sin(p), cp = Math.cos(p);
+  cam = { x, y, z, d: [ca, 0, sa], a: [-sa * sp, cp, ca * sp], f: [sa * cp, sp, -ca * cp] };
+}
+const desde = (x, y, z) => { x -= cam.x; y -= cam.y; z -= cam.z; const { d, a, f } = cam; return [x * d[0] + z * d[2], x * a[0] + y * a[1] + z * a[2], x * f[0] + y * f[1] + z * f[2]]; };
+/* Un plano del escenario: en el plano está acostado y al mirar desde la butaca se levanta. Lo que queda detrás de la cámara se recorta. */
+const CERCA = .3;
+function cara(c, pts, P, e, sitio) {
+  const q = pts.map(p => { const [a, b, f] = desde(...p), [x, y] = sitio ? sitio(p) : [CX + p[0] / (SALA.ancho / 2) * EW / 2, EY + p[2] / SALA.fondo * (EY - P.arriba)]; return [a, b, f, P.x + x * P.s, P.y + y * P.s]; }), r = [];
+  for (let i = 0; i < q.length; i++) { const u = q[i], v = q[(i + 1) % q.length]; if (u[2] >= CERCA || e <= 0) r.push(u); if (e > 0 && (u[2] >= CERCA) !== (v[2] >= CERCA)) { const k = (CERCA - u[2]) / (v[2] - u[2]); r.push(u.map((w, j) => mete(w, v[j], k))); } }
+  r.forEach((v, i) => { const x = e > 0 ? mete(v[3], limita(G.v.x + G.v.F * v[0] / v[2], -9e3, 9e3), e) : v[3], y = e > 0 ? mete(v[4], limita(G.v.y - G.v.F * v[1] / v[2], -9e3, 9e3), e) : v[4]; c[i ? 'lineTo' : 'moveTo'](x, y); }); if (r.length) c.closePath();
+}
+
+/* ---------- lo que pasa ---------- */
+const nombre = i => { const b = BUTACAS[i], s = t('divine.demo.butaca', { f: b.fila, n: b.num }); return b.lado ? `${s}, ${t(b.lado < 0 ? 'divine.demo.izq' : 'divine.demo.der')}` : s; };
+function di(clave, i = -1) { // la frase se vuelve a armar si cambia el idioma
+  S.dicho = [clave, i]; S.lengua = idioma(); if (i < 0) { dice('divine', `e.${clave}`, { n: clave === 'fin' ? n - S.cuenta : S.cuenta }); return; }
+  const b = nombre(i), v = BUTACAS[i]; dice('divine', `e.${clave}`, { b: clave !== 'elige' && S.lengua === 'es' ? b[0].toLowerCase() + b.slice(1) : b, z: t(`divine.zonas.${v.zona}`), p: plata(precio(v)) });
+}
+function vende(g) { g.forEach(i => { if (i === S.sel || i === S.mia || vendida[i]) return; vendida[i] = 1; brilla[i] = .34; S.cuenta++; }); }
+function vacia() { [sale1, vendida, apaga, brilla, crece].forEach(v => v.fill(0)); S.van = S.cuenta = 0; }
+function elige(i) { if (vendida[i]) { S.habla = true; di('ocupada', i); return; } S.sel = i; S.habla = true; di('elige', i); sienta(); panel(); M.pide(); }
+function sienta() { // la cámara va a la butaca elegida; si todavía se ve el plano, ya está ahí
+  if (S.sel < 0) return; const p = BUTACAS[S.sel].p, a = [p[0], p[1] + SALA.ojos, p[2]]; ojo.forEach((r, j) => { r.meta = a[j]; if (vista.v < .02 || quieto()) r.fija(a[j]); });
+}
+const mejor = z => { let m = -1, d = 1e9; BUTACAS.forEach((b, i) => { if (!libre(i) || (z && b.zona !== z)) return; const e = Math.abs(b.p[0]) + Math.abs(b.p[2] - (z ? 0 : 11)) * .5; if (e < d) { d = e; m = i; } }); return m; };
+function pasa(d) { let i = S.sel < 0 ? (d > 0 ? -1 : n) : S.sel; for (let j = 0; j < n; j++) { i = (i + d + n) % n; if (libre(i)) { elige(i); return; } } }
+function suelta(clave = 'suelta') { const i = S.mia; if (i < 0) return; S.mia = -1; clearTimeout(S.reloj); di(clave, i); panel(); M.pide(); }
+function bloquea() { if (S.sel < 0) elige(mejor()); if (S.sel < 0) return; clearTimeout(S.reloj); S.mia = S.sel; S.vence = performance.now() + PLAZO * 1000; S.habla = true; di('bloquea', S.mia); panel(); corre(); M.pide(); }
+function corre() { // el reloj no gasta cuadros: se despierta una vez por segundo
+  if (S.mia < 0) return; const q = Math.max(0, S.vence - performance.now()), s = Math.ceil(q / 1000); if (!q) { suelta('vence'); return; }
+  if (ui) { ui.reloj.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; ui.barra.style.transform = `scaleX(${(Math.max(0, s - 1) / PLAZO).toFixed(4)})`; }
+  S.reloj = setTimeout(corre, q % 1000 + 12);
+}
+function mirar(si) { if (si && S.sel < 0) elige(mejor()); S.vista = si; vista.meta = si ? 1 : 0; if (si && vista.v < .02) mira.fija(0); else mira.meta = 0; if (quieto()) vista.fija(vista.meta); sienta(); panel(); M.pide(); }
+
 const escena = {
   id: 'divine', n, contada: false, nombre: () => t('divine.nombre'),
-  mide() { const m = this.marco, s = Math.min(m.w / PLANO.w, m.h / PLANO.h); G = { s, x: m.x + (m.w - PLANO.w * s) / 2, y: m.y + (m.h - PLANO.h * s) / 2 }; },
-  arranca() {}, final() {}, avanza() { return false; },
-  puntos(b, fin) { BUTACAS.forEach((q, i) => { b.x[i] = G.x + q.x * G.s; b.y[i] = G.y + q.y * G.s; b.r[i] = 7 * G.s; b.a[i] = 1; b.c[i] = 0; }); },
-  monta({ ventana, hoja }) { hoja.innerHTML = hojaDe('divine', { capturas: ['mapa', 'vista', 'cartelera', 'pago', 'entrada'], ancho: 1200, alto: 750 }); M.traduce(hoja); },
+  mide() {
+    const m = this.marco, cel = M.celular, s = document.querySelector('#divine'), x = cel ? 0 : m.x - 32, fin = cel ? m.y + m.h + 8 : Math.max(M.alto, s.offsetHeight);
+    const pliegue = cel ? 26 : 56, aire = cel ? 8 : 24; // lo que ocupa cada lado de la cortina recogida
+    G = { boca: { x, y: 0, w: M.ancho - x, h: fin }, pliegue, a: encaja(x + pliegue + aire, m.y + (cel ? 12 : 8), M.ancho - x - 2 * (pliegue + aire), m.h - (cel ? 20 : 24)) };
+    mideAbierto(); K = limita(M.k.v); tonos(); camara(); if (S.dicho && S.lengua !== idioma()) di(...S.dicho); panel();
+  },
+  arranca() { // si ya se vio, la cortina se cierra desde donde esté y todo parte de nuevo detrás de ella
+    this.contada = true; S.habla = false; S.sel = S.sobre = -1; suelta(); S.t = 0; di('cerrada'); panel();
+    if (cortina.v > .02) { S.fase = 'cierra'; [cortina, cola].forEach(r => { r.w = 2 * Math.PI / .95; r.meta = 0; }); luz.meta = 0; } else { vacia(); luz.fija(0); S.fase = 'corre'; }
+  },
+  final() {
+    S.fase = 'fin'; cortina.fija(1); cola.fija(1); luz.fija(1); vacia(); sale1.fill(1); VENTAS.forEach(vende); brilla.fill(0); vendida.forEach((v, i) => { apaga[i] = v; });
+    if (S.sel < 0 || !M.abierta) { S.sel = -1; di('fin'); } panel();
+  },
+  avanza(dt, k) {
+    K = k; let vivo = false; const q = quieto(), va = r => { if (q) { r.fija(r.meta); return; } if (r.paso(dt)) vivo = true; };
+    if (S.fase === 'cierra') { vivo = true; if (cortina.v < .012) { vacia(); luz.fija(0); cortina.fija(0); cola.fija(0); S.fase = 'corre'; S.t = .3; } }
+    if (S.fase === 'corre') {
+      vivo = true; const a = S.t, b = S.t += dt, cruza = v => a < v && b >= v;
+      if (b > .7 && cortina.meta < 1) { cortina.w = 2 * Math.PI / 1.7; cola.w = 2 * Math.PI / 2; cortina.meta = 1; } if (b > .85) cola.meta = 1;
+      if (b > 1.6) luz.meta = 1; if (cruza(1.9) && !S.habla) di('abre');
+      if (b > 3.4) { const van = Math.round(VENTAS.length * mete(tramo(3.4, 7.6, b), suave(tramo(3.4, 7.6, b)), .6)); while (S.van < van) vende(VENTAS[S.van++]); if ((S.tDice += dt) > .3 && S.cuenta && !S.habla) { S.tDice = 0; di('vende'); } }
+      if (b > 8.2) { S.fase = 'fin'; if (!S.habla) di('fin'); }
+    }
+    [cortina, cola, luz, vista, mira, ...ojo].forEach(va); const tl = S.fase === 'corre' ? S.t : S.fase === 'fin' ? 99 : 0, ir = q ? 1 : 1 - Math.exp(-dt * 15);
+    for (let i = 0; i < n; i++) {
+      if (sale1[i] < 1 && tl > 1.9 + BUTACAS[i].p[2] / FONDO * 1.1) { sale1[i] = q ? 1 : Math.min(1, sale1[i] + dt / .32); vivo = true; }
+      if (brilla[i] > 0) { brilla[i] = Math.max(0, brilla[i] - dt); vivo = true; }
+      const m = i === S.sel ? 1 : i === S.mia ? .8 : brilla[i] > 0 ? .5 : i === S.sobre ? .45 : 0, o = vendida[i] && !brilla[i] ? 1 : 0;
+      if (crece[i] !== m) { crece[i] = Math.abs(crece[i] - m) < .004 ? m : mete(crece[i], m, ir); vivo = true; } if (apaga[i] !== o) { apaga[i] = Math.abs(apaga[i] - o) < .004 ? o : mete(apaga[i], o, ir * .7); vivo = true; }
+    }
+    if (enVista() > 0) camara(); return vivo;
+  },
+  puntos(b, fin) {
+    const P = plano(fin ? 0 : K), e = fin ? 0 : enVista();
+    for (let i = 0; i < n; i++) {
+      const q = BUTACAS[i], o = fin ? +VENDIDAS.has(i) : apaga[i], r = 7 * P.s * (fin ? 1 : sale(sale1[i])) * mete(1, .62, o) * (1 + (fin ? 0 : crece[i]) * (M.celular ? 1.3 : .75)); b.x[i] = P.x + q.x * P.s; b.y[i] = P.y + q.y * P.s; b.r[i] = r; b.a[i] = mete(1, .5, o); b.c[i] = !fin && (i === S.sel || i === S.mia || brilla[i] > 0) ? 1 : 0;
+      if (e <= 0) continue; // desde la butaca, cada punto se vuelve el respaldo de su asiento
+      const [a, h, f] = desde(q.p[0], q.p[1] + .66, q.p[2]), g = Math.max(f, CERCA), z = G.v.F / g, ei = suave(limita(e * 1.3 - .3 * (q.p[2] / FONDO)));
+      const x = limita(G.v.x + a * z, -3e3, M.ancho + 3e3), y = f < CERCA ? M.alto + .4 * z + 60 : limita(G.v.y - h * z, -3e3, M.alto + 3e3); // lo que queda atrás sale por abajo
+      caja.x[i] = b.x[i] = mete(b.x[i], x, ei); caja.y[i] = b.y[i] = mete(b.y[i], y, ei); caja.w[i] = mete(2 * r, .5 * z, ei); caja.h[i] = mete(2 * r, .72 * z, ei); caja.r[i] = mete(r, .13 * z, ei); b.a[i] = b.r[i] = 0;
+    }
+  },
+
+  /* ---------- la cortina: 26 pliegues que se aprietan contra el borde que tira de ellos ---------- */
+  pliegues() {
+    const B = boca(), e = enVista(), borde = mete(G.pliegue, M.celular ? 14 : 44, K), medio = B.w / 2, paso = medio / MITAD, min = borde / MITAD, fuera = (borde + 8) * e, r = [];
+    for (const lado of [-1, 1]) for (let i = 0; i <= MITAD; i++) {
+      const en = o => { const punta = mete(medio, borde, o), junto = punta - (MITAD - i) * min, suelto = i * paso, d = paso * 1.5, q = Math.max(0, d - Math.abs(junto - suelto)) / d; return mete(Math.min(junto, suelto) - q * q * d / 4, junto, tramo(.7, 1, o)) * (i ? 1 : 0) * (o > 0 ? 1 : 0) + (o > 0 ? 0 : suelto); }, arriba = en(cortina.v), abajo = en(cola.v), p = [];
+      for (let j = 0; j <= 5; j++) { const v = j / 5, x = Math.max(0, mete(arriba, abajo, v * v)) - fuera; p.push(lado < 0 ? B.x + x : B.x + B.w - x, B.y + B.h * v); } r.push(p);
+    }
+    return r;
+  },
+  lineas() { const T = tonos(), g = (M.celular ? 1 : 1.5) * mete(1, .5, limita(cortina.v)), r = []; this.pliegues().forEach((p, i) => { if (i % (MITAD + 1)) r.push({ p, g, c: T.filo, a: 1 }); }); return r; }, // el borde contra la pared no es un pliegue
+  piezas() {
+    const T = tonos(), B = boca(), P = plano(), r = [{ id: 'boca', ...B, r: 0, f: mezcla(T.tela[1], T.sala, suave(limita(cortina.v))), b: null, g: 0, a: 1 }];
+    if (S.sel >= 0) { const x = this.b.x[S.sel], y = this.b.y[S.sel], q = this.b.r[S.sel]; r.push({ id: 'butaca', x: x - q, y: y - q, w: 2 * q, h: 2 * q, r: q, f: T.toque, b: null, g: 0, a: 1 }); }
+    if (cortina.v > .5) r.push({ id: 'escenario', x: P.x + EX * P.s, y: P.y + P.arriba * P.s, w: EW * P.s, h: (EY - P.arriba) * P.s, r: 0, f: this.tabla(0), b: null, g: 0, a: 1 }); return r;
+  },
+  tabla(e) { return mezcla(C.sala, C.tinta, mete(.1, mete(.6, .4, e), luz.v)); },
+  tela(c, a) {
+    const L = this.pliegues(), T = tonos(), W = [3, 2, 1, 0, 1, 2], N = W.length; c.globalAlpha = a;
+    for (let w = 0; w < 4; w++) { c.fillStyle = T.tela[w]; c.beginPath(); for (let l = 0; l < 2; l++) for (let i = 0; i < MITAD; i++) { const p = L[l * (MITAD + 1) + i], q = L[l * (MITAD + 1) + i + 1]; for (let j = 0; j < N; j++) if (W[j] === w) { const u = j / N, v = (j + 1) / N, s = p.length; for (let z = 0; z < s; z += 2) c[z ? 'lineTo' : 'moveTo'](mete(p[z], q[z], u) , p[z + 1]); for (let z = s - 2; z >= 0; z -= 2) c.lineTo(mete(p[z], q[z], v) + (l ? -.4 : .4), p[z + 1]); c.closePath(); } } c.fill(); }
+  },
+
+  debajo(c, a, viaja) {
+    if (!G) return; const T = tonos(), B = boca(), P = plano(), e = enVista(), cerrada = cortina.v < .001;
+    if (!viaja) { c.fillStyle = T.sala; c.fillRect(B.x, B.y, B.w, B.h); }
+    if (!cerrada) { c.save(); c.beginPath(); c.rect(B.x, B.y, B.w, B.h); c.clip(); this.escenario(c, a, P, e, viaja); if (e > 0) this.sala(c, a, e); else this.rotulos(c, a, P); c.restore(); }
+    if (e < 1) this.tela(c, a); c.globalAlpha = a;
+    if (!viaja && e < 1) for (const l of this.lineas()) { c.strokeStyle = l.c; c.lineWidth = l.g; c.beginPath(); for (let j = 0; j < l.p.length; j += 2) c[j ? 'lineTo' : 'moveTo'](l.p[j], l.p[j + 1]); c.stroke(); }
+  },
+  escenario(c, a, P, e, viaja) {
+    const T = C, A = SALA.ancho / 2, H = SALA.alto, F = -SALA.fondo, f = suave(e), aire = a * suave(tramo(.15, .8, e)), pinta = (color, caras, op = 1) => { c.fillStyle = color; c.globalAlpha = op; c.beginPath(); caras.forEach(p => cara(c, p, P, f)); c.fill(); };
+    if (e > 0) {
+      pinta(T.muro, [[[-40, SALA.piso, 0], [40, SALA.piso, 0], [40, 30, 0], [-40, 30, 0]]], aire); pinta(mezcla(T.sala, NEGRO, T.h ? 0 : .5), [[[-A, 0, 0], [A, 0, 0], [A, H, 0], [-A, H, 0]]], aire); // la pared y el hueco de la boca
+      const m = 84; for (let w = 0; w < 3; w++) pinta(T.fondoTela[w], Array.from({ length: m }, (_, i) => i).filter(i => [0, 1, 2, 2, 1, 0][i % 6] === w).map(i => { const x = -A + i * 2 * A / m, y = x + 2 * A / m; return [[x, 0, F], [y, 0, F], [y, H, F], [x, H, F]]; }), aire);
+    }
+    if (!viaja || e > 0) pinta(this.tabla(f), [[[-A, 0, 0], [A, 0, 0], [A, 0, F], [-A, 0, F]]], a);
+    { // las tablas y la luz sobre ellas, igual en el plano y en la sala
+      c.strokeStyle = mezcla(this.tabla(f), T.sala, .4); c.lineWidth = 1; c.globalAlpha = a; c.beginPath(); for (let i = 1; i < 14; i++) cara(c, [[-A + i, 0, 0], [-A + i, 0, F]], P, f); c.stroke();
+      const luces = (r, op) => { const p = []; for (let i = 0; i < 28; i++) { const g = i / 28 * 6.2832; p.push([Math.cos(g) * r, .01, F * .48 + Math.sin(g) * r * .62]); } pinta(T.tinta, [p], a * op * luz.v); }; for (let i = 0; i < 10; i++) luces(6 - i * .36, mete(.13, .08, f));
+    }
+    if (e > 0) {
+      if (!T.h) { for (let i = 1; i < 7; i++) pinta(mezcla(T.tinta, T.toque, .3), [[[-.1 * i, H, -1.4], [.1 * i, H, -1.4], [.78 * i, 0, F * .48], [-.78 * i, 0, F * .48]]], aire * .035 * luz.v); }
+      const W = [0, 1, 2, 3, 2, 1], m = 5; for (let w = 0; w < 4; w++) pinta(T.tela[w], [-1, 1].flatMap(s => Array.from({ length: m * 6 }, (_, i) => i).filter(i => W[i % 6] === w).map(i => { const x = s * (A - i * 2.1 / (m * 6)), y = s * (A - (i + 1.05) * 2.1 / (m * 6)); return [[x, 0, -.5], [y, 0, -.5], [y, H, -.5], [x, H, -.5]]; })), aire); // las cortinas a los lados
+      for (let w = 0; w < 4; w++) pinta(T.tela[w], Array.from({ length: 96 }, (_, i) => i).filter(i => W[i % 6] === w).map(i => { const x = -A + i * 2 * A / 96, y = x + 2.05 * A / 96, bajo = u => H - 1.15 - .22 * Math.abs(Math.sin((u + A) / (2 * A) * 6 * Math.PI)); return [[x, bajo(x), -.3], [y, bajo(y), -.3], [y, H, -.3], [x, H, -.3]]; }), aire); // la bambalina
+      const o = .32; pinta(T.oro, [[[-A - o, 0, 0], [-A, 0, 0], [-A, H, 0], [-A - o, H + o, 0]], [[A, 0, 0], [A + o, 0, 0], [A + o, H + o, 0], [A, H, 0]], [[-A - o, H + o, 0], [-A, H, 0], [A, H, 0], [A + o, H + o, 0]]], aire); // el marco
+      pinta(mezcla(T.sala, T.rojo, .55), [[[-A - o, SALA.piso, .02], [A + o, SALA.piso, .02], [A + o, 0, .02], [-A - o, 0, .02]]], aire); pinta(T.oro, [[[-A - o, -.09, .03], [A + o, -.09, .03], [A + o, 0, .03], [-A - o, 0, .03]]], aire);
+    }
+    if (!viaja && e <= 0) { c.fillStyle = mezcla(T.sala, T.oro, luz.v); c.globalAlpha = a; c.fillRect(P.x + EX * P.s, P.y + EY * P.s - 3, EW * P.s, 3); } // el canto del escenario
+    const plana = luz.v * (1 - tramo(0, .5, e)); if (plana > 0) {
+      const x = P.x + CX * P.s, y = P.y + EY * P.s, w = PLANO.w * P.s * 1.08; if (!C.h) { c.globalAlpha = a * plana; c.drawImage(cono(), x - w / 2, y, w, 600 * P.s); } c.globalAlpha = a * plana; pega(c, rotulo(t('divine.demo.escenario'), M.celular ? 15 : Math.round(mete(15, 17, K)), mezcla(C.tinta, C.sala, .94)), x, P.y + (P.arriba + EY) / 2 * P.s);
+    }
+  },
+  /* Los nombres de las zonas y las letras de las filas, donde quepan */
+  rotulos(c, a, P) {
+    const v = tramo(.55, 1, K) * luz.v; if (v <= 0) return; c.globalAlpha = a * v; const z = S.sel >= 0 ? BUTACAS[S.sel].zona : '';
+    [['vip', CX, 78, 33], ['platea', CX, 196, 49], ['anfi', CX, 343, 55], ['galeria', CX, 493, 55], ['palco', CX - 345, 88, 60], ['palco', CX + 345, 88, 60]].forEach(([q, x, y, hueco]) => { const E = S.etiqueta, X = P.x + x * P.s, Y = P.y + y * P.s; if (E && X > E[0] - 40 && X < E[0] + E[2] + 40 && Y > E[1] - 10 && Y < E[1] + E[3] + 10) return; const px = M.celular ? 13 : 15; if ((hueco - 14) * P.s >= px * 1.2) pega(c, rotulo(t(`divine.zonas.${q}`), px, q === z ? C.toque : C.tinta), P.x + x * P.s, P.y + y * P.s); });
+    if (P.s * 19 < 15) return; c.globalAlpha = a * v * .72;
+    PLATEA.forEach(f => { const p = BUTACAS[f[0]], q = BUTACAS[f.at(-1)]; for (const [b, d] of [[p, -21], [q, 21]]) pega(c, rotulo(b.fila, 13, C.tinta, 500), P.x + (b.x + d) * P.s, P.y + b.y * P.s); });
+  },
+  /* La sala desde la butaca: los respaldos de atrás hacia adelante y la baranda de los palcos */
+  sala(c, a, e) {
+    const f = suave(e), P = plano(), fila = l => {
+      const g = [[], [], []]; for (const i of l) { const y = caja.y[i], h = caja.h[i]; if (y - h / 2 > M.altoLienzo || h < .4) continue; g[i === S.sel || i === S.mia || brilla[i] > 0 ? 2 : vendida[i] ? 1 : 0].push(i); }
+      const d = limita(1 - (cam.z - BUTACAS[l[0]].p[2]) / 12), s = f * mete(.1, .5, d); // más cerca de ti llega menos luz
+      g.forEach((q, j) => { if (!q.length) return; c.fillStyle = j === 2 ? C.toque : mezcla(j ? mezcla(C.sala, C.tinta, mete(.5, .34, f)) : C.tinta, C.sala, s); c.strokeStyle = C.sala; c.lineWidth = 2 * f; c.globalAlpha = a; c.beginPath(); q.forEach(i => { const w = caja.w[i], h = caja.h[i], r = Math.min(caja.r[i], w / 2, h / 2); c.roundRect(caja.x[i] - w / 2, caja.y[i] - h / 2, w, h, [r, r, mete(r, r * .4, f), mete(r, r * .4, f)]); }); if (f > .02) c.stroke(); c.fill(); });
+    };
+    const baranda = s => { const x = s * 8, z0 = 2.2, z1 = 14.6, y = z => 2.4 + (z - 3) / 1.4 * .25, sitio = p => [CX + s * (254 + (p[2] - z0) * 4), 100 + (p[2] - z0) * 14], op = a * suave(tramo(.3, .9, e)); for (const [color, b, h] of [[mezcla(C.sala, C.rojo, .62), -.35, .62], [C.oro, .62, .7]]) { c.fillStyle = color; c.globalAlpha = op; c.beginPath(); cara(c, [[x, y(z0) + b, z0], [x, y(z1) + b, z1], [x, y(z1) + h, z1], [x, y(z0) + h, z0]], P, f, sitio); c.fill(); } };
+    PLATEA.forEach(fila); for (const s of cam.x < 0 ? [1, -1] : [-1, 1]) { const mio = cam.x * s > 8; if (mio) baranda(s); PALCOS[s].forEach(fila); if (!mio) baranda(s); }
+  },
+  encima(c, a) { // la etiqueta de la butaca elegida
+    S.etiqueta = null; const i = S.sel, e = enVista(); if (i < 0 || e > .3 || cortina.v < .6) return; const v = limita(crece[i]) * (1 - tramo(0, .3, e)), b = BUTACAS[i], B = boca(), x = this.b.x[i], y = this.b.y[i], q = rotulo(t('divine.demo.butaca', { f: b.fila, n: b.num }), 15, C.sala), p = rotulo(plata(precio(b)), 15, C.sala), w = q.w + p.w + 48, h = 34, m = K > .5 ? 12 : 8;
+    const lx = limita(x - w / 2, B.x + m, B.x + B.w - w - m), ly = y - this.b.r[i] - 10 - h; S.etiqueta = [lx, ly, w, h]; c.globalAlpha = a * v; c.fillStyle = C.tinta; c.beginPath(); c.roundRect(lx, ly, w, h, h / 2); c.moveTo(x - 6, ly + h - .5); c.lineTo(x, ly + h + 6); c.lineTo(x + 6, ly + h - .5); c.fill();
+    pega(c, q, lx + 16 + q.w / 2, ly + h / 2); pega(c, p, lx + 32 + q.w + p.w / 2, ly + h / 2); c.fillStyle = mezcla(C.tinta, C.sala, .4); c.fillRect(lx + 24 + q.w, ly + 10, 1, h - 20);
+  },
+
+  cerca(x, y, r = M.celular ? 24 : 14) {
+    let m = -1, d = r; if (enVista() > .5) { for (const f of [...PLATEA, ...PALCOS[-1], ...PALCOS[1]]) for (const i of f) if (Math.abs(x - caja.x[i]) < Math.max(caja.w[i] / 2, 6) && Math.abs(y - caja.y[i]) < Math.max(caja.h[i] / 2, 6)) m = i; return m; }
+    for (let i = 0; i < n; i++) { const e = Math.hypot(this.b.x[i] - x, this.b.y[i] - y); if (e < d && sale1[i] > .5) { d = e; m = i; } } return m;
+  },
+  toca(x, y) { if (S.fase === 'cierra' || cortina.v < .5) return false; const i = this.cerca(x, y); if (i < 0) return false; elige(i); M.pide(); return true; },
+  sobre(x, y) { const i = cortina.v < .5 ? -1 : this.cerca(x, y); if (i !== S.sobre) { S.sobre = i; M.pide(); } return i >= 0 || this.dentro(x, y); },
+  dentro(x, y) { const B = boca(); return x >= B.x && y <= B.y + B.h && y > (M.celular ? this.marco.y : 72); },
 };
 export default escena;
+
+/* ---------- el proyecto abierto ---------- */
+const flecha = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d < 0 ? 'M10 3 5 8l5 5' : 'm6 3 5 5-5 5'}"/></svg>`;
+escena.monta = ({ ventana, hoja }) => {
+  ventana.innerHTML = `<div class="dv-panel" data-control data-solido>
+    <header><h3 data-t="divine.demo.obra"></h3><p class="t5" data-t="divine.demo.obraNota"></p></header>
+    <div class="dv-butaca"><p class="dv-cual"></p><p class="dv-donde t5"></p><div class="dv-pasa"><button type="button" data-dv="antes" data-t-aria="divine.demo.antes">${flecha(-1)}</button><button type="button" data-dv="despues" data-t-aria="divine.demo.despues">${flecha(1)}</button></div></div>
+    <div class="dv-datos"><label><span class="t5" data-t="divine.demo.zona"></span><select><option value="" disabled hidden data-t="divine.e.abre"></option>${ZONAS.map(([z]) => `<option value="${z}" data-t="divine.zonas.${z}"></option>`).join('')}</select></label><div><span class="t5" data-t="divine.demo.precio"></span><b class="dv-precio"></b></div></div>
+    <div class="dv-botones"><button type="button" class="dv-ver"></button><button type="button" class="boton"></button></div>
+    <div class="dv-pie"><ul class="dv-leyenda t5"><li data-t="divine.demo.libre"></li><li data-t="divine.demo.vendida"></li><li data-t="divine.demo.tuya"></li></ul><div class="dv-plazo" hidden><span class="t5" data-t="divine.demo.queda"></span><span class="dv-reloj" role="timer" aria-live="off"></span><i><i></i></i></div></div>
+    <p class="estado"><span data-estado="divine" aria-live="polite"></span> <span data-t="divine.simulada"></span></p></div>`;
+  hoja.innerHTML = hojaDe('divine', { capturas: ['mapa', 'vista', 'cartelera', 'pago', 'entrada'], ancho: 1200, alto: 750 });
+  const $ = s => ventana.querySelector(s); ui = { panel: $('.dv-panel'), cual: $('.dv-cual'), donde: $('.dv-donde'), zona: $('select'), precio: $('.dv-precio'), ver: $('.dv-ver'), toma: $('.dv-botones .boton'), leyenda: $('.dv-leyenda'), plazo: $('.dv-plazo'), reloj: $('.dv-reloj'), barra: $('.dv-plazo i i') };
+  M.traduce(ventana); M.traduce(hoja); if (S.dicho) di(...S.dicho); panel();
+  $('[data-dv=antes]').onclick = () => pasa(-1); $('[data-dv=despues]').onclick = () => pasa(1); ui.zona.onchange = () => { const i = mejor(ui.zona.value); if (i >= 0) elige(i); };
+  ui.ver.onclick = () => mirar(!S.vista); ui.toma.onclick = () => S.mia >= 0 && S.mia === S.sel ? suelta() : bloquea();
+  new ResizeObserver(() => { mideAbierto(); M.pide(); }).observe(ui.panel); gira(document.querySelector('#ventana'));
+};
+function panel() {
+  if (!ui) return; const i = S.sel, b = BUTACAS[i], mia = i >= 0 && i === S.mia, pon = (e, x) => { if (e.textContent !== x) e.textContent = x; };
+  pon(ui.cual, b ? t('divine.demo.butaca', { f: b.fila, n: b.num }) : t('divine.demo.elige')); ui.donde.replaceChildren(...(b ? [b.lado && t(b.lado < 0 ? 'divine.demo.izq' : 'divine.demo.der'), t('divine.demo.metros', { m: metros(b) })] : []).filter(Boolean).map((x, j) => Object.assign(document.createElement('span'), { textContent: j || !b.lado ? x : x[0].toUpperCase() + x.slice(1) })));
+  ui.zona.value = b ? b.zona : ''; pon(ui.precio, b ? plata(precio(b)) : ''); ui.precio.parentElement.hidden = !b;
+  ui.ver.dataset.dv = S.vista ? 'plano' : 'ver'; pon(ui.ver, t(`divine.demo.${S.vista ? 'plano' : 'ver'}`)); ui.toma.dataset.dv = mia ? 'soltar' : 'bloquear'; pon(ui.toma, t(`divine.demo.${mia ? 'soltar' : 'bloquear'}`));
+  ui.leyenda.hidden = S.mia >= 0; ui.plazo.hidden = S.mia < 0;
+}
+/* Mirar alrededor: la sala sigue al dedo uno a uno; pasado el borde se resiste y al soltar vuelve con el impulso que traía */
+const goma = v => { const d = Math.abs(v) - GIRO; return d <= 0 ? v : Math.sign(v) * (GIRO + d * .5 / (1 + d * 3)); }, tirante = v => { const d = Math.abs(v) - GIRO; return d <= 0 ? v : Math.sign(v) * (GIRO + d / Math.max(.05, .5 - 3 * d)); };
+function gira(v) {
+  if (v.dataset.divine) return; v.dataset.divine = '1'; let g = null; const mio = e => M.abierta === 'divine' && !e.target.closest('button,select,a,label,.dv-panel');
+  v.addEventListener('pointerdown', e => { if (g || !mio(e) || e.button) return; g = { id: e.pointerId, x: e.clientX, y: e.clientY, va: false, hist: [] }; });
+  v.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) { if (e.pointerType === 'mouse' && M.abierta === 'divine') { const i = mio(e) ? escena.cerca(e.clientX, e.clientY) : -1; v.style.cursor = i >= 0 ? 'pointer' : S.vista && mio(e) ? 'grab' : ''; if (i !== S.sobre) { S.sobre = i; M.pide(); } } return; }
+    if (!g.va) { if (!S.vista || Math.abs(e.clientX - g.x) < 8) return; g.va = true; g.x = e.clientX; g.de = tirante(mira.v); v.setPointerCapture(g.id); v.style.cursor = 'grabbing'; }
+    mira.fija(goma(g.de - (e.clientX - g.x) / G.v.F)); g.hist.push([e.timeStamp, mira.v]); if (g.hist.length > 6) g.hist.shift(); M.pide();
+  });
+  const fin = e => {
+    if (!g || e.pointerId !== g.id) return; const { va, hist, x, y } = g; g = null; v.style.cursor = '';
+    if (!va) { if (e.type === 'pointerup' && Math.hypot(e.clientX - x, e.clientY - y) < 10) escena.toca(e.clientX, e.clientY); return; }
+    const [t0, m0] = hist[0], dt = (e.timeStamp - t0) / 1000, vel = !quieto() && dt > .01 && dt < .25 ? limita((mira.v - m0) / dt, -5, 5) : 0; mira.vel = vel; mira.meta = limita(mira.v + vel * .22, -GIRO, GIRO); if (quieto()) mira.fija(mira.meta); M.pide();
+  };
+  v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin); v.addEventListener('pointerleave', () => { if (S.sobre >= 0 && !g) { S.sobre = -1; M.pide(); } });
+  document.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d || M.abierta !== 'divine' || !S.vista || e.target.closest('select,ul')) return; e.preventDefault(); mira.meta = limita(mira.meta + d * 9 * RAD, -GIRO, GIRO); M.pide(); });
+}
+escena.alAbrir = () => { S.sobre = -1; mideAbierto(); sienta(); panel(); };
+escena.alCerrar = () => { clearTimeout(S.reloj); const algo = S.sel >= 0 || S.mia >= 0 || S.habla; S.sel = S.mia = S.sobre = -1; S.vista = false; vista.fija(0); mira.fija(0); S.habla = false; if (algo && S.fase === 'fin') di('fin'); panel(); M.pide(); };
+/* Para las pruebas */
+export const estadoDivine = () => ({ ...S, k: K, vista: vista.v, mira: mira.v / RAD, vendidas: S.cuenta, x: escena.b.x, y: escena.b.y });
