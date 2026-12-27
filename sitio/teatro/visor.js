@@ -95,14 +95,13 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
   }
   const lisa = (r, g, b) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([r, g, b, 255])); return t; };
 
-  function lut(img) { // la tabla de tono viene como una tira de N cuadros de N × N
-    const n = img.height, c = gl.createFramebuffer(), plana = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, plana); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, c); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, plana, 0);
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, t); gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, n, n, n);
-    for (let z = 0; z < n; z++) gl.copyTexSubImage3D(gl.TEXTURE_3D, 0, 0, 0, z, z * n, 0, n, n);
+  function lut(img) { // la tabla de tono viene como una tira de N cuadros de N × N: se reordena a un cubo
+    const n = img.height, hoja = new OffscreenCanvas(img.width, n).getContext('2d', { willReadFrequently: true }); hoja.drawImage(img, 0, 0);
+    const px = hoja.getImageData(0, 0, img.width, n).data, cubo = new Uint8Array(n * n * n * 4);
+    for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) { const o = (y * img.width + z * n) * 4; cubo.set(px.subarray(o, o + n * 4), (z * n + y) * n * 4); }
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, t); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, cubo);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
-    gl.deleteFramebuffer(c); gl.deleteTexture(plana); return { t, n };
+    return { t, n };
   }
 
   function vertices(m, orden) {
@@ -130,6 +129,7 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
   }
 
   function sube() {
+    gl.getExtension('EXT_color_buffer_float'); // tras perder el contexto hay que pedirlo de nuevo
     G = { texBytes: 0, aniso: gl.getExtension('EXT_texture_filter_anisotropic'), tex: new Map(), mallas: [] };
     G.escena = programa(S.VERTICE, S.FRAGMENTO); G.niebla = programa(S.NIEBLA_V, S.NIEBLA_F); G.brillo = programa(S.PANTALLA, S.BRILLO); G.final = programa(S.PANTALLA, S.FINAL);
     G.blanca = lisa(255, 255, 255); G.plana = lisa(128, 128, 150);
@@ -185,7 +185,7 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
     if (G.w === w && G.h === h) return;
     for (const b of G.fbos ?? []) { gl.deleteFramebuffer(b.f); if (b.t) gl.deleteTexture(b.t); (b.r ?? []).forEach(r => gl.deleteRenderbuffer(r)); }
     G.w = w; G.h = h;
-    const n = Math.min(4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)[0] ?? 0), color = gl.createRenderbuffer(), fondo = gl.createRenderbuffer(), f = gl.createFramebuffer();
+    const n = Math.min(4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] ?? 0), color = gl.createRenderbuffer(), fondo = gl.createRenderbuffer(), f = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.bindRenderbuffer(gl.RENDERBUFFER, color); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA16F, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
     gl.bindRenderbuffer(gl.RENDERBUFFER, fondo); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, fondo);
