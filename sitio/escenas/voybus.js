@@ -9,13 +9,13 @@ import { mapa, trae, tonos } from './voybus-mapa.js';
 const n = D.xy.length / 2, NOMBRE = D.nombres.split('|');
 const wx = i => D.xy[2 * i], wy = i => D.xy[2 * i + 1];
 const REC = D.recorridos.map(([l, s, p]) => { const v = []; let x = 0, y = 0, L = 0; const trazo = new Path2D(); for (let i = 0; i < p.length; i += 2) { const ax = x, ay = y; x = i ? x + p[i] : p[i]; y = i ? y + p[i + 1] : p[i + 1]; if (i) L += Math.hypot(x - ax, y - ay); v.push([x, y, L]); trazo[i ? 'lineTo' : 'moveTo'](x, y); } return { l, s, v, L, trazo }; });
-/* Cada línea hace su ida: por dónde va, en qué paraderos para y en qué metro del recorrido queda cada uno. Se arma la primera vez que la eligen. */
-const IDAS = [], ida = l => IDAS[l] ||= (() => {
-  const ruta = REC.find(r => r.l === l && r.s === 0), ids = D.paradas[l]; let previo = 0;
-  const metro = ids.map(i => { let mejor = 1e9, s = previo; for (let j = 1; j < ruta.v.length; j++) { const [ax, ay, a] = ruta.v[j - 1], [bx, by, b] = ruta.v[j]; if (b < previo || a > previo + 2600) continue; const L = b - a || 1, k = limita(((wx(i) - ax) * (bx - ax) + (wy(i) - ay) * (by - ay)) / (L * L)), d = Math.hypot(ax + (bx - ax) * k - wx(i), ay + (by - ay) * k - wy(i)) + (a + L * k - previo) * .01; if (d < mejor && a + L * k >= previo) { mejor = d; s = a + L * k; } } previo = s; return s; });
-  return { l, ruta, ids, metro, de: new Set(ids), cod: D.lineas[l][0] };
+/* La ida (0) o la vuelta (1) de una línea: por dónde va, en qué paraderos para y en qué metro del recorrido queda cada uno. Se arma la primera vez que la eligen. */
+const VIAJES = [], recorre = (l, s) => VIAJES[l * 2 + s] ||= (() => {
+  const ruta = REC.find(r => r.l === l && r.s === s), ids = D.paradas[l][s]; let previo = 0;
+  const metro = ids.map(i => { let mejor = 1e9, s = previo; for (const alcance of [2600, 1e9]) if (mejor > 150) for (let j = 1; j < ruta.v.length; j++) { const [ax, ay, a] = ruta.v[j - 1], [bx, by, b] = ruta.v[j]; if (b < previo || a > previo + alcance) continue; const L = b - a || 1, k = limita(((wx(i) - ax) * (bx - ax) + (wy(i) - ay) * (by - ay)) / (L * L)), d = Math.hypot(ax + (bx - ax) * k - wx(i), ay + (by - ay) * k - wy(i)) + (a + L * k - previo) * .01; if (d < mejor && a + L * k >= previo) { mejor = d; s = a + L * k; } } previo = s; return s; });
+  return { l, s, ruta, ids, metro, de: new Set(ids), cod: D.lineas[l][0], hacia: D.lineas[l][2].split(' - ')[1 - s] };
 })();
-let A = ida(0); // la línea que manda: la 102 cuenta la historia y después es la que elijas
+let A = recorre(0, 0); // la línea que manda: la 102 cuenta la historia y después es la que elijas
 const CASA = A.ids.findIndex(i => NOMBRE[i] === 'Maipú con Juan José Latorre'); // la parada de la historia, en pleno centro
 const en = s => { const v = A.ruta.v; let a = 0, b = v.length - 1; while (b - a > 1) { const m = (a + b) >> 1; v[m][2] <= s ? a = m : b = m; } const k = (s - v[a][2]) / (v[b][2] - v[a][2] || 1); return [mete(v[a][0], v[b][0], k), mete(v[a][1], v[b][1], k)]; };
 /* Los nombres de las calles salen de los paraderos: dos seguidos en la misma calle dicen por dónde va y con qué ángulo */
@@ -41,13 +41,13 @@ const tono = () => A.l ? col[A.l] : M.color.toque; // la 102 usa el color de la 
 const apunta = () => { const [x, y] = en(S.s); cam.x.meta = x; cam.y.meta = y; };
 
 /* ---------- lo que pasa: pedir, avisar, detenerse ---------- */
-const nom = j => corto(NOMBRE[A.ids[j]]);
-function dice(c, d) { S.dice = [c, d]; document.querySelectorAll('[data-estado=voybus]').forEach(e => { e.textContent = t(c, { l: A.cod, ...(d?.j >= 0 ? { p: nom(d.j) } : d) }); }); }
+const nom = j => corto(NOMBRE[A.ids[j]]), sentido = () => t(A.s ? 'voybus.pasajero.vuelta' : 'voybus.pasajero.ida');
+function dice(c, d) { S.dice = [c, d]; document.querySelectorAll('[data-estado=voybus]').forEach(e => { e.textContent = t(c, { l: A.cod, s: sentido().toLowerCase(), b: A.hacia, ...(d?.j >= 0 ? { p: nom(d.j) } : d) }); }); }
 const primera = () => S.pide.filter(p => p.e !== 'atendida').sort((a, b) => a.j - b.j)[0];
 const sigue = () => A.metro.findIndex((s, i) => i > 0 && s > S.s + 20); // la micro parte en el primero
 function proxima() { // en qué paradero va y cuál viene, como lo ve el conductor en la app
   const j = sigue(), a = j < 0 ? A.metro.length - 1 : Math.max(0, j - 1); S.prox = j; document.querySelectorAll('[data-actual]').forEach(e => { e.textContent = t('voybus.tel.actual', { p: nom(a) }); });
-  const num = String(A.l + 1).padStart(2, '0'); [['bus', `BUS0${num}`], ['micro', t('voybus.tel.micro', { l: A.cod })], ['ida', `${D.lineas[A.l][2]} · DEMO${num}`]].forEach(([q, x]) => document.querySelectorAll(`[data-${q}]`).forEach(e => { e.textContent = x; }));
+  const num = String(A.l + 1).padStart(2, '0'); [['bus', `BUS0${num}`], ['micro', t('voybus.tel.micro', { l: A.cod, s: sentido() })], ['ida', `${D.lineas[A.l][2]} · DEMO${num}`]].forEach(([q, x]) => document.querySelectorAll(`[data-${q}]`).forEach(e => { e.textContent = x; }));
   document.querySelectorAll('[data-avanzar]').forEach(e => { const va = S.hasta >= 0 || primera(); e.textContent = j < 0 ? t('voybus.tel.fin') : t('voybus.tel.avanzar', { p: nom(j) }); if (e.tagName === 'BUTTON') e.disabled = j < 0 || !!va; });
 }
 const ahora = () => new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
@@ -67,16 +67,16 @@ function telefono() {
     });
   });
 }
-/* Elegir una línea cambia todo a esa línea: la micro, el teléfono y los paraderos. Su micro aparece en el paradero suyo más cercano a lo que estás mirando. */
-const marca = () => document.querySelectorAll('[data-linea]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.linea === A.l)));
-function cambia(l) { A = ida(l); ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; marca(); }
-function elige(l) {
-  if (l === A.l && S.linea === l) { S.linea = -1; dice('voybus.e.toca'); suelta(true); M.pide(); return; } // otra vez la misma: se ven todas las líneas de nuevo
-  if (l !== A.l) {
-    const z = zona(), [x, y] = mundo(z.x, z.y); cambia(l); let j = 0, d = 1e9; A.ids.slice(0, -5).forEach((i, q) => { const e = Math.hypot(wx(i) - x, wy(i) - y); if (e < d) { d = e; j = q; } });
+/* Elegir una línea, o su ida o su vuelta, cambia todo a ese recorrido: la micro, el teléfono y los paraderos. Su micro aparece en el paradero suyo más cercano a lo que estás mirando. */
+const marca = () => [['linea', 'l'], ['sentido', 's']].forEach(([q, v]) => document.querySelectorAll(`[data-${q}]`).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset[q] === A[v]))));
+function cambia(l, s) { A = recorre(l, s); ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; marca(); }
+function elige(l, s = A.s) {
+  if (l === A.l && s === A.s && S.linea === l) { S.linea = -1; dice('voybus.e.toca'); suelta(true); M.pide(); return; } // otra vez la misma: se ven todas las líneas de nuevo
+  if (l !== A.l || s !== A.s) {
+    const z = zona(), [x, y] = mundo(z.x, z.y); cambia(l, s); let j = 0, d = 1e9; A.ids.slice(0, -5).forEach((i, q) => { const e = Math.hypot(wx(i) - x, wy(i) - y); if (e < d) { d = e; j = q; } });
     Object.assign(S, { tl: 99, corre: false, s: A.metro[j], v: 0, para: 0, pide: [], casa: false, hasta: -1, anillo: 0, donde: -1, llega: quieto() ? 1 : 0 }); telefono(); proxima(); pasajero();
   }
-  S.linea = l; dice('voybus.e.linea', { n: D.lineas[l][2] }); suelta(true); M.pide();
+  S.linea = l; dice('voybus.e.linea'); suelta(true); M.pide();
 }
 function pasajero() { // las próximas paradas de esa línea, para pedir sin tocar el mapa
   if (!ui) return; const j = sigue(), fin = j < 0, g = ui.sel, v = +g.value; ui.pedir.textContent = t(fin ? 'voybus.pasajero.reiniciar' : M.celular ? 'voybus.pasajero.pedirCel' : 'voybus.pasajero.pedir'); ui.pedir.setAttribute('aria-label', t(fin ? 'voybus.pasajero.reiniciar' : 'voybus.pasajero.pedir')); g.disabled = fin; if (fin) return;
@@ -108,9 +108,9 @@ const escena = {
     if (S.dice) dice(...S.dice); telefono(); pasajero(); proxima(); if (ui) ui.H = null;
   },
   arranca() { // de cero, y si se corta a la mitad parte desde lo que se ve
-    cambia(0); Object.assign(S, { llega: 1, tl: S.tl > 3 ? 2.7 : 0, corre: true, s: 0, v: 0, para: 0, pide: [], casa: true, hasta: -1, linea: -1, anillo: 0 }); this.contada = true; telefono(); dice(S.tl ? 'voybus.e.parte' : 'voybus.e.paraderos', S.tl ? { j: 0 } : null);
+    cambia(0, 0); Object.assign(S, { llega: 1, tl: S.tl > 3 ? 2.7 : 0, corre: true, s: 0, v: 0, para: 0, pide: [], casa: true, hasta: -1, linea: -1, anillo: 0 }); this.contada = true; telefono(); dice(S.tl ? 'voybus.e.parte' : 'voybus.e.paraderos', S.tl ? { j: 0 } : null);
   },
-  final() { cambia(0); Object.assign(S, { llega: 1, linea: -1, tl: 99, corre: false, s: A.metro[CASA], v: 0, para: 0, casa: false, hasta: -1, anillo: 0, pide: [{ j: CASA, e: 'atendida', id: ++S.num, t: 9, hora: ahora() }] }); apunta(); cam.x.fija(cam.x.meta); cam.y.fija(cam.y.meta); telefono(); dice('voybus.e.para', { j: CASA }); pasajero(); proxima(); },
+  final() { cambia(0, 0); Object.assign(S, { llega: 1, linea: -1, tl: 99, corre: false, s: A.metro[CASA], v: 0, para: 0, casa: false, hasta: -1, anillo: 0, pide: [{ j: CASA, e: 'atendida', id: ++S.num, t: 9, hora: ahora() }] }); apunta(); cam.x.fija(cam.x.meta); cam.y.fija(cam.y.meta); telefono(); dice('voybus.e.para', { j: CASA }); pasajero(); proxima(); },
   pausa() {},
   avanza(dt, kk) {
     k = kk; let vivo = false; if (!S.corre && S.tl < 90 && !this.contada) return false;
@@ -194,13 +194,14 @@ escena.monta = ({ ventana, hoja }) => {
     <div class="vb-tel">${telHTML(true)}</div>
     <div class="vb-zoom" data-control><button type="button" data-zoom="1" data-t-aria="voybus.pasajero.acercar">+</button><button type="button" data-zoom="-1" data-t-aria="voybus.pasajero.alejar">−</button></div>
     <button type="button" class="vb-seguir" data-t="voybus.pasajero.seguir" hidden></button>
-    <form class="vb-pasajero" data-control data-solido><label for="vb-donde" data-t="voybus.pasajero.donde"></label><div class="vb-fila"><select id="vb-donde"></select><button class="boton" type="submit"></button></div><p class="estado"><span data-estado="voybus" aria-live="polite"></span> <span data-t="voybus.simulada"></span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" data-t="voybus.osm"></a></p></form>`;
+    <form class="vb-pasajero" data-control data-solido><div class="vb-cabeza"><label for="vb-donde" data-t="voybus.pasajero.donde"></label><div class="vb-sentido" role="group" data-t-aria="voybus.pasajero.sentido"><button type="button" data-sentido="0" data-t="voybus.pasajero.ida"></button><button type="button" data-sentido="1" data-t="voybus.pasajero.vuelta"></button></div></div><div class="vb-fila"><select id="vb-donde"></select><button class="boton" type="submit"></button></div><p class="estado"><span data-estado="voybus" aria-live="polite"></span> <span data-t="voybus.simulada"></span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" data-t="voybus.osm"></a></p></form>`;
   hoja.innerHTML = hojaDe('voybus', { capturas: ['mapa', 'lineas', 'vincular', 'conductor', 'qr', 'monitoreo'], dato: `${REPO}/blob/main/backend/src/database/data/antofagasta.json`, repo: REPO });
   ui = { sel: ventana.querySelector('select'), pedir: ventana.querySelector('form .boton'), seguir: ventana.querySelector('.vb-seguir'), tel: ventana.querySelector('.vb-tel'), H: null };
   M.traduce(ventana); M.traduce(hoja); telefono(); proxima(); pasajero(); if (S.dice) dice(...S.dice);
   ventana.querySelector('form').onsubmit = e => { e.preventDefault(); if (sigue() < 0) { S.s = 0; S.v = 0; S.pide = []; S.hasta = -1; telefono(); proxima(); dice('voybus.e.toca'); pasajero(); } else pide(+ui.sel.value); suelta(true); M.pide(); };
   ventana.querySelector('button[data-avanzar]').onclick = () => { S.hasta = sigue(); suelta(true); proxima(); dice('voybus.e.avanza', { j: S.hasta }); M.pide(); };
-  ventana.querySelectorAll('[data-linea]').forEach(b => { b.onclick = () => { elige(+b.dataset.linea); const q = b.parentElement; q.scrollTo({ left: b.offsetLeft - (q.clientWidth - b.offsetWidth) / 2, behavior: quieto() ? 'instant' : 'smooth' }); }; }); marca();
+  ventana.querySelectorAll('[data-linea]').forEach(b => { b.onclick = () => { elige(+b.dataset.linea); const q = b.parentElement; q.scrollTo({ left: b.offsetLeft - (q.clientWidth - b.offsetWidth) / 2, behavior: quieto() ? 'instant' : 'smooth' }); }; });
+  ventana.querySelectorAll('[data-sentido]').forEach(b => { b.onclick = () => { if (+b.dataset.sentido !== A.s) elige(A.l, +b.dataset.sentido); }; }); marca();
   const zoom = (d, x, y) => { const s = limita(Math.exp(cam.ls.meta) * d, M.celular ? .06 : .1, 1.4), z = zona(); if (x !== undefined) { const [a, b] = mundo(x, y), r = V.s / s, [ca, cb] = mundo(z.x, z.y); cam.x.meta = a + (ca - a) * r; cam.y.meta = b + (cb - b) * r; suelta(false); } cam.ls.meta = Math.log(s); M.pide(); };
   ventana.querySelectorAll('[data-zoom]').forEach(b => { b.onclick = () => zoom(+b.dataset.zoom > 0 ? 1.6 : 1 / 1.6); });
   ui.seguir.onclick = () => { suelta(true); M.pide(); };
@@ -236,6 +237,6 @@ escena.abre = q => {
 M.alCambiar.add(() => { colorClave = ''; });
 /* El mapa pesa más que el resto de la escena, así que llega después de que la página ya se puede leer y usar */
 const luego = () => (window.requestIdleCallback || setTimeout)(() => trae().catch(() => {}), { timeout: 1500 }); document.readyState === 'complete' ? luego() : addEventListener('load', luego, { once: true });
-export { S as estadoVoybus, idioma };
+export { S as estadoVoybus, recorre as viajeVoybus, idioma };
 /* Para las pruebas: dónde está la cámara y en qué punto de la pantalla queda una parada que todavía no pasa */
-export const camaraVoybus = () => { const j = sigue() + 1; return { linea: A.cod, micro: px(...en(S.s)), x: cam.x.v, y: cam.y.v, s: V.s, adelante: px(wx(A.ids[j]), wy(A.ids[j])) }; };
+export const camaraVoybus = () => { const j = sigue() + 1; return { linea: A.cod, sentido: A.s, micro: px(...en(S.s)), x: cam.x.v, y: cam.y.v, s: V.s, adelante: px(wx(A.ids[j]), wy(A.ids[j])) }; };

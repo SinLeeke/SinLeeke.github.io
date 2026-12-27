@@ -25,7 +25,7 @@ const sale = {
   nombres: d.paraderos.map(p => nombre(p.nombre)).join('|'),
   lineas: d.lineas.map(l => [l.codigo, l.color, nombre(l.nombre)]),
   recorridos: d.recorridos.filter(r => r.variante === 0).map(r => [L.indexOf(r.linea), r.sentido === 'Ida' ? 0 : 1, plano(simple(r.shape.map(q => m(...q)), 6))]),
-  paradas: L.map(l => d.recorridos.find(r => r.linea === l && r.sentido === 'Ida' && r.variante === 0).paraderos.map(p => idx.get(p))), // los paraderos de la ida de cada línea, en orden
+  paradas: L.map(l => ['Ida', 'Vuelta'].map(s => d.recorridos.find(r => r.linea === l && r.sentido === s && r.variante === 0).paraderos.map(p => idx.get(p)))), // los paraderos de la ida y de la vuelta de cada línea, en orden
 };
 fs.writeFileSync(path.join(aqui, 'voybus.js'), `/* Generado por generar-voybus.mjs con la red de VoyBus (${d.fuente}). Metros desde el centro: x al este, y al sur. */\nexport default ${JSON.stringify(sale)};\n`);
 console.log('paraderos', sale.xy.length / 2, 'recorridos', sale.recorridos.length, 'KB', (fs.statSync(path.join(aqui, 'voybus.js')).size / 1024).toFixed(1));
