@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-7elEwmrU/wJatfldW5rmfkeCanRtNoZjYoPvju0pVMU=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://cielo.sinleeke.workers.dev; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hRv+DQtAhALbHRsgwAUCzcf2Hj4JOOs+l+F50osX/Lg=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://cielo.sinleeke.workers.dev; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Juan José Gómez Vergara · Portafolio</title>
 <meta name="description" content="Estudiante de Ingeniería en Computación. Aquí puedes ver y probar mis proyectos.">
@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="sitio/escenas/visitas.css">
 <link rel="modulepreload" href="sitio/sitio.js">
 <link rel="modulepreload" href="sitio/motor.js">
+<link rel="modulepreload" href="sitio/intro.js">
 <link rel="modulepreload" href="sitio/trama.js">
 <link rel="modulepreload" href="sitio/idioma.js">
 <link rel="modulepreload" href="sitio/colores.js">
@@ -46,6 +47,9 @@ d.dataset.contrast=s.contrast||(matchMedia('(prefers-contrast: more)').matches?'
 d.dataset.links=s.links||'normal';d.dataset.spacing=s.spacing||'normal';d.dataset.size=s.size||1;
 d.dataset.motion=s.motion||(matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'normal');
 var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset.lang=l;d.lang=l;d.classList.add('js');
+/* Intro solo la primera vez por visita, sin # ni movimiento reducido ni volver con atrás; si el JS tarda, se suelta sola */
+var vista=0,nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;try{vista=sessionStorage.getItem('jj-intro')==='1'}catch(e){}
+if(!vista&&d.dataset.motion!=='reduce'&&location.hash.length<=1&&nav!=='back_forward'){d.classList.add('intro');window.__introFin=setTimeout(function(){d.classList.remove('intro')},1500)}
 /* Los cortes de ancho crecen con la letra: con A++ un 1024 se arma como celular, igual que con el zoom. Los de alto no: achican textos. Acostado no se escala, ya está ajustado aparte. El max-width se calcula desde el píxel siguiente, para que no quede un ancho que no entra ni en max ni en min */
 (window.cortes=function(){var k=innerHeight>500?(+d.dataset.size||1):1;[].forEach.call(document.styleSheets,function(h){try{[].forEach.call(h.cssRules,function(r){if(!r.media)return;var o=r.corte||(r.corte=r.media.mediaText),n=k==1?o:o.replace(/(max-|min-)(width: )([\d.]+)px/g,function(_,m,a,v){return m+a+(m=='max-'?(+v+1)*k-.02:v*k)+'px'});if(r.media.mediaText!==n)r.media.mediaText=n})}catch(e){}});return k})()})()
 </script>

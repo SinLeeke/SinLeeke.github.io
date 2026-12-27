@@ -74,3 +74,4 @@ function gira(ahora) {
   if (antes && ahora - antes < PASO - 4) return; reloj += antes ? Math.min(.1, (ahora - antes) / 1000) : 0; antes = ahora; if (!M.pedido && performance.now() - hecho > 12) dibuja(); // si el motor la dibuja en este cuadro, basta con mover el reloj: si no, un celular lento la dibujaría dos veces
 }
 export const estado = () => ({ reloj, parada: parada() }); // para las pruebas
+export const rejilla = () => ({ paso, cols, filas }); // para que la intro nazca de los mismos puntos

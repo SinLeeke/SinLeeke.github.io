@@ -24,7 +24,7 @@ const CALLES = (() => { const g = new Map(); NOMBRE.forEach((x, i) => { const c 
 const APARECE = Array.from({ length: n }, (_, i) => tramo(-11500, 6500, wy(i)) * .75 + ((i * 7919) % 101) / 101 * .15);
 const Y0 = -15989, corto = s => s.replace('Juan José Latorre', 'Latorre').replace('Av. Pedro Aguirre Cerda', 'Pedro Aguirre Cerda');
 
-const S = { tl: 0, corre: false, s: 0, v: 0, para: 0, pide: [], casa: false, linea: -1, dice: null, anillo: 0, donde: -1, num: 0, prox: -1, tprox: 0, hasta: -1, llega: 1 };
+const S = { tl: 0, puestos: false, corre: false, s: 0, v: 0, para: 0, pide: [], casa: false, linea: -1, dice: null, anillo: 0, donde: -1, num: 0, prox: -1, tprox: 0, hasta: -1, llega: 1 };
 const cam = { ls: new Resorte(Math.log(.4), .4), x: new Resorte(0, .55), y: new Resorte(0, .55), sigue: true }, V = { s: 1, cx: 0, cy: 0, ox: 0, oy: 0, giro: true };
 let ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; // la ruta que manda se dibuja al final, encima de las otras
 let casa = null, tel = null, ui = null, k = 0, colorClave = '', col = [], colTxt = [];
@@ -117,10 +117,11 @@ const escena = {
     const c = document.querySelector('#voybus .vb-casa'), q = c.firstElementChild, t = c.parentElement.getBoundingClientRect(), v = c.style.transform; c.style.transform = ''; const r = q.getBoundingClientRect(), z = getComputedStyle(q); c.style.transform = v;
     tel = r.width ? { x: r.left, y: r.top - t.top, w: r.width, h: r.height, r: parseFloat(z.borderRadius), g: parseFloat(z.paddingLeft), b: z.getPropertyValue('--caja').trim().toLowerCase(), f: z.getPropertyValue('--papel').trim().toLowerCase() } : null; // el teléfono de la portada, para que el lienzo pueda tomar su lugar
   },
-  arranca() { // de cero, y si se corta a la mitad parte desde lo que se ve
-    cambia(0, 0); Object.assign(S, { llega: 1, tl: S.tl > 3 ? 2.7 : 0, corre: true, s: 0, v: 0, para: 0, pide: [], casa: true, hasta: -1, linea: -1, anillo: 0 }); this.contada = true; telefono(); dice(S.tl ? 'voybus.e.parte' : 'voybus.e.paraderos', S.tl ? { j: 0 } : null);
+  preparaIntro() { S.puestos = true; },
+  arranca(puestos = false) { // de cero, y si se corta a la mitad parte desde lo que se ve
+    cambia(0, 0); Object.assign(S, { llega: 1, puestos: !!puestos, tl: puestos ? 1 : S.tl > 3 ? 2.7 : 0, corre: true, s: 0, v: 0, para: 0, pide: [], casa: true, hasta: -1, linea: -1, anillo: 0 }); this.contada = true; telefono(); dice(puestos ? 'voybus.e.lineas' : S.tl ? 'voybus.e.parte' : 'voybus.e.paraderos', !puestos && S.tl ? { j: 0 } : null);
   },
-  final() { cambia(0, 0); Object.assign(S, { llega: 1, linea: -1, tl: 99, corre: false, s: A.metro[CASA], v: 0, para: 0, casa: false, hasta: -1, anillo: 0, pide: [{ j: CASA, e: 'atendida', id: ++S.num, t: 9, hora: ahora() }] }); apunta(); cam.x.fija(cam.x.meta); cam.y.fija(cam.y.meta); telefono(); dice('voybus.e.para', { j: CASA }); pasajero(); proxima(); },
+  final() { cambia(0, 0); Object.assign(S, { llega: 1, puestos: false, linea: -1, tl: 99, corre: false, s: A.metro[CASA], v: 0, para: 0, casa: false, hasta: -1, anillo: 0, pide: [{ j: CASA, e: 'atendida', id: ++S.num, t: 9, hora: ahora() }] }); apunta(); cam.x.fija(cam.x.meta); cam.y.fija(cam.y.meta); telefono(); dice('voybus.e.para', { j: CASA }); pasajero(); proxima(); },
   pausa() {},
   avanza(dt, kk) {
     k = kk; let vivo = false; if (!S.corre && S.tl < 90 && !this.contada) return false;
@@ -145,7 +146,7 @@ const escena = {
   puntos(b, fin) {
     const tl = fin ? 99 : S.tl, r0 = mete(M.celular ? 1.7 : 2.5, M.celular ? 4 : 5, k), foco = suave(tramo(3, 3.5, tl)), pedidas = new Set(S.pide.filter(p => p.e !== 'atendida').map(p => A.ids[p.j])), sel = S.linea >= 0;
     for (let i = 0; i < n; i++) {
-      const [x, y] = px(wx(i), wy(i)), a = sale(tramo(APARECE[i], APARECE[i] + .35, tl)), suya = A.de.has(i); b.x[i] = x; b.y[i] = y;
+      const [x, y] = px(wx(i), wy(i)), a = S.puestos || fin ? 1 : sale(tramo(APARECE[i], APARECE[i] + .35, tl)), suya = A.de.has(i); b.x[i] = x; b.y[i] = y;
       b.r[i] = r0 * a * (suya ? 1.15 : 1) * (pedidas.has(i) ? 1.9 : 1) * (i === S.donde ? 1.6 : 1); b.a[i] = suya ? 1 : mete(1, sel ? .4 : .72, foco); b.c[i] = pedidas.has(i) || i === S.donde ? 1 : 0;
     }
   },
@@ -164,7 +165,7 @@ const escena = {
   sigue(q, cajas, tope) { const c = document.querySelector('#voybus .vb-casa'); c.parentElement.classList.toggle('viaja', !!cajas); if (!cajas) lleva(c); else if (tel) lleva(c, tel, cajas[0], tope, 1 - tramo(.02, .24, q)); },
   debajo(c, a, viaja) { // el mapa y encima las líneas, cada una en su color oficial
     if (viaja) return; tine();
-    S.mapa = mapa(c, a, V, k < .0005);
+    S.mapa = mapa(c, a * (M.introMapa ?? 1), V, k < .0005);
     const foco = suave(tramo(3, 3.5, S.tl)), g = V.giro, s = V.s; c.save();
     if (g) c.transform(0, -s, s, 0, V.ox - V.cy * s, V.oy + V.cx * s); else c.transform(s, 0, 0, s, V.ox - V.cx * s, V.oy - V.cy * s);
     c.lineJoin = c.lineCap = 'round';

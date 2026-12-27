@@ -3,6 +3,7 @@
 import { paleta, mezcla, luz } from './colores.js';
 import { Tejido } from './viaje.js';
 import * as trama from './trama.js';
+import * as intro from './intro.js';
 
 const raiz = document.documentElement, $ = s => document.querySelector(s);
 export const quieto = () => raiz.dataset.motion === 'reduce';
@@ -60,6 +61,7 @@ function rumbo(ea, eb, a, b, da, mira) { // da: cuánto está corrida la que se 
 }
 export function mide() {
   M.antesDeMedir?.();
+  const enIntro = raiz.classList.contains('intro'); if (enIntro) raiz.classList.add('intro-mide');
   const cual = [raiz.dataset.size, innerHeight > 500, document.styleSheets.length].join(); if (cual !== cualCorte) { cualCorte = cual; corte = window.cortes?.() || 1; } // va antes de medir nada: con la letra grande cambia el diseño entero. Recorre todo el CSS, así que solo si algo cambió
   for (const e of enCamino) e.sigue?.(0, null, 0); enCamino = []; // lo que va en camino vuelve a su lugar, para medirlo ahí
   // lo de arriba se encogió y el navegador recortó el scroll: donde se estaba ya no existe (Contacto, al llegar los dibujos de Visitas). Según llegue antes la medida o el cuadro, ese lugar está en M.y o en M.yAntes
@@ -77,7 +79,7 @@ export function mide() {
     e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; conColor(s.id, () => { e.mide?.(M); }); // con sus colores
   }
   if (M.abierta) scrollTo({ top: M.secciones.find(s => s.id === M.abierta).tope, behavior: 'instant' }); // al girar el teléfono con un proyecto abierto, la página de atrás sigue en su sección
-  trama.mide(M); tejido = null; parejas.clear(); rumbos.clear(); tejidos.clear(); M.u.fija(posicion()); M.pide();
+  trama.mide(M); if (intro.activa() && M.escenas.voybus) { const vb = M.escenas.voybus; vb.puntos(vb.b, true); intro.mide(M, vb.b); } if (enIntro) raiz.classList.remove('intro-mide'); tejido = null; parejas.clear(); rumbos.clear(); tejidos.clear(); M.u.fija(posicion()); M.pide();
   M.alMedir.forEach(g => g());
 }
 /* En qué escena va el scroll: 0 la primera, 1 la segunda, y con decimales entre medio */
@@ -161,13 +163,15 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   const max = M.secciones.length - 1, u = limita(M.u.v, 0, max), i = Math.min(Math.floor(u), Math.max(0, max - 1)), f = max ? u - i : 0, k = limita(M.k.v);
   const cerca = Math.round(u), firme = Math.abs(M.u.meta - Math.round(M.u.meta)) < .02 && Math.abs(u - cerca) < .02, act = M.escenas[M.secciones[cerca].id];
   colores(i, f); { const s = M.secciones[cerca]; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && M.y > s.tope + 8); raiz.classList.toggle('pasa-bajo', !M.abierta && s.alto > M.alto + 8); } // al leer una sección larga, el menú y la lista llevan fondo; donde el texto puede pasar bajo la lista, ella siempre
+  if (intro.activa()) { if (M.u.meta > .02 || M.abierta) intro.corta(); vivo = intro.avanza(dt) || vivo; }
+  M.introMapa = intro.mapa();
   // la historia parte cuando la escena ya está en su lugar, y solo la primera vez
   if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; marcaLista(M.secciones[cerca].id); }
-  if (firme && act && !act.contada) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
+  if (firme && act && !act.contada && !(intro.activa() && act.id === 'voybus')) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
 
   const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > .001);
   ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, M.ancho, M.altoLienzo); trama.pinta(i, f, M.color.fondo, suColor, k);
-  let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); } vivo = vivas || vivo;
+  let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); if (e.id === 'voybus' && intro.activa()) intro.aplica(e.b); } vivo = vivas || vivo;
   const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
   for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
   if (vivas && !pb) for (const c of parejas.keys()) if (c.split(' ').includes(pa[0].id)) { parejas.delete(c); rumbos.delete(c); tejidos.delete(c); } // la historia cambió lo que hay: se vuelven a buscar cuando descanse
@@ -180,7 +184,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   if (va) { va.pintaLineas(ctx, true); va.pintaPiezas(ctx, true); } pares.forEach(p => capa('encima', p));
 
   // los textos siguen al dedo: se van y llegan con el scroll real, no con el resorte
-  M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : .74, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
+  M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : .74, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a === '1.000' ? '' : a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
   proyecto(k);
   if (!vivo && !pb) adelanta(); return vivo;
 }
@@ -199,6 +203,7 @@ function proyecto(k) {
   ventana.querySelectorAll('[data-control]').forEach(e => { e.style.opacity = tramo(.5, 1, k); });
 }
 export function abrir(id, { historia = true, desde = document.activeElement } = {}) {
+  if (intro.activa()) { intro.corta(); if (id === 'voybus' && M.escenas.voybus && !M.escenas.voybus.contada) M.escenas.voybus.arranca(true); }
   const e = M.escenas[id]; if (!e && M.trae) { M.trae(id)?.then(() => abrir(id, { historia, desde })); return; } if (!e?.monta || M.abierta === id) return;
   prepara(id); caja.dataset.id = id;
   const s = M.secciones.find(s => s.id === id); if (Math.abs(scrollY - s.tope) > 2) scrollTo({ top: s.tope, behavior: 'instant' });
@@ -218,7 +223,7 @@ caja.addEventListener('focusin', e => { if (!$('#hoja').contains(e.target) && e.
 document.addEventListener('click', e => { const b = e.target.closest('[data-abrir]'); if (b) { e.preventDefault(); abrir(b.dataset.abrir, { desde: b }); } const v = e.target.closest('[data-otra-vez]'), s = v && M.escenas[v.dataset.otraVez]; if (s) { quieto() ? s.final() : s.arranca(); M.pide(); } });
 
 /* ---------- moverse: lista, flechas, Enter y Esc ---------- */
-export const ir = id => { const s = M.secciones.find(s => s.id === id); if (!s) return; if (M.abierta) cerrar(); scrollTo({ top: s.tope, behavior: quieto() ? 'instant' : 'smooth' }); };
+export const ir = id => { if (intro.activa()) intro.corta(); const s = M.secciones.find(s => s.id === id); if (!s) return; if (M.abierta) cerrar(); scrollTo({ top: s.tope, behavior: quieto() ? 'instant' : 'smooth' }); };
 const marcaLista = id => document.querySelectorAll('[data-ir]').forEach(a => a.dataset.ir === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
 document.addEventListener('click', e => { const a = e.target.closest('[data-ir]'); if (!a) return; e.preventDefault(); a.closest('[popover]')?.hidePopover(); ir(a.dataset.ir); });
 addEventListener('keydown', e => {
@@ -239,10 +244,12 @@ portada.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') re
 
 /* ---------- arranque ---------- */
 export function enciende() {
+  const conIntro = intro.inicia(M, puestos => { const vb = M.escenas.voybus; if (vb && !vb.contada && !quieto() && !M.abierta && M.u.meta < .02) { vb.contada = true; vb.arranca(puestos); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara('voybus'); }, { timeout: 2000 }); } });
+  if (conIntro && M.escenas.voybus) M.escenas.voybus.preparaIntro?.();
   mide(); let w = innerWidth, h = innerHeight, id = 0;
   addEventListener('scroll', M.pide, { passive: true });
   addEventListener('resize', () => { if (M.celular && innerWidth === w && Math.abs(innerHeight - h) < 140) return; w = innerWidth; h = innerHeight; clearTimeout(id); id = setTimeout(mide, 60); }); // la barra del navegador del celular no cuenta
   document.fonts.load('600 15px "Hanken Grotesk"').then(M.pide); let largo = portada.offsetHeight; new ResizeObserver(() => { if (Math.abs(portada.offsetHeight - largo) > 1) { largo = portada.offsetHeight; mide(); } }).observe(portada); // al llegar la letra o cambiar un texto
-  new MutationObserver(l => { M.color = null; if (l.some(m => m.attributeName === 'data-motion') && quieto()) Object.values(M.escenas).forEach(e => { if (e.contada) e.final(); }); requestAnimationFrame(mide); }).observe(raiz, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-motion', 'data-lang', 'data-spacing', 'data-size'] });
+  new MutationObserver(l => { M.color = null; if (l.some(m => m.attributeName === 'data-motion') && quieto()) { intro.terminaYa(); Object.values(M.escenas).forEach(e => { if (e.contada) e.final(); }); } requestAnimationFrame(mide); }).observe(raiz, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-motion', 'data-lang', 'data-spacing', 'data-size'] });
   const id0 = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id0 && M.escenas[id0]) { M.escenas[id0].contada = true; M.escenas[id0].final(); abrir(id0, { historia: false }); M.k.fija(1); }
 }
