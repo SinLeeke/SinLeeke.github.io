@@ -2,11 +2,21 @@
 
 Lee antes `AGENTS.md`, `docs/mover.md`, `docs/diseno.md`, `.orquestar/escenas.md` y `.orquestar/encargos/nube.md` (entorno y pruebas). Se parte de `claude/teatro-base` y se trabaja en `claude/teatro`. En los commits firma con el modelo que eres.
 
+## Reparto (manda sobre el resto del encargo)
+
+La sala la rehace otro agente en un equipo con tarjeta de video: geometría, materiales, luz y horneado. Sube a `claude/teatro-escena`, en `.orquestar/teatro/`. **Tú no edites nada de `.orquestar/teatro/`** ni hornees. Lo tuyo es el visor, la integración y las pruebas (partes 1 y 3), y de la parte 2 lo que depende del dibujo: brillo, tela, niebla, tono, grano, bordes y nitidez.
+
+- Parte con la exportación de `.orquestar/teatro/web/`. Haz que el visor lea todo del manifiesto `sala.json` (mallas, materiales, texturas, luces, instancias, cantidad de mapas de luz), sin nada fijo en el código, porque la sala nueva va a traer más piezas.
+- Antes de cada parte, y al final, haz `git fetch origin claude/teatro-escena`. Si trae una exportación nueva, intégrala con un merge, copia `web/` a `assets/teatro/` y vuelve a mirar todas las vistas. Lee `.orquestar/teatro/FORMATO.md` si existe: ahí se anotan los cambios de formato.
+- Lo que veas mal en la sala va a `pruebas/teatro/para-la-escena.md`, con la butaca y hacia dónde se mira.
+- Si al terminar lo tuyo la sala nueva no ha llegado, entrega con la que haya y dilo en el informe.
+
 ## Qué pidió Juan, textual
 
 - "el see the view me gustaria que fuera mas realista, corte que fuera un escenario real no uno ficticio modelado 3d sino algo ya que parezca un escenario al que yo pueda ir (siguiendo la misma distribucion de asientos)"
 - Al ver seis imágenes, una por zona: "Que sea un pov de cada asiento, parecen fotos anguladas manito"
 - "y que sea en 1080p porfavor se veia en mala calida"
+- Al ver esta sala: "FALTA MAS REALISMO EN LOS DETALLES NO PARECE UN ESCENARIO REAL SINO MODELADO EN 3D"
 - "pero que se pueda mover la camara del pov, no me sirve que sea una imagen simplemente ahi"
 
 Traducido: al apretar "Ver desde aquí" estás sentado en esa butaca, ves los respaldos de adelante y el escenario al tamaño, lado y altura que le tocan, puedes mirar alrededor, y se ve nítido y creíble. Reemplaza las seis imágenes de `assets/img/divine/`.
