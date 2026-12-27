@@ -122,6 +122,14 @@ prueba('girar el teléfono con un proyecto abierto', { ...CEL, hash: '#abrir-voy
   await p.evaluate(async () => { const m = await import('/sitio/motor.js'); m.cerrar(); await m.M.trae('rocas'); m.abrir('rocas', { desde: null }); }); await p.waitForTimeout(1200); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(900);
   ok('la página de atrás sigue en su sección', await p.evaluate(() => Math.abs(scrollY - document.querySelector('#rocas').offsetTop) < 2));
 });
+prueba('flechas: se llega de la primera pantalla a la última y de vuelta', { ...PC, reducedMotion: 'reduce' }, async (p, ok) => {
+  await p.waitForTimeout(700); const donde = () => p.evaluate(async () => { const { M } = await import('/sitio/motor.js'); return M.secciones[Math.round(M.u.meta)].id; }), total = await p.locator('section[data-escena]').count();
+  for (let i = 1; i < total; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150); } ok('derecha llega al final', await donde() === 'contacto', await donde());
+  for (let i = 1; i < total; i++) { await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150); } ok('izquierda vuelve al inicio', await donde() === 'voybus', await donde());
+});
+prueba('VoyBus abierto con la micro andando: la lista no ofrece paraderos que ya pasó', { ...PC, hash: '' }, async (p, ok) => {
+  await p.waitForTimeout(4500); await p.locator('[data-abrir=voybus]').click(); await p.waitForTimeout(700); await p.locator('.vb-pasajero button[type=submit]').click(); await p.waitForTimeout(150); const e = await p.locator('.vb-pasajero [data-estado]').textContent(); ok('acepta el que viene elegido', !/ya pas/.test(e), e);
+});
 prueba('celular: botones de 44 px', { ...CEL, hash: '#abrir-voybus', reducedMotion: 'reduce' }, async (p, ok) => {
   const chicos = () => p.evaluate(() => [...document.querySelectorAll('button,a,select')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && !e.closest('[inert]') && !e.closest('.estado') && !e.classList.contains('salta') && getComputedStyle(e).visibility !== 'hidden' && (r.height < 43.5 || r.width < 43.5); }).map(e => `${e.textContent.trim().slice(0, 20) || e.ariaLabel} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`)); ok('en VoyBus abierto', !(await chicos()).length, (await chicos()).join(' | '));
   await p.click('#volver'); await p.waitForTimeout(200); for (const m of ['proyectos', 'cv', 'contacto', 'ajustes']) { await p.click(`[popovertarget=p-${m}]`); await p.waitForTimeout(150); ok(`en ${m}`, !(await chicos()).length, (await chicos()).join(' | ')); await p.keyboard.press('Escape'); }

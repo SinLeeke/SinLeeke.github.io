@@ -171,3 +171,4 @@ main { position: relative; z-index: 1; }
   html:is([data-size='1.25'], [data-size='1.5']) #ventana .tel-lugar { display: none; }
   html:is([data-size='1.25'], [data-size='1.5']) #ventana .vb-tel { right: 64px; }
 }
+#sobre a, [data-enlaces] :is(a, button), [data-cv] a { scroll-margin-bottom: 6rem; } /* con teclado, que el foco no quede debajo del menú fijo */

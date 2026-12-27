@@ -206,6 +206,7 @@ export function cerrar({ historia = true } = {}) {
 }
 addEventListener('popstate', () => { if (volviendo) { volviendo = false; const v = M.abierta && `#abrir-${M.abierta}`; if (v && location.hash !== v) history.pushState({ abierta: M.abierta }, '', v); return; } const id = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id) abrir(id, { historia: false }); else cerrar({ historia: false }); });
 volver.onclick = () => cerrar();
+caja.addEventListener('focusin', e => { if (!$('#hoja').contains(e.target) && e.target.matches(':focus-visible')) caja.scrollTop = 0; }); // con teclado, lo que está detrás de la hoja se vuelve a ver al enfocarlo
 document.addEventListener('click', e => { const b = e.target.closest('[data-abrir]'); if (b) { e.preventDefault(); abrir(b.dataset.abrir, { desde: b }); } const v = e.target.closest('[data-otra-vez]'), s = v && M.escenas[v.dataset.otraVez]; if (s) { quieto() ? s.final() : s.arranca(); M.pide(); } });
 
 /* ---------- moverse: lista, flechas, Enter y Esc ---------- */
@@ -219,7 +220,7 @@ addEventListener('keydown', e => {
   if (M.abierta || e.target.closest?.('input,select,textarea,[role=slider]')) return;
   if (e.key === 'Enter' && !en) { const id = M.secciones[Math.round(M.u.meta)]?.id; if (M.escenas[id]?.monta) { e.preventDefault(); abrir(id); } return; }
   const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
-  const j = Math.round(M.u.meta), s = M.secciones[j]; if (e.key.length > 7 && s.alto > M.alto + 8 && (d > 0 ? scrollY + M.alto < s.tope + s.alto - 4 : scrollY > s.tope + 4)) return; // una sección larga se lee con el scroll normal
+  const j = Math.round(M.u.meta), s = M.secciones[j]; if (/Up|Down/.test(e.key) && s.alto > M.alto + 8 && (d > 0 ? scrollY + M.alto < s.tope + s.alto - 4 : scrollY > s.tope + 4)) return; // una sección larga se lee con el scroll normal
   const q = M.secciones[limita(j + d, 0, M.secciones.length - 1)]; if (q !== s) { e.preventDefault(); ir(q.id); }
 });
 

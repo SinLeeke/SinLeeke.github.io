@@ -132,7 +132,7 @@ const escena = {
     if (S.para > 0) { S.para -= dt; vivo = true; if (S.para <= 0) pasajero(); }
     else if (meta !== null && S.tl > 3.4) { const d = meta - S.s, tope = Math.min(vm, Math.sqrt(2 * ac * Math.max(0, d)) + 12); S.v += limita(tope - S.v, -ac * 3 * dt, ac * dt); S.s = Math.min(meta, S.s + S.v * dt); vivo = true; if (meta - S.s < .8 && p) { S.v = 0; S.para = 1.1; S.anillo = p.solo ? 0 : 1; p.e = 'atendida'; S.casa = false; S.corre = false; S.hasta = -1; dice(p.solo ? 'voybus.e.quedo' : 'voybus.e.para', { j: p.j }); telefono(); proxima(); } }
     for (const q of S.pide) if (q.e === 'pendiente') { q.t += dt; vivo = true; if (q.t > 1.3 && !q.av) { q.av = true; dice('voybus.e.llega'); } if (q.t > (k > .5 ? 4 : 2.2)) { q.e = 'reconocida'; telefono(); } }
-    if ((S.tprox += dt) > .28 && sigue() !== S.prox) { S.tprox = 0; proxima(); } // el letrero cambia como mucho cuatro veces por segundo
+    if ((S.tprox += dt) > .28 && sigue() !== S.prox) { S.tprox = 0; proxima(); if (document.activeElement !== ui?.sel) pasajero(); } // el letrero cambia como mucho cuatro veces por segundo; la lista de paraderos no, mientras alguien la usa
     if (S.llega < 1) { S.llega = Math.min(1, S.llega + dt / .35); vivo = true; }
     for (const r of REC) { // la elegida se prende y las demás se apagan de a poco
       const luz = S.linea < 0 ? 1 : r.l !== S.linea ? 0 : r === A.ruta ? 1 : .5, gordo = S.linea >= 0 && r === A.ruta ? 1 : 0, p = quieto() ? 1 : dt / .3, va = (v, m) => v < m ? Math.min(m, v + p) : Math.max(m, v - p);
