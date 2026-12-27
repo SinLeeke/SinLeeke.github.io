@@ -21,6 +21,7 @@ const n = SEMANAS.length, ANOS = SEMANAS.at(-1).a + 1; let tl = 0, corre = false
 /* Un punto en el borde de un cuadrado de lado 2, partiendo arriba a la izquierda y girando como un reloj */
 const borde = k => { const p = (k % 1) * 4, q = p % 1 * 2 - 1; return p < 1 ? [q, -1] : p < 2 ? [1, q] : p < 3 ? [-q, 1] : [-1, -q]; };
 let saliendo = false; // el motor pregunta cómo queda al terminar de leer
+const leido = () => saliendo ? G.fin : Math.min(M.y, G.fin); // hasta dónde se leyó; pasado el final se sale siempre igual, o la vuelta no sería la ida al revés
 const baja = () => saliendo ? 1 : G?.cal ? suave(tramo(G.desde, G.hasta, M.y)) : 0; // 0 con la foto, 1 en el calendario
 export default {
   set saliendo(v) { saliendo = v; },
@@ -30,7 +31,11 @@ export default {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, fAno = Math.round(limita(rem * .94, 13, 18)), fMes = Math.round(limita(rem * .78, 11, 15)), cab = Math.round(fMes + 12), izq = Math.round(fAno * 3.1 + 12);
     G = { x: f.left + l / 2, y: f.top - t.top + l / 2, l, paso, r: limita(paso * .2, 2, 4.2), cal: { x: c.left + izq, y: c.top - t.top + cab, col: (c.width - izq) / 52, fil: (c.height - cab) / ANOS, cab, fAno, fMes, izq }, desde: s.offsetTop + Math.max(40, c.top - t.top - innerHeight * 1.02), hasta: s.offsetTop + c.top - t.top + c.height - innerHeight * .72 };
     G.rc = Math.min(G.cal.col, G.cal.fil) * .3; marco = null; this.tapa();
-    const fin = s.offsetHeight - M.alto; G.filas = [...s.querySelectorAll('.sb-sabe :is(dl > div, h3)')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.bottom - t.top - .5, r.right]; }).filter(([, y]) => y > fin + 64 && y < fin + M.alto); // las rayas de la tabla que quedan a la vista al terminar de leer
+    G.arriba = s.offsetTop; G.fin = s.offsetTop + s.offsetHeight - M.alto; G.filas = [...s.querySelectorAll('.sb-sabe :is(dl > div, h3)')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.bottom - t.top - .5, r.right]; }); // las rayas de la tabla
+  },
+  /* Lo que se ve donde se está leyendo: las rayas de la tabla y, si asoma, el calendario */
+  aLaVista() {
+    const dy = leido() - G.arriba, ve = (a, b) => b - dy > 64 && a - dy < M.alto, { y, fil } = G.cal; return { filas: G.filas.filter(q => ve(q[1], q[1])), cal: ve(y, y + fil * ANOS) };
   },
   arranca() { tl = 0; corre = true; }, final() { tl = 9; corre = false; this.tapa(); },
   tapa() { if (foto) { const k = !this.contada && !corre ? 0 : sale(tramo(1.1, 1.9, tl)); foto.style.opacity = k * llega; } }, // la foto aparece cuando el marco ya está armado, sin nada encima
@@ -53,16 +58,24 @@ export default {
       ...MESES.slice(1, 12).map(s => ({ p: [x + s * w, y, x + s * w, y + h], g: 1, c: cMes, a: tramo(.8, 1, baja()) })), // llegan al final, con los nombres, para no cruzar el texto en el camino
     ];
   },
-  lineas() { return baja() < .5 ? this.cuadro().map((l, i) => i ? { ...l, pieza: 0 } : l) : G.filas.length ? G.filas.map(([a, y, b]) => ({ p: [a, y, b, y], g: 1, c: mezcla(M.color.fondo, M.color.tinta, .22), a: 1 })) : this.rayas(); },
-  piezas() { const l = baja() < .5 || !G.filas.length ? [[G.x - G.l / 2, G.y - G.l / 2, G.x + G.l / 2], [0, G.y + G.l / 2, 0]] : G.filas, x = l[0][0], w = Math.max(...l.map(q => q[2])) - x, y = l[0][1], h = Math.max(...l.map(q => q[1])) - y; return [{ id: 'marco', x, y, w, h: Math.max(h, 1), r: 0, f: null, b: null, a: 1 }]; },
+  lineas() {
+    if (baja() < .5) return this.cuadro().map((l, i) => i ? { ...l, pieza: 0 } : l);
+    const { filas, cal } = this.aLaVista(), r = filas.map(([a, y, b]) => ({ p: [a, y, b, y], g: 1, c: mezcla(M.color.fondo, M.color.tinta, .22), a: 1 })); return cal || !r.length ? [...this.rayas(), ...r] : r;
+  },
+  piezas() {
+    let x, y, w, h; const v = baja() < .5 ? null : this.aLaVista();
+    if (!v) [x, y, w, h] = [G.x - G.l / 2, G.y - G.l / 2, G.l, G.l];
+    else if (v.cal || !v.filas.length) [x, y, w, h] = [G.cal.x, G.cal.y, 52 * G.cal.col, G.cal.fil * ANOS];
+    else { x = v.filas[0][0]; y = v.filas[0][1]; w = Math.max(...v.filas.map(q => q[2])) - x; h = Math.max(...v.filas.map(q => q[1])) - y; }
+    return [{ id: 'marco', x, y, w, h: Math.max(h, 1), r: 0, f: null, b: null, a: 1 }];
+  },
   /* La foto espera quieta en su lugar y aparece cuando el marco ya está armado: ni se deforma ni se tapa */
   sigue(q, cajas, tope) { const s = document.querySelector('#sobre'); s.classList.toggle('viaja', !!cajas); const entra = cajas && (M.y < tope || (M.saltando && Math.abs(M.y - tope) <= 4)); llega = entra ? tramo(.76, .98, 1 - q) : 1; foto.style.transform = cajas && M.y < tope ? `translateY(${(M.y - tope).toFixed(1)}px)` : ''; this.tapa(); },
   debajo(c, a, viaja) {
     if (viaja) return; const j = quieto() ? Math.round(baja()) : baja(); if (!j || j === 1) { (j ? this.rayas() : this.cuadro()).forEach(l => pintaLinea(c, l, a)); return; }
     const clave = M.color.clave; if (marco?.clave !== clave) { marco = new Tejido({ l: this.cuadro(), p: [], dy: 0 }, { l: this.rayas(), p: [], dy: 0 }); marco.clave = clave; } marco.mueve(j, j); marco.pintaLineas(c);
   },
-  encima(c, a, viaja) { // los años de cada fila y los 12 meses arriba
-    if (viaja) return;
+  encima(c, a) { // los años de cada fila y los 12 meses arriba; en camino también, que se van y llegan de a poco
     const k = tramo(.8, 1, baja()); if (!k) return;
     const { x, y, col, fil, cab, fAno, fMes } = G.cal, alto = document.documentElement.dataset.contrast === 'high';
     c.globalAlpha = a * k; c.fillStyle = M.color.tinta; c.font = `600 ${fAno}px "Hanken Grotesk", sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'right';
