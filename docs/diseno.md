@@ -1,0 +1,77 @@
+# Decisiones de diseño y sus razones
+
+**Juan** marca lo que pidió él: no se cambia sin preguntarle. **Diseño** marca lo que se resolvió al construir: se puede mejorar si hay una razón mejor que la escrita aquí.
+
+## La idea
+
+> Un solo conjunto de puntos se reordena y forma cada proyecto. Cada punto es algo real.
+
+**Juan** pidió una página limpia, de corte Apple, que se pueda tocar y que no se parezca a otros portafolios. Quien la mira puede no saber de computación, así que en 5 segundos tiene que entender qué hace cada proyecto.
+
+De ahí sale la regla que ordena todo lo demás (**Diseño**): *cada pantalla es el lugar o la app de verdad, con sus datos y colores reales, y los puntos son las cosas que hay dentro*.
+
+| Pantalla | Qué es cada punto | Qué se puede hacer |
+|---|---|---|
+| VoyBus | un paradero de Antofagasta (746) | elegir línea, ida o vuelta, y pedir la parada |
+| La Divine | una butaca del teatro (447) | elegir, reservar y ver el escenario desde ahí |
+| UFC | una pelea que el modelo no conocía (628) | buscar un peleador, filtrar y ver el resultado |
+| Velo | una parte del nivel de cada frecuencia | mover las 10 bandas y cargar una canción propia |
+| Rocas | una muestra de la foto de una roca | fotografiar cuatro rocas y juntarlas |
+| Sobre mí | una semana desde que entró a la universidad | ver qué usa y saltar al proyecto donde lo usó |
+| Visitas | la trama de la hoja | dibujar y dejar el dibujo |
+| Contacto | un cuadro del código QR | abrir WhatsApp |
+
+La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si la respuesta es "nada, se ve bien", no va.
+
+## Contenido
+
+- **La app se muestra con su propia interfaz (Juan).** El primer teléfono de VoyBus usaba los colores del sitio y a Juan le pareció muy simple. Desde entonces los colores, letras y textos de una app salen de su repo.
+- **El mapa va debajo de las líneas (Juan).** Sin las calles y la costa, los recorridos eran rayas. Se dibuja suave, para que las líneas sigan siendo lo principal.
+- **Los textos vecinos se separan con una línea de 1 px (Juan).** También sirve un espacio claro, pero nunca dos textos pegados.
+- **Lo simulado se dice.** Cada escena tiene una línea que cuenta qué está pasando y avisa si los datos no son reales.
+- **"Qué le falta" es una sección fija (Diseño).** Decir que el modelo no le gana a las casas de apuestas, o que el pago es de prueba, hace más creíble el resto.
+- **Se presenta como "Estudiante de Ingeniería en Computación" (Juan),** sin universidad ni ciudad.
+- **La foto va normal (Juan).** Se probaron efectos sobre la cara y los rechazó. No volver a proponerlos.
+- **El sitio no trae música (Juan).** En Velo solo suena la canción que carga quien visita. No sale de su navegador y tiene límites de tipo, peso y duración.
+- **Los dibujos de Visitas se revisan (Juan).** Ninguno aparece hasta que él lo aprueba.
+
+## Cómo se ve
+
+- **Tres colores por pantalla:** fondo, tinta y toque, más sus mezclas. Están en `sitio/colores.js`, en claro y en oscuro, y salen de cada proyecto: el azul oficial de la 102, el terciopelo del teatro, los del predictor. Así cada pantalla tiene su carácter sin dejar de ser el mismo sitio.
+- **El toque es para lo que importa:** lo que se puede tocar o lo elegido. Si todo lleva color, nada destaca.
+- **Una letra, Hanken Grotesk, en cinco tamaños** (`--t1` a `--t5`). Otra letra solo entra dentro de una app real que la usa.
+- **Espacios en múltiplos de 8 px** y mucho aire. La figura es lo más grande de la pantalla.
+- **Fuera de lugar:** tarjetas repetidas, resplandores, degradados de adorno, partículas y efectos de fondo.
+- **Nombres directos (Juan).** Nada de llamar "la obra" a los proyectos ni metáforas parecidas.
+
+## Cómo se mueve
+
+- **Los mismos materiales forman lo siguiente (Juan).** Al bajar, los puntos, las líneas y las piezas que ya están en pantalla se mueven y se deforman hasta ser lo nuevo. La boca del teatro se vuelve el octágono, los postes de la jaula se vuelven las perillas del ecualizador y la hoja de Visitas se vuelve el QR. No se cambia una figura por otra con un desvanecido. Al subir, se recorre el mismo camino al revés.
+- **La figura se tiene que leer a mitad de camino (Diseño).** En la primera versión los puntos partían en desorden y a la mitad solo se veía ruido. Ahora los vecinos viajan juntos, los caminos no se cruzan y la partida es una ola en el sentido del viaje.
+- **Abrir y cerrar es un solo movimiento.** Un valor `k` va de 0 a 1 y vuelve por el mismo camino.
+- **Todo se puede interrumpir sin saltos.** Lo que la persona toca usa `Resorte`, que siempre parte de lo que se ve. Al arrastrar sigue al dedo, y al soltar conserva la velocidad. El rebote es raro y chico, y nunca va en un panel que se abre con un botón.
+- **Cada historia corre una vez, en menos de 9 segundos,** con inicio, desarrollo y resultado. Después la pantalla queda quieta y no gasta batería.
+- **La página no se gira, inclina ni sacude (Juan):** "parece transición de PowerPoint". Se mueve lo que está dentro.
+- **Con movimiento reducido** se muestra la imagen terminada.
+
+## Celular y accesibilidad
+
+- En celular la figura va arriba y los controles abajo, cerca del pulgar. Acostado, la figura va a un lado y los controles al otro.
+- Lo que se toca mide 44 px o más. El texto tiene contraste 4,5:1; los puntos y controles, 3:1.
+- Todo se usa con teclado, el foco siempre se ve y vuelve a donde estaba al cerrar.
+- La cámara del teléfono no puede tapar nada: usa `--izq` y `--der`.
+- El QR va oscuro sobre claro también en tema oscuro, porque muchos lectores no leen uno invertido.
+
+## Lo que quedó fuera
+
+El agujero negro, la red de fondo, la introducción y los juegos eran del sitio anterior y no calzaban con esta idea. **Los juegos siguen vivos en `juegos/`,** con sus direcciones de siempre, y cargan `assets/agujero.js`: no lo borres.
+
+## Para agregar un proyecto
+
+1. Busca qué objeto o lugar lo explica en 5 segundos y qué dato real es cada punto.
+2. Saca del repo del proyecto sus colores, letra, textos y datos.
+3. Escribe la historia en tres momentos: cómo parte, qué pasa y en qué termina.
+4. Elige una sola cosa que la persona pueda hacer con sus manos, y que sea lo que hace el proyecto.
+5. Piensa de qué líneas y piezas de la pantalla anterior nace la tuya, y en qué se convierten después.
+6. Copia la forma de `voybus.js`, cumple el contrato de `escenas.md` y agrega sus colores y textos.
+7. Escribe la hoja: qué problema resuelve, qué hizo Juan, cómo se usa, qué le falta, tecnologías y de dónde sale el dato.
