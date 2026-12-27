@@ -4,7 +4,7 @@
 /* ---------- el proyecto abierto: a la izquierda el visor (lienzo), a la derecha el cuaderno ---------- */
 .rc-panel {
   position: absolute; right: calc(var(--lado) - 24px); top: var(--cab, var(--barra)); bottom: calc(8.5rem + 16px); width: 29rem;
-  padding: 8px 8px 0; overflow-y: auto; scrollbar-width: none;
+  padding: 8px 8px 0; overflow-y: auto; scrollbar-width: none; will-change: opacity; /* aparece con k: así no repinta sus ocho fotos en cada cuadro */
   display: flex; flex-direction: column; gap: clamp(16px, 100svh - 53.5rem, 40px);
 }
 .rc-panel::-webkit-scrollbar { display: none; }

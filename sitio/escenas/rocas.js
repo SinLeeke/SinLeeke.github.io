@@ -225,7 +225,7 @@ function vuela(dt) {
   if (!vuelos.length) return false;
   for (const o of [...vuelos]) {
     if (o.espera > 0) { o.espera -= dt; if (o.espera > 0) continue; apunta(o); o.e.style.visibility = ''; }
-    const va = [o.x.paso(dt, .3), o.y.paso(dt, .3), o.s.paso(dt, .001)].some(Boolean); o.e.style.transform = `translate(${o.x.v.toFixed(2)}px,${o.y.v.toFixed(2)}px) translate(-50%,-50%) scale(${o.s.v.toFixed(4)})`;
+    const lejos = [o.x, o.y, o.s].map(r => { r.paso(dt, .001); return Math.abs(r.v - r.meta); }), va = lejos[0] > .8 || lejos[1] > .8 || lejos[2] > .012; o.e.style.transform = `translate(${o.x.v.toFixed(2)}px,${o.y.v.toFixed(2)}px) translate(-50%,-50%) scale(${o.s.v.toFixed(4)})`;
     if (!va) { o.e.remove(); vuelos = vuelos.filter(w => w !== o); guarda(o.q); }
   }
   return true;
