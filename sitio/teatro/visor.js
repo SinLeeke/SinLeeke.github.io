@@ -45,7 +45,7 @@ function porMaterial(bin, m) {
 }
 
 /* ---------- el visor ---------- */
-export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = false, quieto = () => false, alCambiar = () => {}, alPerder = () => {}, alFallar = () => {} }) {
+export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = false, quieto = () => false, teclas = lienzo, alCambiar = () => {}, alPerder = () => {}, alFallar = () => {} }) {
   base = new URL(base, document.baseURI);
   const opciones = { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' };
   const gl = lienzo.getContext('webgl2', opciones);
@@ -258,18 +258,24 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
     if (!v && V.fov !== V.fovMeta) { V.fov = quieto() ? V.fovMeta : mezcla(V.fov, V.fovMeta, 1 - Math.exp(-dt * 12)); if (Math.abs(V.fov - V.fovMeta) < .05) V.fov = V.fovMeta; sigue = true; }
     return sigue;
   }
+  /* En el sitio, el panel tapa un lado: la vista se centra en lo que queda libre */
+  let libre = null;
   const ancha = a => limita(1.15 / a, 1, 1.8);
+  const campo = (w, h) => Math.tan(V.fov / 2 * RAD) * (libre ? ancha(libre[2] / libre[3]) * h / libre[3] : ancha(w / h)); // media altura del campo, en tangente
+  function centra(cx, cy, ancho, alto) { libre = [cx, cy, Math.max(1, ancho), Math.max(1, alto)]; pide(); }
   const dirige = () => [Math.sin(V.yaw) * Math.cos(V.pitch), Math.cos(V.yaw) * Math.cos(V.pitch), Math.sin(V.pitch)];
   function matriz(w, h) {
     const f = dirige(), r = [Math.cos(V.yaw), -Math.sin(V.yaw), 0], u = cruz(r, f), p = V.pos;
-    const a = w / h, t = 1 / (Math.tan(V.fov / 2 * RAD) * ancha(a)), A = (LEJOS + CERCA) / (CERCA - LEJOS), B = 2 * LEJOS * CERCA / (CERCA - LEJOS);
+    const r0 = lienzo.getBoundingClientRect(), W = r0.width || w, H = r0.height || h, a = w / h, t = 1 / campo(W, H), sx = libre ? libre[0] / W * 2 - 1 : 0, sy = libre ? 1 - libre[1] / H * 2 : 0, A = (LEJOS + CERCA) / (CERCA - LEJOS), B = 2 * LEJOS * CERCA / (CERCA - LEJOS);
     const tx = -punto(r, p), ty = -punto(u, p), tz = punto(f, p); // vista: filas r, u, -f
-    return new Float32Array([
+    const M = new Float32Array([
       t / a * r[0], t * u[0], -A * f[0], f[0],
       t / a * r[1], t * u[1], -A * f[1], f[1],
       t / a * r[2], t * u[2], -A * f[2], f[2],
       t / a * tx, t * ty, A * tz + B, -tz,
     ]);
+    for (let j = 0; j < 16; j += 4) { M[j] += sx * M[j + 3]; M[j + 1] += sy * M[j + 3]; }
+    return M;
   }
 
   function pinta() {
@@ -340,7 +346,7 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
 
   /* ----- las manos ----- */
   const dedos = new Map(); let apriete = 0;
-  const porPixel = () => { const r = lienzo.getBoundingClientRect(), h = Math.max(1, r.height); return 2 * Math.atan(Math.tan(V.fov / 2 * RAD) * ancha(Math.max(1, r.width) / h)) / h; };
+  const porPixel = () => { const r = lienzo.getBoundingClientRect(), h = Math.max(1, r.height); return 2 * Math.atan(campo(Math.max(1, r.width), h)) / h; };
   const eventos = {
     pointerdown(e) {
       if (e.button > 0) return; lienzo.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, rastro: [[e.timeStamp, e.clientX, e.clientY]] });
@@ -361,18 +367,22 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
       if (!quieto() && e.type === 'pointerup' && s > .008 && e.timeStamp - d.rastro.at(-1)[0] < 60) { const k = porPixel(); V.vyaw = limita(-(d.x - x0) * k / s, -4, 4); V.vpitch = limita((d.y - y0) * k / s, -3, 3); }
       pide();
     },
-    wheel(e) { e.preventDefault(); V.fovMeta = limita(V.fovMeta * Math.exp(e.deltaY * (e.deltaMode ? .03 : .0012)), FOV_MIN, FOV); pide(); },
+    wheel(e) { if (e.deltaY > 0 && V.fovMeta >= FOV) return; /* sin acercamiento que quitar, la rueda sigue bajando la página */ e.preventDefault(); V.fovMeta = limita(V.fovMeta * Math.exp(e.deltaY * (e.deltaMode ? .03 : .0012)), FOV_MIN, FOV); pide(); },
+  };
+  const teclado = {
     keydown(e) {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || lienzo.style.visibility === 'hidden' || e.target.closest?.('select,input')) return;
       if (e.key.startsWith('Arrow')) { e.preventDefault(); e.stopPropagation(); if (V.viaje) { V.viaje = null; V.fovMeta = V.fov; } if (quieto()) { gira((e.key === 'ArrowRight') - (e.key === 'ArrowLeft'), (e.key === 'ArrowUp') - (e.key === 'ArrowDown')); return; } V.teclas.add(e.key); pide(); }
       else if (e.key === '+' || e.key === '=' || e.key === '-') { e.preventDefault(); e.stopPropagation(); V.fovMeta = limita(V.fovMeta * (e.key === '-' ? 1.18 : 1 / 1.18), FOV_MIN, FOV); pide(); }
     },
     keyup(e) { if (V.teclas.delete(e.key)) pide(); },
-    blur() { V.teclas.clear(); },
-  };
+    focusout() { V.teclas.clear(); },
+    };
   eventos.pointercancel = eventos.pointerup;
   function gira(x, y) { const paso = 8 * RAD * V.fov / FOV; V.yaw += x * paso; V.pitch = limita(V.pitch + y * paso, -TOPE, TOPE); pide(); }
   for (const [k, f] of Object.entries(eventos)) lienzo.addEventListener(k, f, { passive: false });
+  for (const [k, f] of Object.entries(teclado)) teclas.addEventListener(k, f);
+  addEventListener('keyup', teclado.keyup);
   lienzo.style.touchAction = 'none';
 
   const perdido = e => { e.preventDefault(); G = null; cancelAnimationFrame(V.pendiente); V.pendiente = 0; alPerder(true); };
@@ -386,7 +396,7 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
   const completo = Promise.all(nombresTex.map(n => imagen(new URL(`${n}.webp`, D.dir).href).then(img => { bitmaps.set(n, img); if (G && !V.muerto) { G.tex.set(n, textura(img, { srgb: colores.has(n) })); pide(); } }).catch(e => console.warn('textura', n, e.message))));
 
   return {
-    sienta, gira, completo,
+    sienta, gira, centra, completo,
     get butaca() { return V.butaca; },
     estado: () => ({ pos: V.pos.slice(), yaw: V.yaw, pitch: V.pitch, fov: V.fov, viaja: !!V.viaje, butaca: V.butaca, moviendo: !!V.pendiente }),
     pon({ yaw = V.yaw, pitch = V.pitch, fov = V.fov } = {}) { V.yaw = yaw; V.pitch = limita(pitch, -TOPE, TOPE); V.fov = V.fovMeta = limita(fov, FOV_MIN, FOV); V.vyaw = V.vpitch = 0; pide(); },
@@ -402,6 +412,8 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
     destruye() {
       if (V.muerto) return; V.muerto = true; cancelAnimationFrame(V.pendiente); mirador.disconnect();
       for (const [k, f] of Object.entries(eventos)) lienzo.removeEventListener(k, f);
+      for (const [k, f] of Object.entries(teclado)) teclas.removeEventListener(k, f);
+      removeEventListener('keyup', teclado.keyup);
       lienzo.removeEventListener('webglcontextlost', perdido); lienzo.removeEventListener('webglcontextrestored', vuelto);
       gl.getExtension('WEBGL_lose_context')?.loseContext(); G = null; // suelta toda la memoria de video
       for (const img of bitmaps.values()) img.close(); for (const img of [tono, ...luces, ...oclusion]) img.close(); bitmaps.clear();

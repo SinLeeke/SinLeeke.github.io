@@ -1,6 +1,12 @@
 /* divine: solo lo de esta escena. Lo común está en sitio/estilo.css. */
 @font-face { font-family: Sora; src: url(../fuentes/sora.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
 
+/* La sala en 3D va detrás del panel y de "Volver"; solo cambia su opacidad. Arriba, un velo para que el nombre y el menú se lean. */
+.dv-sala { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.dv-sala:active { cursor: grabbing; }
+.dv-sala:focus-visible { outline: 2px solid var(--toque); outline-offset: -4px; }
+.dv-sala + .dv-velo { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cab, var(--barra)) + 16px); pointer-events: none; background: linear-gradient(var(--fondo) 0 30%, color-mix(in srgb, var(--fondo) 85%, transparent) 70%, transparent); }
+
 .dv-panel {
   --borde-dv: color-mix(in srgb, var(--tinta) 56%, var(--fondo));
   position: absolute; right: var(--lado); top: calc(var(--cab, var(--barra)) + 24px);
