@@ -1,1 +1,69 @@
 /* divine: solo lo de esta escena. Lo común está en sitio/estilo.css. */
+@font-face { font-family: Sora; src: url(../fuentes/sora.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+
+.dv-panel {
+  --borde-dv: color-mix(in srgb, var(--tinta) 56%, var(--fondo));
+  position: absolute; right: var(--lado); top: calc(var(--cab, var(--barra)) + 24px);
+  width: 23rem; max-height: calc(100svh - var(--cab, var(--barra)) - 8.5rem - 48px); overflow-y: auto; scrollbar-width: none;
+  padding: 24px; border-radius: 24px; background: var(--fondo); box-shadow: 0 0 0 1px var(--raya);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
+}
+.dv-panel h3, .dv-cual, .dv-precio { font-family: Sora, 'Hanken Grotesk', 'Hanken respaldo', system-ui, sans-serif; }
+.dv-panel h3 { font-size: var(--t4); line-height: 1.4; letter-spacing: -.01em; }
+.dv-panel header { padding-bottom: 16px; border-bottom: 1px solid var(--raya); }
+
+.dv-butaca { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px; }
+.dv-cual { grid-column: 1 / 3; font-size: var(--t2); font-weight: 600; line-height: 1.2; letter-spacing: -.03em; }
+.dv-donde { display: grid; line-height: 1.4; }
+.dv-pasa { display: flex; gap: 8px; }
+.dv-pasa button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 24px; border: 1.5px solid var(--borde-dv); transition: transform .16s var(--sale), background-color .16s; }
+.dv-pasa svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.dv-datos { display: grid; grid-template-columns: 1fr; grid-auto-columns: auto; grid-auto-flow: column; gap: 24px; align-items: end; }
+.dv-datos > * { display: grid; gap: 4px; min-width: 0; }
+.dv-datos select {
+  width: 100%; min-height: 48px; padding: 0 40px 0 16px; border: 1.5px solid var(--borde-dv); border-radius: 16px; font-weight: 600; text-overflow: ellipsis;
+  -webkit-appearance: none; appearance: none; background: no-repeat right 16px center / 12px 8px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--tinta) 50%), linear-gradient(-45deg, transparent 50%, var(--tinta) 50%); background-size: 6px 6px; background-position: right 22px center, right 16px center;
+}
+.dv-datos option { background: var(--fondo); color: var(--tinta); }
+.dv-precio { display: flex; align-items: center; min-height: 48px; font-size: var(--t3); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.dv-botones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dv-botones button { min-height: 48px; padding: 4px 8px; border-radius: 24px; font-size: var(--t5); font-weight: 600; line-height: 1.2; white-space: normal; transition: transform .16s var(--sale), background-color .16s; }
+.dv-ver { border: 1.5px solid var(--borde-dv); }
+.dv-pasa button:active, .dv-botones button:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .dv-pasa button:hover, .dv-ver:hover { background: color-mix(in srgb, var(--tinta) 12%, transparent); } }
+
+.dv-pie { display: grid; align-items: center; min-height: 40px; }
+.dv-leyenda { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.dv-leyenda li { display: flex; align-items: center; gap: 8px; }
+.dv-leyenda li::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--tinta); }
+.dv-leyenda li:nth-child(2)::before { width: 9px; height: 9px; opacity: .5; }
+.dv-leyenda li:nth-child(3)::before { background: var(--toque); }
+.dv-plazo { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; }
+.dv-reloj { font-size: var(--t3); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--toque); }
+.dv-plazo > i { grid-column: 1 / 3; height: 6px; border-radius: 3px; background: var(--raya); overflow: hidden; }
+.dv-plazo > i > i { display: block; height: 100%; border-radius: 3px; background: var(--toque); transform-origin: 0 50%; transition: transform 1s linear; }
+[data-motion=reduce] .dv-plazo > i > i { transition: none; }
+
+.dv-panel .estado { padding-top: 16px; border-top: 1px solid var(--raya); margin-left: 0; clip-path: none; }
+.dv-panel .estado > * { margin: 0; padding: 0; border: 0; flex: 0 0 100%; }
+.dv-panel .estado > :first-child { color: var(--tinta); }
+
+@media (max-width: 1100px) and (min-width: 768px) { .dv-panel { width: 20rem; padding: 16px; gap: 12px; } }
+@media (max-height: 800px) and (min-width: 768px) { .dv-panel { top: calc(var(--cab, var(--barra)) + 8px); max-height: calc(100svh - var(--cab, var(--barra)) - 8.5rem - 16px); padding: 16px 24px; gap: 8px; } .dv-panel header, .dv-panel .estado { padding-block: 0 8px; } .dv-panel .estado { padding-block: 8px 0; } }
+
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) {
+  .dv-panel { top: auto; bottom: 10rem; left: var(--lado); width: auto; max-height: 26rem; padding: 24px; gap: 16px 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .dv-panel header, .dv-panel .estado { grid-column: 1 / 3; }
+}
+
+@media (max-width: 767px) {
+  .dv-panel { top: auto; right: 0; bottom: calc(var(--pie) + 4rem); width: 100%; max-height: calc(100svh - var(--pie) - 4rem - 168px); padding: 12px var(--lado); border-radius: 0; box-shadow: none; border-top: 1px solid var(--raya); gap: 8px; }
+  .dv-panel header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; padding-bottom: 8px; }
+  .dv-cual { grid-column: 1; font-size: var(--t3); } .dv-butaca { gap: 0 8px; min-height: 4.5rem; align-content: center; } .dv-donde { grid-column: 1; line-height: 1.3; } .dv-pasa { grid-area: 1 / 2 / 3 / 3; } .dv-datos { gap: 16px; }
+  .dv-datos label { grid-template-columns: auto 1fr; align-items: center; gap: 12px; } .dv-datos > div { justify-items: end; } .dv-datos > div .t5 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-size='1.5'] .dv-datos label .t5 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dv-pie { min-height: 36px; } .dv-panel .estado { padding-top: 8px; }
+}
