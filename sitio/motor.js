@@ -295,8 +295,8 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   else for (const p of pares) { const e = p[0].escena; if (e) pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, p[1], e.b.h); }
   if (va) { va.pintaLineas(ctx, true); va.pintaPiezas(ctx, true); } pares.forEach(p => capa('encima', p));
 
-  // los textos siguen a la figura (M.u), así no llegan antes que el dibujo cuando el imán mueve el scroll
-  M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : M.celular && u > j ? .9 : .74, 1, 1 - Math.abs(u - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a === '1.000' ? '' : a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } }); // en celular el texto va bajo la figura: el que sube hacia ella se apaga antes
+  // los textos se van con el scroll real (van en la página: si no, suben opacos sobre la barra) y no llegan antes que la figura (M.u)
+  M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : M.celular && Math.max(u, M.u.meta) > j ? .88 : .74, 1, 1 - Math.max(Math.abs(u - j), Math.abs(M.u.meta - j)))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a === '1.000' ? '' : a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } }); // en celular el texto va bajo la figura: el que sube hacia ella se apaga antes
   proyecto(k);
   if (!vivo && !pb && !salto) adelanta(); return vivo;
 }
