@@ -49,7 +49,7 @@ Pedido de Juan (2026-12-26): "que con los mismos materiales ya puestos en pantal
 - Una sombra muy difuminada en algo del tamaño de la pantalla cuesta 150 ms al aparecer. Usar una línea.
 - Leer `scrollY` o una medida después de cambiar un color obliga a recalcular la página entera: 50 ms por cuadro en un celular. En una escena se usa `M.y`, que se lee una vez al empezar el cuadro.
 - Cambiar `--fondo` en la raíz recalcula los 750 elementos. En camino los colores se ponen solo en lo que está a la vista (`tine`), y en la raíz al llegar. Si cambian `--suave`, `--raya` o `--velo` en `estilo.css`, hay que cambiarlas también en `MEZCLAS` de `motor.js`.
-- El lienzo es opaco: el fondo lo pinta `cuadro()`.
+- El lienzo es opaco: el fondo lo pinta `dibuja()`.
 - Una línea de más de 1 px con esquinas redondas cuesta mucho más que con `bevel`; en menos de 3 px no se nota.
 - Con movimiento reducido, `transition: none`. Una duración de 0,01 ms hace que las medidas lean el valor anterior.
 
