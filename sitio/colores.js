@@ -16,7 +16,8 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
 export const luz = c => { const [r, g, b] = (typeof c === 'string' ? rgb(c) : c).map(lin); return .2126 * r + .7152 * g + .0722 * b; };
 export const contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
-export const mezcla = (a, b, k) => { const [p, q] = [rgb(a), rgb(b)]; return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+/* Devuelve el color en mayúsculas, como los de arriba: el mismo escrito distinto hacía redibujar el mapa entero */
+export const mezcla = (a, b, k) => { const [p, q] = [rgb(a), rgb(b)]; return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join('').toUpperCase(); };
 export const paleta = (id, tema, alto) => (alto ? ALTO : COLORES[id] || COLORES.voybus)[tema];
 /* Un color que viene de los datos (el de una línea de micro) se conserva; solo se aclara u oscurece lo justo para verse sobre el fondo. */
 export const visible = (color, fondo, minimo = 3) => {

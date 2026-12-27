@@ -122,6 +122,8 @@ function hila(l, la, lb, A, B, junto) { // junto: las medidas van en partes de s
 }
 const fino = (a, b, k) => a * (1 - k) ** 2 + b * k * k + (a && b ? Math.min(a, b) : (a || b) * .6) * 2 * k * (1 - k); // en camino manda el grosor más delgado
 
+const grosor = h => h.t1 ? mete(h.g0, h.g1, limita(2 * h.e)) : h.t0 ? mete(h.g0, h.g1, limita(2 * h.e - 1)) : fino(h.g0, h.g1, h.e); // con tela, el cuerpo lo pone la tela y la línea es solo su filo
+
 /* ---------- las piezas ---------- */
 /* Un rectángulo con las esquinas redondas (corte 0) o cortadas derechas (corte 1), que es como un cuadrado se vuelve octágono */
 export function contorno(c, x, y, w, h, r, corte = 0) {
@@ -201,15 +203,15 @@ export class Tejido {
   /* La tela crece desde cada línea hasta juntarse con la de al lado, y al irse se recoge en ella. tela: { w: ancho del pliegue, t: [[qué parte del ancho, color], ...] de la sombra a la luz, liso: un solo tono para cuando es muy angosta } */
   pintaTelas(c) {
     if (!this.telas.length) return; c.lineCap = 'butt'; c.lineJoin = 'bevel'; c.globalAlpha = 1;
-    for (const [lado, k] of [['t0', 1], ['t1', 0]]) { const l = this.telas.filter(h => h[lado]); for (let v = 0; v < (l[0]?.[lado].t.length || 0); v++) for (const h of l) { const { w, t, liso } = h[lado], e = k ? 1 - h.e : h.e, solo = liso && e < .93, g = w * t[v][0] * e ** 1.5; if (g < .4 || (solo && v) || (!v && g < fino(h.g0, h.g1, h.e) + .2)) continue; /* todavía cabe bajo su propia línea */ c.strokeStyle = solo ? liso : t[v][1]; c.lineWidth = g; this.traza(c, h); c.stroke(); } }
+    for (const [lado, k] of [['t0', 1], ['t1', 0]]) { const l = this.telas.filter(h => h[lado]); for (let v = 0; v < (l[0]?.[lado].t.length || 0); v++) for (const h of l) { const { w, t, liso } = h[lado], e = k ? 1 - h.e : h.e, solo = liso && e < .93, g = w * t[v][0] * e ** 1.5; if (g < .4 || (solo && v) || (!v && g < grosor(h) + .2)) continue; /* todavía cabe bajo su propia línea */ c.strokeStyle = solo ? liso : t[v][1]; c.lineWidth = g; this.traza(c, h); c.stroke(); } }
   }
   traza(c, { n, X, Y, e }) { // lejos de su lugar la línea ya es lisa: los vértices muy juntos no se notan y son lo que más cuesta
-    const m = 5 * limita(4 * e * (1 - e) - .3); let x = X[0], y = Y[0]; c.beginPath(); c.moveTo(x, y); for (let i = 1; i < n; i++) if (i === n - 1 || Math.abs(X[i] - x) + Math.abs(Y[i] - y) >= m) c.lineTo(x = X[i], y = Y[i]);
+    const m = 5 * limita(5 * Math.min(e, 1 - e) - .1); let x = X[0], y = Y[0]; c.beginPath(); c.moveTo(x, y); for (let i = 1; i < n; i++) if (i === n - 1 || Math.abs(X[i] - x) + Math.abs(Y[i] - y) >= m) c.lineTo(x = X[i], y = Y[i]);
   }
   pintaLineas(c, arriba = false) {
     const { f, q } = this; c.lineCap = c.lineJoin = 'round';
     for (const h of f < .5 ? this.ida : this.llega) {
-      const em = h.e, a = mete(h.a0, h.a1, em), g = fino(h.g0, h.g1, em); if (a <= .003 || g < .12 || !!(f < .5 ? h.s0 : h.s1) !== arriba) continue;
+      const em = h.e, a = mete(h.a0, h.a1, em), g = grosor(h); if (a <= .003 || g < .12 || !!(f < .5 ? h.s0 : h.s1) !== arriba) continue;
       this.traza(c, h); c.lineTo(h.X[h.n - 1] + .02, h.Y[h.n - 1]);
       c.globalAlpha = a; if (h.h) { const v = fino(h.h0, h.h1, em); if (v > .1) { c.strokeStyle = h.h(q); c.lineWidth = v; c.stroke(); } }
       c.strokeStyle = h.c(q); c.lineWidth = g; c.lineJoin = g < 3 ? 'bevel' : 'round'; /* en algo tan delgado no se nota, y cuesta la mitad */ c.stroke();
