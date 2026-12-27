@@ -65,7 +65,7 @@ def asegura_textura_butaca_detalle():
 
     # Abombado suave ("pillow puff") entre costuras
     puff_x = np.sin(np.clip((xx - 0.08) / 0.84, 0.0, 1.0) * 3.0 * np.pi) ** 2
-    puff_y = np.sin(np.clip((yy - 0.07) / 0.86, 0.0, 1.0) * np.pi) ** 0.7
+    puff_y = np.maximum(0.0, np.sin(np.clip((yy - 0.07) / 0.86, 0.0, 1.0) * np.pi)) ** 0.7
     h += 0.32 * puff_x * puff_y
 
     # Arrugas diagonales muy sutiles de uso en la espuma cerca de las costuras
@@ -100,7 +100,7 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
     partes = []
 
     def agrega_bm(sbm, mat_idx, uv_mode="box", uv_scale=1.8):
-        uv_l = sbm.loops.layers.uv.verify()
+        uv_l = sbm.loops.layers.uv.get("UVMap") or sbm.loops.layers.uv.new("UVMap")
         if uv_mode == "cushion_z":
             # Proyeccion frontal XZ [0..1] para que las 3 costuras/canales de butaca_tapiz caigan exactas!
             xs = [v.co.x for v in sbm.verts]
@@ -151,7 +151,7 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
     # Usamos una rejilla cerrada de 12 x 10 x 4 para esculpir frente acolchado, bordes redondeados y trasera con rebaje!
     sbm = bmesh.new()
     bmesh.ops.create_cube(sbm, size=1.0)
-    bmesh.ops.subdivide_edges(sbm, edges=list(sbm.edges), cuts=5, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(sbm, edges=list(sbm.edges), cuts=2, use_grid_fill=True)
     W_r, D_r, H_r = 0.435, 0.092, 0.62
     for v in sbm.verts:
         nx0, ny0, nz0 = v.co.x * 2.0, v.co.y * 2.0, v.co.z * 2.0  # en [-1..1]
@@ -188,16 +188,27 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
     agrega_bm(sbm, 0, uv_mode="cushion_z")  # mat 0 = butaca_tela (con costuras/canales!)
     bmesh.ops.transform(sbm, matrix=mat_resp, verts=sbm.verts)
 
+    # Dos costuras/vivos verticales hundidos en el frente del respaldo (marcan 3 canales con sombra propia al mirar 180°!)
+    for s_ch in (-1, 1):
+        bm_ch = bmesh.new()
+        bmesh.ops.create_cube(bm_ch, size=1.0)
+        bmesh.ops.scale(bm_ch, vec=(0.011, 0.014, 0.46), verts=bm_ch.verts)
+        for v in bm_ch.verts:
+            v.co.x += s_ch * 0.074
+            v.co.y += 0.048 + 0.008 * (1.0 - (v.co.z / 0.23) ** 2)
+            v.co.z -= 0.01
+        bmesh.ops.transform(bm_ch, matrix=mat_resp, verts=bm_ch.verts)
+        agrega_bm(bm_ch, 0, uv_mode="box", uv_scale=3.0)
+
     # 2. MARCO PERIMETRAL Y CORONACION ESCULPIDA DE NOGAL ("CREST RAIL") ALREDEDOR DEL RESPALDO
     # En lugar de una tabla solida que tapa toda la espalda, es un arco perimetral moldurado de madera noble
     # con veta variada que deja ver el centro trasero tapizado en terciopelo!
     bm_frame = bmesh.new()
-    n_arch = 22
+    n_arch = 11
     arch_pts = []
     # Sube desde z=-0.28 por el costado izquierdo, recorre la cresta curva superior hasta z=+0.34 y baja por el derecho
     for k in range(n_arch + 1):
         u = k / n_arch  # 0..1
-        ang = math.pi * (1.0 - u)  # pi .. 0
         if u < 0.22:
             t = u / 0.22
             px = -0.228 * (0.94 + 0.08 * t)
@@ -214,17 +225,16 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
         py = 0.036 * ((px / 0.23) ** 2) - 0.014
         arch_pts.append((px, py, pz, u))
 
-    # Seccion redondeada de ebanisteria (8 lados suaves) mas ancha en la coronacion superior (para la plaquita del numero!)
+    # Seccion redondeada de ebanisteria mas ancha en la coronacion superior (para la plaquita del numero!)
     rings_f = []
+    n_sec_f = 5
     for (px, py, pz, u) in arch_pts:
         is_top = math.sin(max(0.0, min(1.0, (u - 0.15) / 0.70)) * math.pi)
         w_sec = 0.024 + 0.018 * is_top   # radio en X/Z
         d_sec = 0.026 + 0.008 * is_top   # radio en Y
-        # Tangente en XZ
         ring = []
-        for s in range(8):
-            th = s * 2.0 * math.pi / 8.0
-            # Expandir radialmente desde el centro (0, 0.02)
+        for s in range(n_sec_f):
+            th = s * 2.0 * math.pi / n_sec_f
             dir_x = px / (math.hypot(px, max(0.05, pz + 0.1)) + 1e-5)
             dir_z = max(-0.2, pz) / (math.hypot(px, max(0.05, pz + 0.1)) + 1e-5)
             off_out = w_sec * math.cos(th)
@@ -232,14 +242,14 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
             ring.append(bm_frame.verts.new((px + dir_x * off_out, py + off_y, pz + dir_z * off_out)))
         rings_f.append(ring)
     for k in range(len(rings_f) - 1):
-        for s in range(8):
-            sn = (s + 1) % 8
+        for s in range(n_sec_f):
+            sn = (s + 1) % n_sec_f
             bm_frame.faces.new((rings_f[k][s], rings_f[k + 1][s], rings_f[k + 1][sn], rings_f[k][sn]))
     # Travesano inferior trasero de nogal bajo el tapiz del respaldo
     bm_bot = bmesh.new()
     bmesh.ops.create_cube(bm_bot, size=1.0)
     bmesh.ops.scale(bm_bot, vec=(0.43, 0.032, 0.055), verts=bm_bot.verts)
-    bmesh.ops.bevel(bm_bot, geom=list(bm_bot.edges), offset=0.010, segments=2, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.bevel(bm_bot, geom=list(bm_bot.edges), offset=0.010, segments=1, affect='EDGES', clamp_overlap=True)
     bmesh.ops.translate(bm_bot, vec=(0.0, -0.026, -0.275), verts=bm_bot.verts)
     for v in bm_bot.verts:
         v.co.y += 0.034 * ((v.co.x / 0.22) ** 2)
@@ -255,11 +265,11 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
     for (px, py, pz, u) in arch_pts[1:-1]:
         px_i, pz_i = px * 0.86, pz * 0.87 - 0.012
         py_i = 0.036 * ((px_i / 0.23) ** 2) - 0.046
-        ring = [bm_rib.verts.new((px_i + 0.006 * math.cos(s * math.pi / 2), py_i + 0.006 * math.sin(s * math.pi / 2), pz_i)) for s in range(4)]
+        ring = [bm_rib.verts.new((px_i + 0.006 * math.cos(s * 2.0 * math.pi / 3.0), py_i + 0.006 * math.sin(s * 2.0 * math.pi / 3.0), pz_i)) for s in range(3)]
         rings_rib.append(ring)
     for k in range(len(rings_rib) - 1):
-        for s in range(4):
-            sn = (s + 1) % 4
+        for s in range(3):
+            sn = (s + 1) % 3
             bm_rib.faces.new((rings_rib[k][s], rings_rib[k + 1][s], rings_rib[k + 1][sn], rings_rib[k][sn]))
     bmesh.ops.transform(bm_rib, matrix=mat_resp, verts=bm_rib.verts)
     agrega_bm(bm_rib, 3, uv_mode="box", uv_scale=3.0)  # mat 3 = bronce
@@ -267,7 +277,7 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
     # 3. COJIN DEL ASIENTO (abajo ergonomico O plegado hacia arriba a 68 grados mostrando madera inferior!)
     bm_seat = bmesh.new()
     bmesh.ops.create_cube(bm_seat, size=1.0)
-    bmesh.ops.subdivide_edges(bm_seat, edges=list(bm_seat.edges), cuts=3, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm_seat, edges=list(bm_seat.edges), cuts=1, use_grid_fill=True)
     Ws, Ds, Hs = 0.435, 0.425, 0.105
     for v in bm_seat.verts:
         nx0, ny0, nz0 = v.co.x * 2.0, v.co.y * 2.0, v.co.z * 2.0
@@ -284,11 +294,10 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
             z += dome + sit_dip
         v.co = Vector((x, y, z))
 
-    # Contratapa inferior de madera curvada bajo el asiento (se ve protagonica cuando el asiento esta levantado!)
+    # Contratapa inferior de madera bajo el asiento (se ve protagonica cuando el asiento esta levantado!)
     bm_under = bmesh.new()
     bmesh.ops.create_cube(bm_under, size=1.0)
     bmesh.ops.scale(bm_under, vec=(0.42, 0.39, 0.024), verts=bm_under.verts)
-    bmesh.ops.bevel(bm_under, geom=list(bm_under.edges), offset=0.008, segments=2, affect='EDGES', clamp_overlap=True)
     bmesh.ops.translate(bm_under, vec=(0.0, 0.0, -0.056), verts=bm_under.verts)
 
     agrega_bm(bm_seat, 0, uv_mode="cushion_y")
@@ -304,36 +313,42 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
 
     # 4. COSTADOS ("STANDARDS"), APOYABRAZOS CON VOLUTA ESCULPIDA, HERRAJES DE BRONCE Y PATAS ANCLADAS
     for s in (-1, 1):
-        # Apoyabrazos de nogal con curva ergonomica y voluta frontal redondeada
+        # Apoyabrazos de nogal con barrido suave de 5 tramos y voluta frontal redondeada
         bm_arm = bmesh.new()
-        bmesh.ops.create_cube(bm_arm, size=1.0)
-        bmesh.ops.subdivide_edges(bm_arm, edges=list(bm_arm.edges), cuts=3, use_grid_fill=True)
-        for v in bm_arm.verts:
-            nx0, ny0, nz0 = v.co.x * 2.0, v.co.y * 2.0, v.co.z * 2.0
-            rx = nx0 * math.sqrt(max(0.0, 1.0 - 0.22 * nz0 * nz0))
-            rz = nz0 * math.sqrt(max(0.0, 1.0 - 0.22 * nx0 * nx0))
-            x = s * 0.246 + rx * 0.031
-            y = 0.025 + ny0 * 0.225
-            # Curva suave del apoyabrazos + voluta hacia abajo en la punta delantera (ny0 > 0.7)
+        rings_arm = []
+        n_arm_len, n_arm_sec = 5, 6
+        for ka in range(n_arm_len + 1):
+            ny0 = -1.0 + 2.0 * (ka / n_arm_len)
+            y_a = 0.025 + ny0 * 0.225
             scroll = -0.022 * max(0.0, (ny0 - 0.55) / 0.45) ** 2
             arch_arm = 0.010 * math.sin((ny0 + 1.0) * 0.5 * math.pi)
             widen_tip = 1.0 + 0.22 * max(0.0, (ny0 - 0.5) / 0.5)
-            x = s * 0.246 + (x - s * 0.246) * widen_tip
-            z = 0.605 + rz * 0.023 + arch_arm + scroll
-            v.co = Vector((x, y, z))
+            ring_a = []
+            for sa in range(n_arm_sec):
+                tha = sa * 2.0 * math.pi / n_arm_sec
+                xa = s * 0.246 + math.cos(tha) * 0.030 * widen_tip
+                za = 0.605 + math.sin(tha) * 0.022 + arch_arm + scroll
+                ring_a.append(bm_arm.verts.new((xa, y_a, za)))
+            rings_arm.append(ring_a)
+        for ka in range(n_arm_len):
+            for sa in range(n_arm_sec):
+                san = (sa + 1) % n_arm_sec
+                bm_arm.faces.new((rings_arm[ka][sa], rings_arm[ka + 1][sa], rings_arm[ka + 1][san], rings_arm[ka][san]))
+        bm_arm.faces.new(list(reversed(rings_arm[0])))
+        bm_arm.faces.new(rings_arm[-1])
         agrega_bm(bm_arm, 1, uv_mode="box", uv_scale=2.2)
 
         # Panel lateral de madera con moldura cajeada
         bm_side = bmesh.new()
         bmesh.ops.create_cube(bm_side, size=1.0)
         bmesh.ops.scale(bm_side, vec=(0.036, 0.34, 0.42), verts=bm_side.verts)
-        bmesh.ops.bevel(bm_side, geom=list(bm_side.edges), offset=0.009, segments=2, affect='EDGES', clamp_overlap=True)
+        bmesh.ops.bevel(bm_side, geom=list(bm_side.edges), offset=0.009, segments=1, affect='EDGES', clamp_overlap=True)
         bmesh.ops.translate(bm_side, vec=(s * 0.246, 0.015, 0.375), verts=bm_side.verts)
         agrega_bm(bm_side, 1, uv_mode="box", uv_scale=1.9)
 
         # Herraje pivote de bronce del mecanismo abatible
         bm_piv = bmesh.new()
-        bmesh.ops.create_cone(bm_piv, cap_ends=True, cap_tris=True, segments=10, radius1=0.022, radius2=0.022, depth=0.052)
+        bmesh.ops.create_cone(bm_piv, cap_ends=True, cap_tris=True, segments=7, radius1=0.022, radius2=0.022, depth=0.052)
         bmesh.ops.rotate(bm_piv, matrix=Euler((0.0, math.pi / 2.0, 0.0)).to_matrix(), verts=bm_piv.verts)
         bmesh.ops.translate(bm_piv, vec=(s * 0.236, -0.06, 0.395), verts=bm_piv.verts)
         agrega_bm(bm_piv, 3, uv_mode="box", uv_scale=3.0)
@@ -343,16 +358,14 @@ def _construye_malla_butaca_variante(nombre_mesh, mats, asiento_levantado=False,
             bm_leg = bmesh.new()
             bmesh.ops.create_cube(bm_leg, size=1.0)
             bmesh.ops.scale(bm_leg, vec=(0.028, 0.048, 0.20), verts=bm_leg.verts)
-            bmesh.ops.bevel(bm_leg, geom=list(bm_leg.edges), offset=0.006, segments=1, affect='EDGES', clamp_overlap=True)
             bmesh.ops.rotate(bm_leg, matrix=Euler((inc_leg, 0.0, 0.0)).to_matrix(), verts=bm_leg.verts)
             bmesh.ops.translate(bm_leg, vec=(s * 0.246, y_leg, 0.10), verts=bm_leg.verts)
             agrega_bm(bm_leg, 2, uv_mode="box", uv_scale=2.0)  # mat 2 = metal_negro
 
-        # Zapata / platina de anclaje al suelo con pernos
+        # Zapata / platina de anclaje al suelo
         bm_foot = bmesh.new()
         bmesh.ops.create_cube(bm_foot, size=1.0)
         bmesh.ops.scale(bm_foot, vec=(0.058, 0.36, 0.018), verts=bm_foot.verts)
-        bmesh.ops.bevel(bm_foot, geom=list(bm_foot.edges), offset=0.004, segments=1, affect='EDGES', clamp_overlap=True)
         bmesh.ops.translate(bm_foot, vec=(s * 0.246, 0.01, 0.009), verts=bm_foot.verts)
         agrega_bm(bm_foot, 2, uv_mode="box", uv_scale=2.0)
 

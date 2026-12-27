@@ -50,61 +50,64 @@ def crea_tablones_escenario(SALA, mats, col):
     bm = bmesh.new()
     uv_l = bm.loops.layers.uv.new("UVMap")
 
-    ancho_tabla = 0.195  # 19.5 cm por tablon
+    ancho_tabla = 0.185  # 18.5 cm por tablon largo de escenario
     x_min, x_max = -A - 0.55, A + 0.55
     n_tablas = int(round((x_max - x_min) / ancho_tabla))
     dx = (x_max - x_min) / n_tablas
-    gap = 0.0028  # junta real entre tablones
+    gap = 0.0026
 
+    # En plank_flooring_04 hay ~9 tablones verticales en U [0..1]; mapeamos cada tablon i al centro limpio de una tira
+    # para que jamas caiga una junta transversal blanca/oscura estilo damero!
     for i in range(n_tablas):
         x0 = x_min + i * dx + gap * 0.5
         x1 = x_min + (i + 1) * dx - gap * 0.5
         xm = 0.5 * (x0 + x1)
-        y_front = curva_apron(xm, A) + 0.08  # detras de la nariz perimetral del apron
+        y_front = curva_apron(xm, A) + 0.08
         y_back = F + 0.35
 
-        # 2 o 3 cortes transversales ("butt joints") alternados a lo largo de los 9.5 m de cada hilera
-        n_tramos = 3
-        cortes = [y_front]
-        base_step = (y_back - y_front) / n_tramos
-        for t_i in range(1, n_tramos):
-            off = ((i * 37) % 11 - 5) * 0.16 + rng.uniform(-0.08, 0.08)
-            cortes.append(max(y_front + 0.8, min(y_back - 0.8, y_front + t_i * base_step + off)))
-        cortes.append(y_back)
+        # 1 sola junta transversal alternada por hilera (tablones reales de 4.5 a 6.5 m!), con continuidad de veta
+        corte_y = y_front + (y_back - y_front) * (0.34 + 0.36 * (((i * 5) % 9) / 8.0)) + rng.uniform(-0.18, 0.18)
+        cortes = [y_front, corte_y, y_back]
+        strip_idx = (i * 5 + 2) % 8
+        u_band0 = (strip_idx + 0.24) / 9.0
+        u_band1 = (strip_idx + 0.76) / 9.0
+        v_base = rng.uniform(0.0, 2.0)
 
         for t_i in range(len(cortes) - 1):
-            ya = cortes[t_i] + gap * 0.4
-            yb = cortes[t_i + 1] - gap * 0.4
-            z_off = rng.uniform(-0.0007, 0.0007)
-            u_shift = rng.uniform(0.0, 3.0)
-            v_shift = rng.uniform(0.0, 3.0)
+            ya = cortes[t_i] + gap * 0.45
+            yb = cortes[t_i + 1] - gap * 0.45
+            z_off = rng.uniform(-0.00025, 0.00025)
+            # Continuidad de veta a lo largo de la hilera (sin saltos rectangulares claros en juntas!)
+            v_shift = v_base + t_i * 0.015
 
-            # Subdividir en Y cada ~1.1 m para iluminacion y reflejos suaves
-            n_sub = max(2, int(round((yb - ya) / 1.15)))
+            n_sub = max(2, int(round((yb - ya) / 1.55)))
             ys = [ya + (yb - ya) * k / n_sub for k in range(n_sub + 1)]
-            # Tablon con ligero bisel superior en los bordes longitudinales
             rows_v = []
             for yv in ys:
-                v_l0 = bm.verts.new((x0 - gap * 0.4, yv, z_off - 0.003))
+                v_l0 = bm.verts.new((x0 - gap * 0.4, yv, z_off - 0.0028))
                 v_l1 = bm.verts.new((x0 + 0.003, yv, z_off))
                 v_r1 = bm.verts.new((x1 - 0.003, yv, z_off))
-                v_r0 = bm.verts.new((x1 + gap * 0.4, yv, z_off - 0.003))
+                v_r0 = bm.verts.new((x1 + gap * 0.4, yv, z_off - 0.0028))
                 rows_v.append((v_l0, v_l1, v_r1, v_r0, yv))
 
+            u_vals = [u_band0, u_band0 + 0.004, u_band1 - 0.004, u_band1]
             for k in range(n_sub):
                 r0, r1 = rows_v[k], rows_v[k + 1]
                 for c_idx in range(3):
                     f = bm.faces.new((r0[c_idx], r0[c_idx + 1], r1[c_idx + 1], r1[c_idx]))
                     f.smooth = (c_idx == 1)
-                    for loop in f.loops:
-                        co = loop.vert.co
-                        # plank_flooring_04 tiene las tablas verticales en V -> X en U, Y en V
-                        loop[uv_l].uv = (co.x * 0.42 + u_shift, co.y * 0.34 + v_shift)
+                    uvs_q = [
+                        (u_vals[c_idx], r0[4] * 0.24 + v_shift),
+                        (u_vals[c_idx + 1], r0[4] * 0.24 + v_shift),
+                        (u_vals[c_idx + 1], r1[4] * 0.24 + v_shift),
+                        (u_vals[c_idx], r1[4] * 0.24 + v_shift),
+                    ]
+                    for loop, uv_pt in zip(f.loops, uvs_q):
+                        loop[uv_l].uv = uv_pt
 
-            # Cierre frontal y trasero del corte transversal
             f_cap = bm.faces.new((rows_v[0][0], rows_v[0][3], rows_v[0][2], rows_v[0][1]))
             for loop in f_cap.loops:
-                loop[uv_l].uv = (loop.vert.co.x * 0.42 + u_shift, loop.vert.co.y * 0.34 + v_shift)
+                loop[uv_l].uv = (u_band0, rows_v[0][4] * 0.24 + v_shift)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     for f in bm.faces:
@@ -237,13 +240,12 @@ def crea_proscenio_candilejas_y_escaleras(SALA, mats, col):
                 (0.014, ancho_esc, 0.010),
                 mats["bronce"], col, bevel=0.002, seg_bevel=1, grupo="escenario", lm_weight=1.0
             )
-        # Zanca frontal moldurada que cierra el costado de los peldanos
+        # Zocalo lateral bajo que cierra la base de la escalera sin tapar el perfil escalonado de los 5 peldanos!
         x_zanca = lado * (A + 0.42 + (n_steps - 1) * 0.5 * huella_prof)
         crea_caja(
-            f"EscalonZanca_{lado}", (x_zanca, -0.64 - ancho_esc * 0.5 - 0.02, PISO * 0.5 - 0.05),
-            (n_steps * huella_prof + 0.06, 0.04, abs(PISO) * 0.65),
-            mats["madera"], col, rot=(0, lado * math.atan2(h_step, huella_prof), 0),
-            bevel=0.005, seg_bevel=1, grupo="escenario", lm_weight=1.2
+            f"EscalonZocalo_{lado}", (x_zanca, -0.64, PISO + 0.045),
+            (n_steps * huella_prof + 0.06, ancho_esc + 0.04, 0.09),
+            mats["madera"], col, bevel=0.004, seg_bevel=1, grupo="escenario", lm_weight=1.0
         )
 
     # 3. SIETE CANDILEJAS REALES: CONCHA CURVA TIPO CONCHA ACUSTICA DE LATON ENVEJECIDO + REFLECTOR INTERIOR
@@ -566,9 +568,11 @@ def crea_utileria_escala_escenario(mats, col):
         crea_cilindro(f"AtrilMastil_{m_i}", (ax, ay, 0.58), 0.012, 1.05, mats["metal_negro"], col, seg=8, grupo="escenario", lm_weight=0.8)
         rot_bandeja = (math.radians(56.0), 0, math.radians(ayaw))
         crea_caja(f"AtrilBandeja_{m_i}", (ax, ay, 1.12), (0.48, 0.33, 0.012), mats["metal_negro"], col, rot=rot_bandeja, bevel=0.003, grupo="escenario", lm_weight=1.1)
-        # Dos paginas abiertas de partitura en papel marfil (sin texto ni marcas!)
-        off_sheet = Euler(rot_bandeja, 'XYZ').to_matrix() @ Vector((0, 0, 0.011))
-        crea_caja(f"AtrilPartitura_{m_i}", Vector((ax, ay, 1.12)) + off_sheet, (0.42, 0.28, 0.005), mats["marfil"], col, rot=rot_bandeja, grupo="escenario", lm_weight=1.3)
+        # Dos paginas abiertas en V suave de partitura en papel pergamino (sin quemarse y sin texto!)
+        for s_pg in (-1, 1):
+            rot_pg = (Euler(rot_bandeja, 'XYZ').to_matrix() @ Euler((0, math.radians(s_pg * -7.0), 0), 'XYZ').to_matrix()).to_euler()
+            off_sheet = Euler(rot_bandeja, 'XYZ').to_matrix() @ Vector((s_pg * 0.105, 0, 0.014))
+            crea_caja(f"AtrilPartitura_{m_i}_{s_pg}", Vector((ax, ay, 1.12)) + off_sheet, (0.205, 0.27, 0.004), mats["marfil"], col, rot=rot_pg, grupo="escenario", lm_weight=1.2)
 
     # --- 3. LUZ DE ENSAYO ("GHOST LIGHT") EN (3.95, 1.95, 0.0) CON JAULA DE LATON Y CABLE ---
     gx, gy = 3.95, 1.95

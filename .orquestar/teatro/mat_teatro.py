@@ -101,7 +101,7 @@ def proyecta_uv_caja(mesh, escala=1.0, rot_uv=0.0):
     """Genera UVMap metrico uniforme (triplanar por cara) consistente entre Cycles y WebGL2."""
     bm = bmesh.new()
     bm.from_mesh(mesh)
-    uv_layer = bm.loops.layers.uv.verify()
+    uv_layer = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
     ca, sa = math.cos(rot_uv), math.sin(rot_uv)
     for f in bm.faces:
         n = f.normal
@@ -121,7 +121,7 @@ def proyecta_uv_caja(mesh, escala=1.0, rot_uv=0.0):
     bm.free()
 
 
-def crea_caja(nombre, centro, tam, mat, col, rot=(0, 0, 0), bevel=0.0, seg_bevel=2, grupo="sala", uv_escala=0.6, lm_weight=1.0):
+def crea_caja(nombre, centro, tam, mat, col, rot=(0, 0, 0), bevel=0.0, seg_bevel=1, grupo="sala", uv_escala=0.6, lm_weight=1.0):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=tam, verts=bm.verts)
@@ -229,10 +229,19 @@ def crea_cartela_relieve(nombre, centro, ancho, alto, espesor_relieve, mat, col,
 
     borde_edges = [e for e in bm.edges if e.is_boundary]
     if borde_edges:
+        uv_por_vert = {}
+        for f in bm.faces:
+            for loop in f.loops:
+                uv_por_vert[loop.vert] = Vector(loop[uv_layer].uv)
         res_ext = bmesh.ops.extrude_edge_only(bm, edges=borde_edges)
         verts_ext = [g for g in res_ext["geom"] if isinstance(g, bmesh.types.BMVert)]
+        faces_ext = [g for g in res_ext["geom"] if isinstance(g, bmesh.types.BMFace)]
         for v in verts_ext:
             v.co.y = 0.005
+        for f in faces_ext:
+            uv_ref = next((uv_por_vert[lp.vert] for lp in f.loops if lp.vert in uv_por_vert), Vector((0.5, 0.5)))
+            for lp in f.loops:
+                lp[uv_layer].uv = uv_por_vert.get(lp.vert, uv_ref)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     mesh = bpy.data.meshes.new(nombre)
@@ -325,10 +334,17 @@ def crea_materiales():
         hsv = nt.nodes.new('ShaderNodeHueSaturation')
         hsv.location = (100, 240)
         hsv.inputs['Hue'].default_value = 0.502
-        hsv.inputs['Saturation'].default_value = 0.82  # Quitar naranjo artificial! Madera vieja real
-        hsv.inputs['Value'].default_value = 0.86
+        hsv.inputs['Saturation'].default_value = 0.78
+        hsv.inputs['Value'].default_value = 0.74
         nt.links.new(col_src, hsv.inputs['Color'])
-        nt.links.new(hsv.outputs['Color'], bsdf.inputs['Base Color'])
+        # Suavizar extremos claros/oscuros para que no haya tablones blancos tipo damero!
+        mix_clamp = nt.nodes.new('ShaderNodeMix')
+        mix_clamp.data_type = 'RGBA'
+        mix_clamp.location = (220, 240)
+        mix_clamp.inputs['Factor'].default_value = 0.28
+        mix_clamp.inputs['B'].default_value = (0.16, 0.105, 0.072, 1.0)
+        nt.links.new(hsv.outputs['Color'], mix_clamp.inputs['A'])
+        nt.links.new(mix_clamp.outputs['Result'], bsdf.inputs['Base Color'])
 
     if img_pf_r:
         tr = nodo_tex(nt, img_pf_r, mp.outputs['Vector'], (-580, -380))
@@ -345,7 +361,7 @@ def crea_materiales():
             r_out = mix_r.outputs['Result']
         mr = nt.nodes.new('ShaderNodeMapRange')
         mr.location = (-40, -400)
-        mr.inputs['To Min'].default_value = 0.26
+        mr.inputs['To Min'].default_value = 0.38
         mr.inputs['To Max'].default_value = 0.78
         nt.links.new(r_out, mr.inputs['Value'])
         nt.links.new(mr.outputs['Result'], bsdf.inputs['Roughness'])
@@ -363,58 +379,85 @@ def crea_materiales():
     bsdf.inputs['Coat Roughness'].default_value = 0.38
     mats["tablas"] = m
 
-    # 2. MADERA NOBLE NOGAL/CAOBA CON VETA VISIBLE Y PATINA (american_walnut_veneer + dark_wood)
+    # 2. MADERA NOBLE NOGAL/CAOBA CON VETA RICA, VARIACION POR BUTACA Y DESGASTE (american_walnut_veneer + desgaste_patina)
     m, nt, bsdf, _ = nuevo("madera")
     _, mp = agrega_mapping(nt, escala=(1.0, 1.0, 1.0), coord='UV')
-    _, mp_pat = agrega_mapping(nt, escala=(0.35, 0.35, 1.0), coord='UV')
+    _, mp_pat = agrega_mapping(nt, escala=(0.28, 0.28, 1.0), coord='UV', rot=(0, 0, 0.42))
     img_aw_d = carga_tex("american_walnut_veneer", "Diffuse", False)
     img_aw_r = carga_tex("american_walnut_veneer", "Rough", True)
     img_aw_n = carga_tex("american_walnut_veneer", "nor_gl", True)
 
     if img_aw_d:
-        td = nodo_tex(nt, img_aw_d, mp.outputs['Vector'], (-540, 240))
-        # Tinte caoba-nogal calido de teatro antiguo (veta visible, no negro plano!)
-        mix_c = nt.nodes.new('ShaderNodeMix')
-        mix_c.data_type = 'RGBA'
-        mix_c.blend_type = 'MULTIPLY'
-        mix_c.location = (-240, 240)
-        mix_c.inputs['Factor'].default_value = 0.94
-        mix_c.inputs['B'].default_value = (0.44, 0.23, 0.14, 1.0)
-        nt.links.new(td.outputs['Color'], mix_c.inputs['A'])
+        # Desfasar UV por instancia con ObjectInfo.Random para que cada respaldo de butaca muestre distinta veta!
+        oi_w = nt.nodes.new('ShaderNodeObjectInfo')
+        oi_w.location = (-1100, 260)
+        comb_w = nt.nodes.new('ShaderNodeCombineXYZ')
+        comb_w.location = (-900, 260)
+        nt.links.new(oi_w.outputs['Random'], comb_w.inputs['X'])
+        nt.links.new(oi_w.outputs['Random'], comb_w.inputs['Y'])
+        add_uv = nt.nodes.new('ShaderNodeVectorMath')
+        add_uv.operation = 'ADD'
+        add_uv.location = (-720, 140)
+        nt.links.new(mp.outputs['Vector'], add_uv.inputs[0])
+        nt.links.new(comb_w.outputs['Vector'], add_uv.inputs[1])
 
-        ao_w = nt.nodes.new('ShaderNodeAmbientOcclusion')
-        ao_w.location = (-240, 460)
-        ao_w.inputs['Distance'].default_value = 0.22
-        ao_w.samples = 8
-        nt.links.new(mix_c.outputs['Result'], ao_w.inputs['Color'])
-        mix_ao = nt.nodes.new('ShaderNodeMix')
-        mix_ao.data_type = 'RGBA'
-        mix_ao.blend_type = 'MULTIPLY'
-        mix_ao.location = (20, 300)
-        mix_ao.inputs['Factor'].default_value = 0.55
-        nt.links.new(mix_c.outputs['Result'], mix_ao.inputs['A'])
-        nt.links.new(ao_w.outputs['AO'], mix_ao.inputs['B'])
-        nt.links.new(mix_ao.outputs['Result'], bsdf.inputs['Base Color'])
+        td = nodo_tex(nt, img_aw_d, add_uv.outputs['Vector'], (-540, 240))
+        # Aumentar contraste natural de la veta del nogal antes del tinte caoba
+        ramp_veta = nt.nodes.new('ShaderNodeValToRGB')
+        ramp_veta.location = (-320, 240)
+        ramp_veta.color_ramp.elements[0].position = 0.22
+        ramp_veta.color_ramp.elements[0].color = (0.045, 0.018, 0.010, 1.0)
+        elem_m = ramp_veta.color_ramp.elements.new(0.56)
+        elem_m.color = (0.145, 0.062, 0.032, 1.0)
+        ramp_veta.color_ramp.elements[2].position = 0.88
+        ramp_veta.color_ramp.elements[2].color = (0.28, 0.135, 0.072, 1.0)
+        nt.links.new(td.outputs['Color'], ramp_veta.inputs['Fac'])
+        col_w = ramp_veta.outputs['Color']
+
+        if img_pat_d:
+            tp = nodo_tex(nt, img_pat_d, mp_pat.outputs['Vector'], (-540, 20))
+            mix_p = nt.nodes.new('ShaderNodeMix')
+            mix_p.data_type = 'RGBA'
+            mix_p.blend_type = 'OVERLAY'
+            mix_p.location = (-80, 200)
+            mix_p.inputs['Factor'].default_value = 0.28
+            nt.links.new(col_w, mix_p.inputs['A'])
+            nt.links.new(tp.outputs['Color'], mix_p.inputs['B'])
+            col_w = mix_p.outputs['Result']
+
+        # Variacion de tono por instancia (0.82 .. 1.18)
+        mr_w = nt.nodes.new('ShaderNodeMapRange')
+        mr_w.location = (-80, 420)
+        mr_w.inputs['To Min'].default_value = 0.82
+        mr_w.inputs['To Max'].default_value = 1.18
+        nt.links.new(oi_w.outputs['Random'], mr_w.inputs['Value'])
+        hsv_w = nt.nodes.new('ShaderNodeHueSaturation')
+        hsv_w.location = (110, 280)
+        nt.links.new(col_w, hsv_w.inputs['Color'])
+        nt.links.new(mr_w.outputs['Result'], hsv_w.inputs['Value'])
+        nt.links.new(hsv_w.outputs['Color'], bsdf.inputs['Base Color'])
 
     if img_aw_r:
-        tr = nodo_tex(nt, img_aw_r, mp.outputs['Vector'], (-540, -60))
+        tr = nodo_tex(nt, img_aw_r, mp.outputs['Vector'], (-540, -140))
         mr = nt.nodes.new('ShaderNodeMapRange')
-        mr.location = (-160, -60)
-        mr.inputs['To Min'].default_value = 0.25
-        mr.inputs['To Max'].default_value = 0.58
+        mr.location = (-160, -140)
+        # Barniz antiguo satinado-mate (0.34 .. 0.68), sin reflejo redondo de plastico!
+        mr.inputs['To Min'].default_value = 0.34
+        mr.inputs['To Max'].default_value = 0.68
         nt.links.new(tr.outputs['Color'], mr.inputs['Value'])
         nt.links.new(mr.outputs['Result'], bsdf.inputs['Roughness'])
 
     if img_aw_n:
-        tn = nodo_tex(nt, img_aw_n, mp.outputs['Vector'], (-540, -320))
+        tn = nodo_tex(nt, img_aw_n, mp.outputs['Vector'], (-540, -380))
         nm = nt.nodes.new('ShaderNodeNormalMap')
-        nm.location = (-140, -320)
-        nm.inputs['Strength'].default_value = 0.65
+        nm.location = (-140, -380)
+        nm.inputs['Strength'].default_value = 0.85
         nt.links.new(tn.outputs['Color'], nm.inputs['Color'])
         nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
 
-    bsdf.inputs['Coat Weight'].default_value = 0.15
-    bsdf.inputs['Coat Roughness'].default_value = 0.30
+    bsdf.inputs['Specular IOR Level'].default_value = 0.42
+    bsdf.inputs['Coat Weight'].default_value = 0.03
+    bsdf.inputs['Coat Roughness'].default_value = 0.42
     mats["madera"] = m
 
     # 3-6. TERCIOPELOS TEATRALES PESADOS (carmesi sangre de toro profundo, sin rojo saturado de plastico)
@@ -507,9 +550,11 @@ def crea_materiales():
         bsdf.inputs['Sheen Tint'].default_value = (*col_sheen, 1.0)
         return m
 
-    mats["telon"] = crea_terciopelo("telon", (0.085, 0.009, 0.014), (0.26, 0.026, 0.035), (0.46, 0.09, 0.11), 1.8)
-    mats["butaca_tela"] = crea_terciopelo("butaca_tela", (0.095, 0.010, 0.016), (0.28, 0.028, 0.038), (0.48, 0.10, 0.12), 2.8, True)
-    mats["foro"] = crea_terciopelo("foro", (0.048, 0.012, 0.015), (0.145, 0.034, 0.038), (0.28, 0.08, 0.09), 1.3)
+    mats["telon"] = crea_terciopelo("telon", (0.075, 0.008, 0.012), (0.23, 0.024, 0.032), (0.42, 0.085, 0.10), 1.8)
+    mats["butaca_tela"] = crea_terciopelo("butaca_tela", (0.068, 0.008, 0.013), (0.21, 0.024, 0.032), (0.38, 0.085, 0.10), 1.0, True)
+    # Pasamanos tapizados de barandas: burdeos vino oscuro mucho menos saturado, pelo fino y roce mate
+    mats["pasamanos_tela"] = crea_terciopelo("pasamanos_tela", (0.042, 0.006, 0.009), (0.145, 0.020, 0.026), (0.28, 0.065, 0.075), 4.8, False)
+    mats["foro"] = crea_terciopelo("foro", (0.042, 0.010, 0.013), (0.135, 0.030, 0.034), (0.25, 0.07, 0.08), 1.3)
     mats["patas"] = crea_terciopelo("patas", (0.007, 0.007, 0.009), (0.020, 0.020, 0.023), (0.05, 0.05, 0.055), 1.6)
 
     # 7. ALFOMBRA TEATRAL CARMESI/BURDEOS PROFUNDA (acg_carpet012 + desgaste de pasillos)
@@ -738,29 +783,52 @@ def crea_materiales():
         bsdf.inputs['Roughness'].default_value = 0.30
     mats["bronce"] = m
 
-    # 12. DAMASCO FRANCES CARMESI DE OPERA (damasco_opera + desgaste sutil)
+    # 12. DAMASCO FRANCES CARMESI DE OPERA CON VARIACION MACRO ANTI-REPETICION (damasco_opera + ruido mundo + desgaste)
     m, nt, bsdf, _ = nuevo("damasco")
-    _, mp = agrega_mapping(nt, escala=(1.0, 1.0, 1.0), coord='UV')
+    tc_d, mp = agrega_mapping(nt, escala=(1.35, 1.35, 1.35), coord='UV')
     img_do_d = carga_tex("damasco_opera", "Diffuse", False) or carga_tex("floral_jacquard", "Diffuse", False)
     img_do_r = carga_tex("damasco_opera", "Rough", True)
     img_do_n = carga_tex("damasco_opera", "nor_gl", True) or carga_tex("floral_jacquard", "nor_gl", True)
     if img_do_d:
-        td = nodo_tex(nt, img_do_d, mp.outputs['Vector'], (-520, 240))
+        td = nodo_tex(nt, img_do_d, mp.outputs['Vector'], (-580, 240))
         hsv = nt.nodes.new('ShaderNodeHueSaturation')
-        hsv.location = (-220, 240)
-        hsv.inputs['Saturation'].default_value = 0.94
-        hsv.inputs['Value'].default_value = 0.78
+        hsv.location = (-320, 240)
+        hsv.inputs['Saturation'].default_value = 0.86
+        hsv.inputs['Value'].default_value = 0.68
         nt.links.new(td.outputs['Color'], hsv.inputs['Color'])
 
+        # Ruido 3D a gran escala en coordenadas Object/World para romper toda repeticion de lejos!
+        ns_mac = nt.nodes.new('ShaderNodeTexNoise')
+        ns_mac.location = (-580, 500)
+        ns_mac.inputs['Scale'].default_value = 0.22
+        ns_mac.inputs['Detail'].default_value = 4.0
+        ns_mac.inputs['Roughness'].default_value = 0.6
+        nt.links.new(tc_d.outputs['Object'], ns_mac.inputs['Vector'])
+        ramp_mac = nt.nodes.new('ShaderNodeValToRGB')
+        ramp_mac.location = (-340, 500)
+        ramp_mac.color_ramp.elements[0].position = 0.22
+        ramp_mac.color_ramp.elements[0].color = (0.56, 0.50, 0.50, 1.0)
+        ramp_mac.color_ramp.elements[1].position = 0.80
+        ramp_mac.color_ramp.elements[1].color = (1.16, 1.08, 1.06, 1.0)
+        nt.links.new(ns_mac.outputs['Fac'], ramp_mac.inputs['Fac'])
+
+        mix_mac = nt.nodes.new('ShaderNodeMix')
+        mix_mac.data_type = 'RGBA'
+        mix_mac.blend_type = 'MULTIPLY'
+        mix_mac.location = (-100, 320)
+        mix_mac.inputs['Factor'].default_value = 0.92
+        nt.links.new(hsv.outputs['Color'], mix_mac.inputs['A'])
+        nt.links.new(ramp_mac.outputs['Color'], mix_mac.inputs['B'])
+
         ao_d = nt.nodes.new('ShaderNodeAmbientOcclusion')
-        ao_d.location = (-220, 440)
-        ao_d.inputs['Distance'].default_value = 0.32
+        ao_d.location = (-100, 520)
+        ao_d.inputs['Distance'].default_value = 0.42
         mix_ao = nt.nodes.new('ShaderNodeMix')
         mix_ao.data_type = 'RGBA'
         mix_ao.blend_type = 'MULTIPLY'
-        mix_ao.location = (60, 280)
-        mix_ao.inputs['Factor'].default_value = 0.55
-        nt.links.new(hsv.outputs['Color'], mix_ao.inputs['A'])
+        mix_ao.location = (120, 300)
+        mix_ao.inputs['Factor'].default_value = 0.68
+        nt.links.new(mix_mac.outputs['Result'], mix_ao.inputs['A'])
         nt.links.new(ao_d.outputs['AO'], mix_ao.inputs['B'])
         nt.links.new(mix_ao.outputs['Result'], bsdf.inputs['Base Color'])
     if img_do_r:
@@ -848,10 +916,10 @@ def crea_materiales():
         nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
     mats["numeros_placa"] = m
 
-    # 16. PAPEL MARFIL / TECLAS (partituras en blanco sin texto y teclado de piano)
+    # 16. PAPEL PERGAMINO / MARFIL ENVEJECIDO (partituras sin quemarse bajo focos de 5400W y teclas de piano)
     m, nt, bsdf, _ = nuevo("marfil")
-    bsdf.inputs['Base Color'].default_value = (0.78, 0.73, 0.63, 1.0)
-    bsdf.inputs['Roughness'].default_value = 0.65
+    bsdf.inputs['Base Color'].default_value = (0.34, 0.30, 0.24, 1.0)
+    bsdf.inputs['Roughness'].default_value = 0.86
     mats["marfil"] = m
 
     # 17-19. EMISIVOS CALIBRADOS (temperaturas de color distintas y realistas)

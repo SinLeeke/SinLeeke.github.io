@@ -215,14 +215,18 @@ def crea_boca_escenario(SALA, mats, col):
             f"PlintoZocaloBronce_{lado}", (lado * (A + 0.58), -0.19, PISO + 0.07),
             (1.34, 0.55, 0.14), mats["bronce"], col, bevel=0.012, grupo="escenario", lm_weight=1.4
         )
-        # Dado moldurado dorado de arranque del arco sobre las tablas (z = 0..0.68)
+        # Dado moldurado de arranque del arco con aristas arquitectonicas nitidas (bevel=0.006, no cojin inflado!)
         crea_caja(
             f"PlintoDadoOro_{lado}", (lado * (A + 0.58), -0.17, 0.34),
-            (1.26, 0.48, 0.68), mats["oro"], col, bevel=0.022, grupo="escenario", lm_weight=1.8
+            (1.24, 0.46, 0.68), mats["oro"], col, bevel=0.006, seg_bevel=1, grupo="escenario", lm_weight=1.8
+        )
+        crea_caja(
+            f"PlintoTablero_{lado}", (lado * (A + 0.58), -0.405, 0.34),
+            (0.92, 0.025, 0.44), mats["oro_tallado"], col, bevel=0.004, seg_bevel=1, grupo="escenario", uv_escala=0.9, lm_weight=1.8
         )
         crea_caja(
             f"PlintoCornisa_{lado}", (lado * (A + 0.58), -0.20, 0.71),
-            (1.34, 0.54, 0.09), mats["oro"], col, bevel=0.015, grupo="escenario", lm_weight=1.8
+            (1.34, 0.54, 0.08), mats["oro"], col, bevel=0.006, seg_bevel=1, grupo="escenario", lm_weight=1.8
         )
         # Pilastra exterior que enmarca verticalmente el portico hasta el entablamento
         crea_caja(
@@ -339,7 +343,7 @@ def crea_telones_y_foro(SALA, mats, col):
 
         bm = bmesh.new()
         uv_layer = bm.loops.layers.uv.new("UVMap")
-        nu, nv = 64, 44
+        nu, nv = 46, 30
         grid = []
 
         v_tie = 0.69  # altura de la abrazadera (z ~ 2.22 m sobre las tablas)
@@ -411,6 +415,9 @@ def crea_telones_y_foro(SALA, mats, col):
                     g.co.z = max(0.002, g.co.z)
 
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        for f in bm.faces:
+            if f.normal.y > 0.15:
+                f.normal_flip()
         mesh = bpy.data.meshes.new(f"TelonLado_{lado}")
         bm.to_mesh(mesh)
         bm.free()
@@ -500,6 +507,9 @@ def crea_telones_y_foro(SALA, mats, col):
                 for loop in f.loops:
                     loop[uv_layer].uv = (loop.vert.co.x * 0.9, loop.vert.co.z * 0.9)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        for f in bm.faces:
+            if f.normal.y > 0:
+                f.normal_flip()
         mesh = bpy.data.meshes.new(f"BambalinaFeston_{s}")
         bm.to_mesh(mesh)
         bm.free()
@@ -508,24 +518,25 @@ def crea_telones_y_foro(SALA, mats, col):
         obj.data.materials.append(mats["telon"])
         link_obj(obj, col, "escenario", lm_weight=1.8)
 
-        # Fleco / pasamaneria dorada colgando verticalmente de la curva inferior de cada feston!
+        # Pasamaneria / cordon y fleco fino discreto en bronce viejo (3.6 cm, senorial, sin tira amarilla gruesa!)
         bm_fl = bmesh.new()
         uv_fl = bm_fl.loops.layers.uv.new("UVMap")
-        h_fleco = 0.11
-        top_v = [bm_fl.verts.new((p.x, p.y - 0.012, p.z + 0.01)) for p in borde_inf]
-        bot_v = [bm_fl.verts.new((p.x, p.y - 0.010 + 0.008 * math.sin(k * 3.1), p.z - h_fleco)) for k, p in enumerate(borde_inf)]
+        h_fleco = 0.036
+        top_v = [bm_fl.verts.new((p.x, p.y - 0.008, p.z + 0.006)) for p in borde_inf]
+        bot_v = [bm_fl.verts.new((p.x, p.y - 0.007 + 0.005 * math.sin(k * 3.7), p.z - h_fleco)) for k, p in enumerate(borde_inf)]
         for k in range(len(borde_inf) - 1):
             f = bm_fl.faces.new((bot_v[k], bot_v[k + 1], top_v[k + 1], top_v[k]))
-            u0, u1 = k * 0.35, (k + 1) * 0.35
-            for loop, uv in zip(f.loops, ((u0, 0.0), (u1, 0.0), (u1, 0.18), (u0, 0.18))):
+            if f.normal.y > 0:
+                f.normal_flip()
+            u0, u1 = k * 0.25, (k + 1) * 0.25
+            for loop, uv in zip(f.loops, ((u0, 0.0), (u1, 0.0), (u1, 0.14), (u0, 0.14))):
                 loop[uv_fl].uv = uv
-        bmesh.ops.recalc_face_normals(bm_fl, faces=bm_fl.faces[:])
         mesh_fl = bpy.data.meshes.new(f"FlecoFeston_{s}")
         bm_fl.to_mesh(mesh_fl)
         bm_fl.free()
         obj_fl = bpy.data.objects.new(f"FlecoFeston_{s}", mesh_fl)
-        obj_fl.data.materials.append(mats["oro_tallado"])
-        link_obj(obj_fl, col, "escenario", lm_weight=1.4)
+        obj_fl.data.materials.append(mats["bronce"])
+        link_obj(obj_fl, col, "escenario", lm_weight=1.2)
 
     # Colas plisadas en cascada ("jabots") en las 4 uniones entre festones
     for j_idx in range(1, n_swags):
@@ -588,6 +599,9 @@ def crea_telones_y_foro(SALA, mats, col):
             for loop in f.loops:
                 loop[uv_fal].uv = (loop.vert.co.x * 0.9, loop.vert.co.z * 0.9)
     bmesh.ops.recalc_face_normals(bm_fal, faces=bm_fal.faces[:])
+    for f in bm_fal.faces:
+        if f.normal.y > 0:
+            f.normal_flip()
     m_fal = bpy.data.meshes.new("BambalinaFaldilla")
     bm_fal.to_mesh(m_fal)
     bm_fal.free()
@@ -635,66 +649,65 @@ def crea_telones_y_foro(SALA, mats, col):
             op.data.materials.append(mats["patas"])
             link_obj(op, col, "escenario", lm_weight=0.8)
 
-    # 4. TELON DE FORO AL FONDO: PLIEGUES TUBULARES IRREGULARES CON CAIDA PESADA Y QUIEBRE EN EL PISO
+    # 4. TELON DE FORO AL FONDO: PLIEGUES APERIODICOS IRREGULARES CON CAIDA PESADA, PANOS Y NORMALES HACIA -Y!
     rng_foro = random.Random(1933)
-    n_pleats_foro = 34
-    amps_foro = [rng_foro.uniform(0.68, 1.38) for _ in range(n_pleats_foro + 2)]
-    phas_foro = [rng_foro.uniform(-0.35, 0.35) for _ in range(n_pleats_foro + 2)]
+    n_knots = 30
+    raw_widths = [rng_foro.uniform(0.50, 1.70) for _ in range(n_knots)]
+    cum_phase = [0.0]
+    for w_k in raw_widths:
+        cum_phase.append(cum_phase[-1] + w_k)
+    tot_w = cum_phase[-1]
+    n_pleats_foro = 24.0
+    cum_phase = [c / tot_w * n_pleats_foro for c in cum_phase]
+    amps_foro = [rng_foro.uniform(0.52, 1.48) for _ in range(n_knots + 1)]
 
     bm_fo = bmesh.new()
     uv_fo = bm_fo.loops.layers.uv.new("UVMap")
-    nu_fo, nv_fo = 144, 24
+    nu_fo, nv_fo = 112, 20
     g_fo = []
     for j in range(nv_fo + 1):
         v = j / nv_fo
         z = 7.95 * (1.0 - v)
-        puddle = max(0.0, (v - 0.95) / 0.05)
+        puddle = max(0.0, (v - 0.93) / 0.07)
+        sag_weight = 0.55 + 0.55 * (v ** 0.75)
         row = []
         for i in range(nu_fo + 1):
             u = i / nu_fo
             x = -7.7 + 15.4 * u
-            fp = u * n_pleats_foro
-            fi = min(n_pleats_foro, int(fp))
-            ff = fp - fi
-            amp_l = amps_foro[fi] * (1.0 - ff) + amps_foro[fi + 1] * ff
-            pha_l = phas_foro[fi] * (1.0 - ff) + phas_foro[fi + 1] * ff
-            # Ligera deriva vertical del pliegue por peso propio de 8 metros de terciopelo
-            drift = 0.22 * math.sin(v * 2.4 + fi * 0.7)
-            phase = fp * 2.0 * math.pi + pha_l + drift
-            amp = 0.145 * amp_l * (0.68 + 0.36 * v)
+            pos_k = u * n_knots
+            ki = min(n_knots - 1, int(pos_k))
+            kf = pos_k - ki
+            fp = cum_phase[ki] * (1.0 - kf) + cum_phase[ki + 1] * kf
+            amp_l = amps_foro[ki] * (1.0 - kf) + amps_foro[ki + 1] * kf
+
+            drift = 0.44 * math.sin(v * 2.1 + ki * 1.3) * (v ** 0.8) + 0.18 * (v - 0.5) * math.cos(ki * 2.1)
+            phase = fp * 2.0 * math.pi + drift
+            amp = 0.19 * amp_l * sag_weight
             wave = perfil_pliegue_tela(phase, amp)
-            sec = 0.024 * math.sin(u * 71.0 + v * 3.0)
-            y = F - 0.42 + wave + sec - 0.075 * puddle * (0.4 + 0.6 * math.cos(phase))
-            row.append(bm_fo.verts.new((x, y, max(0.003, z))))
+            macro_bow = -0.14 * math.sin(u * math.pi) * math.sin(v * math.pi * 0.85)
+            sec = 0.038 * math.sin(fp * 5.7 * math.pi + v * 3.8) + 0.018 * math.cos(u * 43.0 - v * 5.0)
+            puddle_kick = -0.11 * (puddle ** 1.4) * (0.35 + 0.65 * math.cos(phase + 0.5))
+            y = F - 0.46 + wave + sec + macro_bow + puddle_kick
+            x_pull = 0.032 * math.sin(phase) * sag_weight
+            row.append(bm_fo.verts.new((x + x_pull, y, max(0.002, z))))
         g_fo.append(row)
 
     for j in range(nv_fo):
         for i in range(nu_fo):
-            f = bm_fo.faces.new((g_fo[j][i], g_fo[j][i + 1], g_fo[j + 1][i + 1], g_fo[j + 1][i]))
+            f = bm_fo.faces.new((g_fo[j][i], g_fo[j + 1][i], g_fo[j + 1][i + 1], g_fo[j][i + 1]))
             for loop in f.loops:
                 loop[uv_fo].uv = (loop.vert.co.x * 0.75, loop.vert.co.z * 0.75)
 
     bmesh.ops.recalc_face_normals(bm_fo, faces=bm_fo.faces[:])
+    for f in bm_fo.faces:
+        if f.normal.y > 0:
+            f.normal_flip()
     m_fo = bpy.data.meshes.new("TelonForo")
     bm_fo.to_mesh(m_fo)
     bm_fo.free()
     m_fo.polygons.foreach_set('use_smooth', [True] * len(m_fo.polygons))
     o_fo = bpy.data.objects.new("TelonForo", m_fo)
     o_fo.data.materials.append(mats["foro"])
-    link_obj(o_fo, col, "escenario", lm_weight=2.0)
+    link_obj(o_fo, col, "escenario", lm_weight=2.2)
 
-    # Vara de focos provisional de Vuelta 1 (en Vuelta 2 pasa a parrilla tecnica completa con viseras y cables!)
-    crea_caja("VaraFocos", (0.0, 1.55, 6.18), (11.2, 0.06, 0.06), mats["metal_negro"], col, grupo="escenario", lm_weight=0.5)
-    focos_pos = []
-    for i, fx in enumerate([-3.4, -1.7, 0.0, 1.7, 3.4]):
-        crea_cilindro(
-            f"FocoCarcasa_{i}", (fx, 1.55, 5.92), 0.11, 0.30,
-            mats["metal_negro"], col, rot=(math.radians(-24), math.radians(fx * 2.8), 0), seg=14, grupo="escenario", lm_weight=0.5
-        )
-        crea_cilindro(
-            f"FocoLente_{i}", (fx, 1.60, 5.78), 0.085, 0.02,
-            mats["foco_lente"], col, rot=(math.radians(-24), math.radians(fx * 2.8), 0), seg=14, grupo="emisivo"
-        )
-        focos_pos.append((fx, 1.62, 5.72))
-
-    return focos_pos
+    return []

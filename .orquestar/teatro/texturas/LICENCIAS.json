@@ -336,5 +336,14 @@
   "authors": {
    "Portafolio Juan Jose Gomez Vergara": "All"
   }
+ },
+ "butaca_tapiz": {
+  "title": "Mapa de Costuras Dobles, Canales Acolchados y Pelo de Terciopelo para Butacas",
+  "source": "Generada proceduralmente en Python/SciPy sobre Velour Velvet CC0 (Poly Haven)",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Portafolio Juan Jose Gomez Vergara": "All",
+   "colormass / Rico Cilliers (Poly Haven)": "Base Velvet Microtexture"
+  }
  }
 }
