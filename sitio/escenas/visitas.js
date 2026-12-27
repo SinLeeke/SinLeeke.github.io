@@ -732,7 +732,7 @@ const escena = {
   /* Lo que comparte: la hoja con su borde. Si al bajar la hoja ya no se ve, son los dibujos del muro que están a la vista. */
   hojas() {
     const s = ui.seccion, r = s.getBoundingClientRect(), fin = s.offsetHeight - M.alto, vista = q => q.y + q.h > fin + 80 && q.y < fin + M.alto - 40; if (scrollY <= s.offsetTop + 4 || vista(this.g)) return [];
-    return [...ui.lista.querySelectorAll('.vi-ficha')].map(el => { const v = el.style.transform; el.style.transform = ''; const q = el.getBoundingClientRect(); el.style.transform = v; return { el, x: q.left, y: q.top - r.top, w: q.width, h: q.height }; }).filter(vista).slice(0, 8);
+    return [...ui.lista.querySelectorAll('.vi-ficha')].map(el => { const v = el.style.transform; el.style.transform = ''; const q = el.getBoundingClientRect(); el.style.transform = v; return { el, x: q.left, y: q.top - r.top, w: q.width, h: q.height }; }).filter(q => vista(q) && q.x < M.ancho - q.w * .3 && q.x + q.w > q.w * .3).slice(0, 6);
   },
   lineas() { const l = this.hojas(), c = mezcla(M.color.fondo, M.color.tinta, .24); return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ p: [x + .5, y + .5, x + w - .5, y + .5, x + w - .5, y + h - .5, x + .5, y + h - .5, x + .5, y + .5], g: 1, c, a: l.length ? 0 : 1 })); },
   piezas() { const l = this.fichas = this.hojas(); return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ id: 'hoja', x, y, w, h, r: 0, f: PAPEL, b: null, a: 1 })); },

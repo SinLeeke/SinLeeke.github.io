@@ -48,9 +48,10 @@ function reparte(muchas, pocas) {
   });
   return veces;
 }
-/* Dos curvas cerradas enteras: se prueba en qué punto parte la primera y en qué sentido va, y queda la que viaja menos */
+/* Dos curvas cerradas enteras: se prueba en qué punto parte la primera y en qué sentido va. Se comparan como si estuvieran en el mismo lugar, para que un marco llegue derecho y no girado */
+function centra(v) { let x = 0, y = 0; for (let i = 0; i < MUESTRAS; i++) { x += v[2 * i] / MUESTRAS; y += v[2 * i + 1] / MUESTRAS; } for (let i = 0; i <= MUESTRAS; i++) { v[2 * i] -= x; v[2 * i + 1] -= y; } return v; }
 function gira(a, b) {
-  const w = toma(b, 0, 1), k = Math.min(a.n - 1, 48); let d = 1e15, r; for (let i = 0; i < k; i++) { const s = a.s[Math.floor(i * (a.n - 1) / k)]; for (const [x, y] of [[s, s + 1], [s + 1, s]]) { const e = lejos(toma(a, x, y), w); if (e < d) { d = e; r = [x, y]; } } } return r;
+  const junta = b.cierra ? centra : v => v, w = junta(toma(b, 0, 1)), k = Math.min(a.n - 1, 48); let d = 1e15, r; for (let i = 0; i < k; i++) { const s = a.s[Math.floor(i * (a.n - 1) / k)]; for (const [x, y] of [[s, s + 1], [s + 1, s]]) { const e = lejos(junta(toma(a, x, y)), w); if (e < d) { d = e; r = [x, y]; } } } return r;
 }
 /* Cada línea del lado que tiene menos se corta en pedazos del largo de las que llegan; si sobran líneas, van varias al mismo pedazo y quedan una encima de otra.
    Una curva cerrada se corta donde haga viajar menos a todas. */
@@ -73,7 +74,7 @@ function empareja(A, B) {
     if (o.b1 < o.b0) { [o.a0, o.a1] = [o.a1, o.a0]; [o.b0, o.b1] = [o.b1, o.b0]; } // el doblez corre siempre en el sentido de la línea que llega
     const a = A[o.ia], b = B[o.ib], d = Math.sqrt(lejos(toma(a, o.a0, o.a1), toma(b, o.b0, o.b1))), L = (a.L * Math.abs(o.a1 - o.a0) + b.L * (o.b1 - o.b0)) / 2; o.ola = o.entera || Math.min(a.L * Math.abs(o.a1 - o.a0), b.L * (o.b1 - o.b0)) < L * .33 ? 0 : OLA * limita(L / (d * 1.4 + 1)) ** 1.5; // algo corto que va lejos viaja entero, sin estirarse
   }
-  const medio = o => punto(B[o.ib], (o.b0 + o.b1) / 2)[0]; l.map(o => [medio(o), o]).sort((p, q) => p[0] - q[0]).forEach(([, o], q, t) => { o.tarda = (t.length > 1 ? q / (t.length - 1) * TARDA : TARDA / 2) * (o.entera ? .6 : 1) + (o.entera ? .02 : (OLA - o.ola) / 2); });
+  const medio = o => punto(B[o.ib], (o.b0 + o.b1) / 2)[0]; l.map(o => [medio(o), o]).sort((p, q) => p[0] - q[0]).forEach(([, o], q, t) => { o.tarda = (t.length > 1 ? q / (t.length - 1) * TARDA : TARDA / 2) * (o.entera ? .6 : 1) + (o.entera ? .1 : (OLA - o.ola) / 2); });
   return l;
 }
 const cerca = (m, t, r) => { let d = r, s = t; for (let g = Math.floor(t) - 1; g <= Math.floor(t) + 1; g++) for (let i = 0; i < m.n; i++) { const e = Math.abs(m.s[i] + g - t); if (e < d) { d = e; s = m.s[i] + g; } } return s; }; // si hay una esquina cerca, el corte va justo ahí
@@ -101,8 +102,8 @@ function hila(l, la, lb, A, B) {
       V[i + 4] = ax - V[i]; V[i + 5] = ay - V[i + 1]; V[i + 6] = bx - V[i + 2]; V[i + 7] = by - V[i + 3]; V[i + 8] = o.tarda + x * o.ola;
     });
     let cx0 = 0, cy0 = 0, cx1 = 0, cy1 = 0; for (let i = 0; i < 9 * n; i += 9) { cx0 += V[i] / n; cy0 += V[i + 1] / n; cx1 += V[i + 2] / n; cy1 += V[i + 3] / n; }
-    const l0 = a.L * Math.abs(o.a1 - o.a0), l1 = b.L * (o.b1 - o.b0), corta = l1 < l0 * .2 ? 1 : l0 < l1 * .2 ? -1 : 0, h = p.h || q.h ? lista(p.ch || q.ch, q.ch || p.ch) : null;
-    return { ia: o.ia, ib: o.ib, n, V, cx0, cy0, cx1, cy1, corta, c: lista(p.c, q.c), h, s0: p.s, s1: q.s, g0: p.g, g1: q.g, a0: partida(p.a ?? 1, o.ja), a1: partida(q.a ?? 1, o.jb), h0: p.h || 0, h1: q.h || 0, t: o.tarda + o.ola / 2 };
+    const l0 = a.L * Math.abs(o.a1 - o.a0), l1 = b.L * (o.b1 - o.b0), corta = l1 < l0 * .2 ? 1 : l0 < l1 * .2 ? -1 : 0, h = p.h || q.h ? tinte(p.ch || q.ch, q.ch || p.ch) : null;
+    return { ia: o.ia, ib: o.ib, n, V, cx0, cy0, cx1, cy1, corta, c: tinte(p.c, q.c), h, s0: p.s, s1: q.s, g0: p.g, g1: q.g, a0: partida(p.a ?? 1, o.ja), a1: partida(q.a ?? 1, o.jb), h0: p.h || 0, h1: q.h || 0, t: o.tarda + o.ola / 2 };
   });
 }
 const fino = (a, b, k) => a * (1 - k) ** 2 + b * k * k + Math.min(a, b) * 2 * k * (1 - k); // en camino manda el grosor más delgado
@@ -123,20 +124,21 @@ export function pintaLinea(c, { p, g, c: color, a = 1, h, ch }, alfa = 1) {
   if (h) { c.globalAlpha = alfa * a; c.strokeStyle = ch; c.lineWidth = h; c.stroke(); } c.globalAlpha = alfa * a; c.strokeStyle = color; c.lineWidth = g; c.stroke();
 }
 export const punteo = (x, y) => [x, y, x, y]; // una perilla o un punto suelto: una línea sin largo, con la punta redonda
-const lista = (c0, c1) => Array.from({ length: TONOS + 1 }, (_, i) => mezcla(c0, c1, i / TONOS));
+/* El color entre dos, guardado: solo se vuelve a mezclar cuando cambia de tono */
+function tinte(c0, c1) { let q = -1, c = c0; return v => { if (v !== q) { q = v; c = mezcla(c0, c1, v / TONOS); } return c; }; }
 /* Por orden: la más importante primero. La que sobra sale de la última del otro lado: parte como un pedazo suyo, del mismo color, y se separa */
 const pedazo = (z, de, fondo) => { const w = Math.min(z.w, de.w * .3), h = z.h * w / (z.w || 1); return { ...z, x: de.x + (de.w - w) / 2, y: de.y + (de.h - h) / 2, w, h, r: (z.r || 0) * w / (z.w || 1), f: de.f || fondo, b: null, a: de.a ?? 1 }; };
 function amarra(pa, pb, fa, fb) {
   const n = Math.max(pa.length, pb.length); return Array.from({ length: n }, (_, i) => {
     const p = pa[i] || pedazo(pb[i], pa.at(-1), fa), q = pb[i] || pedazo(pa[i], pb.at(-1), fb);
-    return { ia: i < pa.length ? i : -1, ib: i < pb.length ? i : -1, p, q, f: p.f || q.f ? [p.f || fa, q.f || fb] : null, b: p.b || q.b ? lista(p.b || q.b, q.b || p.b) : null, g0: p.b ? p.g || 0 : 0, g1: q.b ? q.g || 0 : 0, t: n > 1 ? i / (n - 1) * .1 : 0, o: { x: 0, y: 0, w: 0, h: 0, r: 0, corte: 0, g: 0, f: null, b: null, a: 1, k: 0 } };
+    return { ia: i < pa.length ? i : -1, ib: i < pb.length ? i : -1, p, q, f: p.f || q.f ? [p.f || fa, q.f || fb] : null, b: p.b || q.b ? tinte(p.b || q.b, q.b || p.b) : null, g0: p.b ? p.g || 0 : 0, g1: q.b ? q.g || 0 : 0, t: n > 1 ? i / (n - 1) * .1 : 0, o: { x: 0, y: 0, w: 0, h: 0, r: 0, corte: 0, g: 0, f: null, b: null, a: 1, k: 0 } };
   });
 }
 
 /* ---------- el tejido de un tramo ---------- */
 export class Tejido {
   /* a y b: { l: líneas, p: piezas, dy: cuánto está corrida la escena, fondo } */
-  constructor(a, b) { this.teje(a, b); }
+  constructor(a, b, parejas) { if (parejas) { this.parejas = parejas.l; this.na = parejas.na; this.nb = parejas.nb; } this.teje(a, b); }
   teje(a, b) {
     const corre = (l, dy) => dy ? l.map(o => ({ ...o, p: o.p.map((v, i) => i & 1 ? v + dy : v) })) : l, la = corre(a.l, a.dy), lb = corre(b.l, b.dy), A = la.map(mideLinea), B = lb.map(mideLinea);
     if (!this.parejas || this.na !== la.length || this.nb !== lb.length) { this.parejas = empareja(A, B); this.na = la.length; this.nb = lb.length; }
@@ -148,7 +150,7 @@ export class Tejido {
   mueve(f, kt) {
     const q = Math.round(kt * TONOS), kf = suave(f); this.f = f; // el relleno va con el fondo; las líneas y los bordes, con la tinta
     this.q = q;
-    for (const z of this.piezas) { const { p, q: d, o } = z, e = suave(limita((f - z.t) / .8)); o.k = e; for (const k of ['x', 'y', 'w', 'h']) o[k] = mete(p[k], d[k], e); o.r = mete(p.r || 0, d.r || 0, e); o.corte = mete(p.corte || 0, d.corte || 0, e); o.g = mete(z.g0, z.g1, e); o.a = mete(p.a ?? 1, d.a ?? 1, e); o.f = z.f && mezcla(z.f[0], z.f[1], kf); o.b = z.b && z.b[q]; }
+    for (const z of this.piezas) { const { p, q: d, o } = z, e = suave(limita((f - z.t) / .8)); o.k = e; for (const k of ['x', 'y', 'w', 'h']) o[k] = mete(p[k], d[k], e); o.r = mete(p.r || 0, d.r || 0, e); o.corte = mete(p.corte || 0, d.corte || 0, e); o.g = mete(z.g0, z.g1, e); o.a = mete(p.a ?? 1, d.a ?? 1, e); o.f = z.f && mezcla(z.f[0], z.f[1], kf); o.b = z.b && z.b(q); }
   }
   pintaPiezas(c, arriba) { // la que en reposo va encima de los puntos (s) baja o sube de capa sin salto
     for (const z of this.piezas) { if (!arriba) { if (!z.p.s || this.f > .04) pintaPieza(c, z.o, z.p.s ? limita((this.f - .04) / .1) : 1); continue; } const t = mete(z.p.s ? 1 : 0, z.q.s ? 1 : 0, suave(limita((this.f - .12) / (z.p.s ? .2 : .8)))); if (t > .003) pintaPieza(c, z.o, t); }
@@ -159,8 +161,8 @@ export class Tejido {
       const { n, V, cx0, cy0, cx1, cy1, corta } = h, em = suave(limita((f - h.t) / DURA)), a = mete(h.a0, h.a1, em); if (a <= .003 || !!(f < .5 ? h.s0 : h.s1) !== arriba) continue;
       c.beginPath(); for (let i = 0, j = 0; i < n; i++, j += 9) { const e = suave(limita((f - V[j + 8]) / DURA)), d = 1 - e, d3 = d * d * d, e3 = e * e * e, wa = corta > 0 ? d3 : corta < 0 ? 1 - e3 : d, wb = 1 - wa, /* una larga que termina corta se encoge al partir y viaja chica, en vez de cruzar la pantalla como un palo */
         x = cx0 * d + cx1 * e + (V[j] - cx0) * wa + (V[j + 2] - cx1) * wb + V[j + 4] * d3 + V[j + 6] * e3, y = cy0 * d + cy1 * e + (V[j + 1] - cy0) * wa + (V[j + 3] - cy1) * wb + V[j + 5] * d3 + V[j + 7] * e3; i ? c.lineTo(x + (i === n - 1 ? .02 : 0), y) : c.moveTo(x, y); }
-      c.globalAlpha = a; if (h.h) { const g = fino(h.h0, h.h1, em); if (g > .1) { c.strokeStyle = h.h[q]; c.lineWidth = g; c.stroke(); } }
-      c.strokeStyle = h.c[q]; c.lineWidth = fino(h.g0, h.g1, em); c.stroke();
+      c.globalAlpha = a; if (h.h) { const g = fino(h.h0, h.h1, em); if (g > .1) { c.strokeStyle = h.h(q); c.lineWidth = g; c.stroke(); } }
+      c.strokeStyle = h.c(q); c.lineWidth = fino(h.g0, h.g1, em); c.stroke();
     }
     c.globalAlpha = 1;
   }

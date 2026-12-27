@@ -60,7 +60,7 @@ export function mide() {
     const e = M.escenas[s.id]; if (!e) continue; const r = s.marco.getBoundingClientRect(), t = s.el.getBoundingClientRect();
     e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; conColor(s.id, () => { e.mide?.(M); e.puntos(e.b, true); }); ordena(e);
   }
-  tejido = null; M.u.fija(posicion()); M.pide();
+  tejido = null; parejas.clear(); M.u.fija(posicion()); M.pide();
 }
 /* En qué escena va el scroll: 0 la primera, 1 la segunda, y con decimales entre medio */
 function posicion() { const y = scrollY; let u = 0; for (let j = 1; j < M.secciones.length; j++) u += tramo(M.secciones[j].tope - M.alto, M.secciones[j].tope, y); return u; }
@@ -93,17 +93,24 @@ function pinta(x, y, r, a, c, n, dy = 0, alfa = 1) {
   ctx.globalAlpha = 1;
 }
 /* Lo que comparten dos escenas. Se empareja al empezar el tramo y solo se vuelve a medir si alguna de las dos sigue contando su historia. */
-let tejido = null, enCamino = [], movida = false;
+let tejido = null, enCamino = [], movida = false; const parejas = new Map(); // quién va con quién no cambia mientras no cambie la medida: al volver a pasar no se busca de nuevo
 const comparte = e => e.lineas && e.piezas, dyFin = s => -Math.max(0, Math.min(scrollY, s.tope + s.alto - M.alto) - s.tope); // de una sección larga se sale desde su final
+const de = (s, dy) => conColor(s.id, ({ fondo }) => { const e = M.escenas[s.id]; return { l: e.lineas(), p: e.piezas(), dy, fondo }; });
 function teje(a, b, vivas) {
   const clave = `${a.id} ${b.id}`; if (tejido?.clave === clave && !vivas && !movida) return tejido; movida = vivas;
-  const de = (s, dy) => conColor(s.id, ({ fondo }) => { const e = s.escena; return { l: e.lineas(), p: e.piezas(), dy, fondo }; }), x = de(a, a.dy), y = de(b, b.dy);
-  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y); tejido.clave = clave; } return tejido;
+  const x = de(a, a.dy), y = de(b, b.dy);
+  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y, parejas.get(clave)); tejido.clave = clave; } parejas.set(clave, { l: tejido.parejas, na: tejido.na, nb: tejido.nb }); return tejido;
+}
+/* Buscar las parejas es lo único que pesa. Se hace en los ratos libres, de a un tramo, para que al bajar ya estén. */
+let libre0 = 0;
+function adelanta() {
+  if (libre0 || quieto() || M.abierta) return; const falta = M.secciones.findIndex((s, j) => { const q = M.secciones[j + 1]; return q && [s, q].every(v => M.escenas[v.id] && comparte(M.escenas[v.id])) && !parejas.has(`${s.id} ${q.id}`); }); if (falta < 0) return;
+  libre0 = 1; (window.requestIdleCallback || setTimeout)(() => { libre0 = 0; const a = M.secciones[falta], b = M.secciones[falta + 1]; if (!b || tejido || M.abierta) return; const clave = `${a.id} ${b.id}`, t = new Tejido(de(a, dyFin(a)), de(b, dyFin(b))); parejas.set(clave, { l: t.parejas, na: t.na, nb: t.nb }); adelanta(); }, { timeout: 3000 });
 }
 /* Lleva un elemento de la página a donde va su pieza. casa: dónde está en su sección, en reposo; sin caja, vuelve a su lugar */
 export function lleva(el, casa, caja, tope, op = 1) {
-  if (!caja) { el.style.transform = el.style.pointerEvents = el.style.opacity = ''; return; }
-  const s = caja.w / casa.w; el.style.transformOrigin = '0 0'; el.style.transform = `translate(${(caja.x - casa.x).toFixed(2)}px,${(caja.y - casa.y - tope + scrollY).toFixed(2)}px)${Math.abs(s - 1) > 1e-4 ? ` scale(${s.toFixed(4)})` : ''}`; el.style.opacity = op.toFixed(3); el.style.pointerEvents = op > .6 ? '' : 'none';
+  if (!caja) { el.style.transform = el.style.pointerEvents = el.style.opacity = el.style.transition = ''; return; }
+  const s = caja.w / casa.w; el.style.transition = 'none'; /* va pegado al scroll, sin atraso */ el.style.transformOrigin = '0 0'; el.style.transform = `translate(${(caja.x - casa.x).toFixed(2)}px,${(caja.y - casa.y - tope + scrollY).toFixed(2)}px)${Math.abs(s - 1) > 1e-4 ? ` scale(${s.toFixed(4)})` : ''}`; el.style.opacity = op.toFixed(3); el.style.pointerEvents = op > .6 ? '' : 'none';
 }
 function viaje(ea, eb, f, da, db) {
   const oa = orden.get(ea.id), ob = orden.get(eb.id), a = ea.b, b = eb.b;
@@ -143,7 +150,7 @@ function cuadro(ahora) {
   // los textos siguen al dedo: se van y llegan con el scroll real, no con el resorte
   M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : .74, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
   proyecto(k);
-  if (vivo) cuadroId = requestAnimationFrame(cuadro);
+  if (vivo) cuadroId = requestAnimationFrame(cuadro); else if (!pb) adelanta();
 }
 
 /* ---------- abrir y cerrar un proyecto: la misma cantidad k va y vuelve por el mismo camino ---------- */

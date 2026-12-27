@@ -18,10 +18,15 @@ Un objeto con:
 
 ## Los materiales pasan de una pantalla a la otra
 Pedido de Juan (2026-12-26): "que con los mismos materiales ya puestos en pantalla, al ir bajando se vayan reposicionando las cosas con lo mismo ya existente y haga lo nuevo". Entre dos pantallas nada se desvanece ni aparece de la nada: los puntos, las líneas y las piezas de una se mueven y se deforman hasta ser los de la siguiente. Al subir, el mismo camino al revés.
-- `lineas()`: las líneas que la escena muestra en este momento, en px, con la misma referencia que `puntos`. Cada una es `{ p: [x0, y0, x1, y1, ...], g: grosor, c: '#rrggbb', a: opacidad }`. El orden importa: la línea `i` de una pantalla se vuelve la línea `i` de la otra; si una tiene más, varias se juntan en la misma, y si tiene menos, una se divide.
-- `piezas()`: los bloques, como `{ id, x, y, w, h, r: radio, f: relleno o null, b: color del borde o null, g: grosor del borde, a: opacidad }`. Por ejemplo el teléfono, el escenario, la hoja o el marco de la foto. También se emparejan por orden, la más importante primero.
+- `lineas()`: las líneas que la escena muestra en este momento, en px, con la misma referencia que `puntos`. Cada una es `{ p: [x0, y0, x1, y1, ...], g: grosor, c: '#rrggbb', a: opacidad }`. El motor (`sitio/viaje.js`) elige quién va con quién para que todas viajen poco y no se crucen: largas con largas, cortas con cortas. Si una pantalla tiene más, varias se juntan en la misma o cada una hace un pedazo; una cerrada (el último punto igual al primero) se abre por donde convenga. El orden solo dice cuál se dibuja encima.
+  Opcionales: `s: 1` si en reposo va encima de los puntos; `h` y `ch`, ancho y color de un borde por fuera. Una línea sin largo (`punteo(x, y)`) es un punto redondo de ancho `g`.
+- `piezas()`: los bloques, como `{ id, x, y, w, h, r: radio, f: relleno o null, b: color del borde o null, g: grosor del borde, a: opacidad }`. Por ejemplo el teléfono, el escenario, la hoja o el marco de la foto. Estas sí se emparejan por orden, la más importante primero; la que sobra se funde con la última. El borde va por dentro. Opcionales: `s: 1` si en reposo va encima de los puntos, y `corte: 1` si las esquinas son derechas y no redondas (así un cuadrado es un octágono, con `r` = 0,2929 × lado).
 - Toda escena entrega al menos una línea y una pieza, en cualquier momento de su historia (también antes de partir y después de terminar).
-- `debajo(ctx, a, viaja)` y `encima(ctx, a, viaja)`: cuando `viaja` es `true`, el motor está dibujando las líneas y las piezas en camino, así que la escena no las dibuja.
+- `debajo(ctx, a, viaja)` y `encima(ctx, a, viaja)`: cuando `viaja` viene, el motor está dibujando las líneas y las piezas en camino, así que la escena no las dibuja: solo lo que va dentro (letras, etiquetas), que se va en el primer cuarto y llega en el último. `viaja` es la lista de dónde va cada una de sus piezas en ese momento.
+- `sigue(q, cajas, tope)` opcional: para lo que es del DOM. `q` va de 0 (en su lugar) a 1. Con `lleva()` de `motor.js` el elemento sigue a su pieza; sin `cajas`, vuelve a su lugar.
+- `campo(ctx, q)` opcional: el fondo que se corre, como la tierra de VoyBus. No se redibuja en cada cuadro: se mueve una copia.
+- `pintaLinea()` y `pintaPieza()` de `viaje.js` dibujan en reposo lo mismo que el motor dibuja en camino. En `puntos`, `b.c` = 2 es el color del fondo, para puntos sobre una hoja clara.
+- `lineas()` y `piezas()` se llaman con los colores propios de la escena puestos en `M.color`.
 - Lo que se dibuja en reposo y lo que entregan `lineas()` y `piezas()` tiene que calzar al píxel, para que no haya salto al empezar ni al terminar.
 
 ## Reglas

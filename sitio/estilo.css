@@ -47,7 +47,7 @@ main { position: relative; z-index: 1; }
 .dos { display: grid; grid-template-columns: minmax(20rem, 5fr) 7fr; align-items: end; gap: 24px 64px; padding: calc(var(--cab, var(--barra)) + 16px) var(--lado) calc(var(--pie) + 16px); } .dos > .texto { margin: 0; padding: 0; width: auto; max-width: 37rem; } .dos > .marco { order: 2; align-self: stretch; } .dos.vuelta { grid-template-columns: 7fr minmax(20rem, 5fr); } .dos.vuelta > .marco { order: 0; }
 /* el texto arriba y la figura a todo el ancho desde el borde de abajo */
 .alta > .texto { order: -1; padding: calc(var(--cab, var(--barra)) + 24px) 0 0; } .alta > .marco { margin: 24px 0 var(--pie); }
-#voybus { overflow: clip visible; } /* en camino, el teléfono sigue a su pieza aunque la sección ya se vaya */
+#voybus.viaja { overflow: clip visible; } /* en camino, el teléfono sigue a su pieza aunque la sección ya se vaya; en reposo cuesta cuadros al abrir */
 #voybus .marco { margin: calc(var(--cab, var(--barra)) + 8px) 0 2rem; } #voybus:not(.sin-tel) .texto { width: min(37rem, 100% - 2 * var(--lado) - 20.5rem); } .sin-tel .vb-casa { display: none; }
 .vb-casa { position: absolute; right: var(--lado); bottom: 0; height: 22rem; overflow: hidden; cursor: pointer; }
 
