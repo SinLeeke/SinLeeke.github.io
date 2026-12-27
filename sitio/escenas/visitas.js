@@ -665,7 +665,7 @@ function intentaFantasma() {
 }
 
 const escena = {
-  id: 'visitas', n: N, contada: false, g: null, nombre: () => t('visitas.titulo'),
+  id: 'visitas', n: N, contada: false, pegado: true /* sus controles van justo bajo la hoja: en celular se asoman cuando ella ya casi llegó */, g: null, nombre: () => t('visitas.titulo'),
   mide() {
     monta();
     const m = this.marco, w = Math.min(m.w, m.h * ANCHO / ALTO), h = w * ALTO / ANCHO;
@@ -737,16 +737,16 @@ const escena = {
   },
   /* Lo que comparte: la hoja con su borde. Si al bajar la hoja ya no se ve, son los dibujos del muro que están a la vista. */
   hojas() {
-    const s = ui.seccion, r = s.getBoundingClientRect(), fin = s.offsetHeight - M.alto, vista = q => q.y + q.h > fin + 80 && q.y < fin + M.alto - 40; if (scrollY <= s.offsetTop + 4 || vista(this.g)) return [];
+    const s = ui.seccion, r = s.getBoundingClientRect(), va = Math.max(0, Math.min(M.y - s.offsetTop, s.offsetHeight - M.alto)), vista = q => q.y + q.h > va + 80 && q.y < va + M.alto - 40; if (va <= 4 || vista(this.g)) return []; // desde donde se quedó leyendo, que no siempre es el final
     return [...ui.lista.querySelectorAll('.vi-ficha')].map(el => { const v = el.style.transform; el.style.transform = ''; const q = el.getBoundingClientRect(); el.style.transform = v; return { el, x: q.left, y: q.top - r.top, w: q.width, h: q.height }; }).filter(q => vista(q) && q.x < M.ancho - q.w * .3 && q.x + q.w > q.w * .3).slice(0, 6);
   },
   /* Los renglones: en reposo no se ven, porque cada uno es una fila de la trama */
   lineas() { const { x, y, w, h } = this.hojas()[0] || this.g, c = mezcla(M.color.fondo, M.color.tinta, .24); return Array.from({ length: 8 }, (_, i) => ({ p: [x, y + (i + .5) * h / 8, x + w, y + (i + .5) * h / 8], g: 1, c, a: 0 })); },
-  piezas() { const l = this.fichas = this.hojas(); return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ id: 'hoja', x, y, w, h, r: 0, f: PAPEL, b: l.length ? null : mezcla(M.color.fondo, M.color.tinta, .24), g: 1, a: 1 })); },
+  piezas() { const l = this.hojas(), eran = this.fichas || []; if (ui && (!l.length !== !eran.length || eran.some(f => !l.some(q => q.el === f.el)))) [ui.hoja, ui.aqui, ...eran.map(f => f.el)].forEach(e => lleva(e)); /* cambió lo que viaja: lo de antes vuelve a su lugar */ this.fichas = l; return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ id: 'hoja', x, y, w, h, r: 0, f: PAPEL, b: l.length ? null : mezcla(M.color.fondo, M.color.tinta, .24), g: 1, a: 1 })); },
   sigue(q, cajas, tope) {
     if (!ui) return; if (!cajas) { [ui.hoja, ui.aqui, ...(this.fichas || []).map(f => f.el)].forEach(e => lleva(e)); return; }
     const op = 1 - tramo(.02, .24, q); if (this.fichas?.length) { this.fichas.forEach((f, i) => lleva(f.el, f, cajas[i], tope, op)); return; }
-    lleva(ui.hoja, this.g, cajas[0], tope, op); lleva(ui.aqui, this.g, { ...cajas[0], w: this.g.w }, tope, op);
+    lleva(ui.hoja, this.g, cajas[0], tope, op, true); lleva(ui.aqui, this.g, { ...cajas[0], w: this.g.w }, tope, op, true);
   },
   debajo(c, a, viaja) {
     if (viaja) return;

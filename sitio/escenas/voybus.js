@@ -162,7 +162,7 @@ const escena = {
   },
   /* La tierra también es material: se corre hasta tapar el mar y va tomando el color de la pantalla siguiente */
   campo(c, q) { S.mapa = false; nuevas = 0; corre(c, q, V, this.id); },
-  sigue(q, cajas, tope) { const c = document.querySelector('#voybus .vb-casa'); c.parentElement.classList.toggle('viaja', !!cajas); if (!cajas) lleva(c); else if (tel) lleva(c, tel, cajas[0], tope, 1 - tramo(.02, .24, q)); },
+  sigue(q, cajas, tope) { const c = document.querySelector('#voybus .vb-casa'); c.parentElement.classList.toggle('viaja', !!cajas); if (!cajas) lleva(c); else if (tel) lleva(c, tel, cajas[0], tope, 1 - tramo(.02, .24, q), true); },
   debajo(c, a, viaja) { // el mapa y encima las líneas, cada una en su color oficial
     if (viaja) return; tine();
     S.mapa = mapa(c, a * (M.introMapa ?? 1), V, k < .0005);

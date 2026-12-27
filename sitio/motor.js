@@ -77,7 +77,7 @@ export function mide() {
     || recortado && M.secciones.find(s => Math.abs(s.tope - era) <= 2)?.el);
   const dpr = Math.min(devicePixelRatio || 1, 2);
   M.ancho = raiz.clientWidth - (raiz.classList.contains('abierto') ? parseFloat(raiz.style.getPropertyValue('--sb')) || 0 : 0); M.alto = innerHeight; M.celular = M.ancho < 768 * corte;
-  const alto = lienzo.clientHeight; const lw = Math.round(M.ancho * dpr), lh = Math.round(alto * dpr); lienzo.style.width = `${M.ancho}px`; if (lienzo.width !== lw || lienzo.height !== lh) { lienzo.width = lw; lienzo.height = lh; } M.dpr = dpr; M.altoLienzo = alto;
+  const alto = lienzo.clientHeight; const lw = Math.round(M.ancho * dpr), lh = Math.round(alto * dpr); lienzo.style.width = `${M.ancho}px`; if (lienzo.width !== lw || lienzo.height !== lh) { lienzo.width = lw; lienzo.height = lh; } M.dpr = dpr; M.altoLienzo = alto; M.fondo = Math.max(0, raiz.scrollHeight - alto);
   raiz.style.setProperty('--cab', `${$('#barra').offsetHeight}px`); Object.values(M.escenas).forEach(e => e.acomoda?.(M));
   if (puesta && Math.abs(puesta.offsetTop - scrollY) > 2) scrollTo({ top: puesta.offsetTop, behavior: 'instant' });
   M.secciones = [...document.querySelectorAll('section[data-escena]')].map(el => ({ el, id: el.dataset.escena, tope: el.offsetTop, alto: el.offsetHeight, texto: [...el.querySelectorAll('[data-texto]')], marco: el.querySelector('.marco') }));
@@ -109,12 +109,12 @@ function tine(l, c) {
   if (!l) { TONOS.forEach((v, j) => raiz.style.setProperty(v, c[j])); return; }
   for (const e of l) { TONOS.forEach((v, j) => e.style.setProperty(v, c[j])); if (!tenidos.has(e)) { tenidos.add(e); for (const v in MEZCLAS) e.style.setProperty(v, MEZCLAS[v]); e.style.color = 'var(--tinta)'; } }
 }
-let iba = null;
+let iba = null; const filos = document.querySelectorAll('.filo'); // de ahí saca Safari el color de sus barras: sitio/estilo.css
 function colores(i, j, f, palA) {
   const alto = raiz.dataset.contrast === 'high', tema = M.tema(), a = palA || paleta(M.secciones[i].id, tema, alto), s = j >= 0 && j !== i ? M.secciones[j] : null;
   const b = s && f > 0 ? paleta(s.id, tema, alto) : a, kt = giraTinta(a, b, f), c = f > 0 && s ? a.map((v, z) => mezcla(v, b[z], z ? kt : suave(f))) : a, clave = c.join(), va = !M.abierta && f > 0 && f < 1 && s && !document.querySelector('[popover]:popover-open');
   if (M.color?.clave === clave && va === iba) return; iba = va; M.color = { fondo: c[0], tinta: c[1], toque: c[2], clave };
-  document.body.style.background = c[0]; tine(va ? [...document.querySelectorAll('#barra, #menu, #lista'), M.secciones[i].el, s.el] : null, c);
+  document.body.style.background = c[0]; filos.forEach(e => { e.style.backgroundColor = c[0]; }); tine(va ? [...document.querySelectorAll('#barra, #menu, #lista'), M.secciones[i].el, s.el] : null, c);
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = c[0]; }); M.alCambiar.forEach(g => g());
 }
 
@@ -141,9 +141,9 @@ const de = (s, dy, y) => enScroll(y, () => s.escena && !M.escenas[s.id] ? { l: s
 const alSalir = (s, g) => { const e = M.escenas[s.id]; e.saliendo = true; try { return g(e); } finally { e.saliendo = false; } }; // como queda la escena al terminar de leer su sección
 const sueltos = (s, e) => conColor(s.id, () => { const b = { x: new Float32Array(e.n), y: new Float32Array(e.n), r: new Float32Array(e.n), a: new Float32Array(e.n), c: new Uint8Array(e.n), h: new Float32Array(e.n) }; e.puntos(b, e.contada); return b; });
 function teje(a, b, vivas, ya, yb) {
-  const clave = `${a.id} ${b.id}`; if (tejido?.clave === clave && !vivas && !movida) return tejido; movida = vivas; const ea = a.escena || M.escenas[a.id], eb = b.escena || M.escenas[b.id];
-  const x = de(a, a.dy, ya), y = de(b, b.dy, yb), hecho = tejidos.get(clave); if (!vivas && tejido?.clave !== clave && hecho?.firma === firma(x, y)) { tejido = hecho; rumbo(ea, eb, ea.b, eb.b, a.dy, true); return tejido; }
-  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y, parejas.get(clave)); tejido.clave = clave; rumbo(ea, eb, ea.b, eb.b, a.dy, true); } parejas.set(clave, { l: tejido.parejas, na: tejido.na, nb: tejido.nb }); if (vivas || !corta(a) || !corta(b)) tejidos.delete(clave); else { tejido.firma = firma(x, y); tejidos.set(clave, tejido); } return tejido;
+  const clave = `${a.id} ${b.id}`; if (tejido?.clave === clave && !vivas && !movida && tejido.da === a.dy && tejido.db === b.dy /* en una sección larga lo que sale depende de hasta dónde se leyó */) return tejido; movida = vivas; const ea = a.escena || M.escenas[a.id], eb = b.escena || M.escenas[b.id];
+  const x = de(a, a.dy, ya), y = de(b, b.dy, yb), hecho = tejidos.get(clave); if (!vivas && tejido?.clave !== clave && hecho?.firma === firma(x, y)) { tejido = hecho; tejido.da = a.dy; tejido.db = b.dy; rumbo(ea, eb, ea.b, eb.b, a.dy, true); return tejido; }
+  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y, parejas.get(clave)); tejido.clave = clave; rumbo(ea, eb, ea.b, eb.b, a.dy, true); } tejido.da = a.dy; tejido.db = b.dy; parejas.set(clave, { l: tejido.parejas, na: tejido.na, nb: tejido.nb }); if (vivas || !corta(a) || !corta(b)) tejidos.delete(clave); else { tejido.firma = firma(x, y); tejidos.set(clave, tejido); } return tejido;
 }
 /* Buscar las parejas es lo único que pesa. Se hace en los ratos libres, de a un tramo, para que al bajar ya estén. */
 let libre0 = 0;
@@ -152,13 +152,20 @@ function adelanta() {
   libre0 = 1; (window.requestIdleCallback || setTimeout)(() => { libre0 = 0; const a = M.secciones[falta], b = M.secciones[falta + 1]; if (!b || tejido || salto || M.abierta) return; const clave = `${a.id} ${b.id}`, [x, y] = alSalir(a, () => [de(a, dyFin(a)), de(b, dyFin(b))]), t = new Tejido(x, y); parejas.set(clave, { l: t.parejas, na: t.na, nb: t.nb }); alSalir(a, e => rumbo(e, M.escenas[b.id], sueltos(a, e), sueltos(b, M.escenas[b.id]), dyFin(a))); if (corta(a) && corta(b)) { t.clave = clave; t.firma = firma(x, y); tejidos.set(clave, t); } adelanta(); }, { timeout: 3000 });
 }
 /* Lleva un elemento de la página a donde va su pieza. casa: dónde está en su sección, en reposo; sin caja, vuelve a su lugar */
-export function lleva(el, casa, caja, tope, op = 1) {
-  if (!caja) { el.style.transform = el.style.pointerEvents = el.style.opacity = el.style.transition = ''; return; }
-  const s = caja.w / casa.w; el.style.transition = 'none'; /* va pegado al scroll, sin atraso */ el.style.transformOrigin = '0 0'; el.style.transform = `translate(${(caja.x - casa.x).toFixed(2)}px,${(caja.y - casa.y - tope + M.y).toFixed(2)}px)${Math.abs(s - 1) > 1e-4 ? ` scale(${s.toFixed(4)})` : ''}`; el.style.opacity = op.toFixed(3); el.style.pointerEvents = op > .6 ? '' : 'none';
+/* suelto: el elemento ya va suelto en su sección (absolute), así que en camino se fija a la pantalla como el lienzo. En el celular el scroll le llega tarde al código, y compensarlo a mano deja al elemento corrido de su pieza. */
+const FIJA = ['position', 'left', 'top', 'right', 'bottom', 'width', 'height', 'margin'], fijos = new Map();
+export function lleva(el, casa, caja, tope, op = 1, suelto = false) {
+  if (!caja) { const f = fijos.get(el); if (f) { FIJA.forEach((v, i) => { el.style[v] = f.antes[i]; }); fijos.delete(el); } el.style.transform = el.style.pointerEvents = el.style.opacity = el.style.transition = ''; return; }
+  let f = fijos.get(el); if (suelto && !f) { const r = el.getBoundingClientRect(); f = { x: r.left - casa.x, y: r.top + scrollY - tope - casa.y, antes: FIJA.map(v => el.style[v]) }; fijos.set(el, f); ['fixed', '0', '0', 'auto', 'auto', `${r.width}px`, `${r.height}px`, '0'].forEach((v, i) => { el.style[FIJA[i]] = v; }); }
+  const s = caja.w / casa.w; el.style.transition = 'none'; /* va pegado al scroll, sin atraso */ el.style.transformOrigin = '0 0'; el.style.transform = `translate(${(caja.x + (f ? f.x : -casa.x)).toFixed(2)}px,${(caja.y + (f ? f.y : M.y - casa.y - tope)).toFixed(2)}px)${Math.abs(s - 1) > 1e-4 ? ` scale(${s.toFixed(4)})` : ''}`; el.style.opacity = op.toFixed(3); el.style.pointerEvents = op > .6 ? '' : 'none';
 }
 /* p, q y o: el bloque donde van los puntos en una pantalla, en la otra y ahora. Si las dos figuras caben en su bloque, viajan dentro de él y nunca se asoman. */
 function viaje(ea, eb, f, da, db, junto) {
-  const { i: I, j: J, t: T } = rumbo(ea, eb, ea.b, eb.b, da), a = ea.b, b = eb.b; let bajo = -1e9; for (let i = 0; i < ea.n; i++) if (a.y[i] > bajo) bajo = a.y[i]; if (junto && bajo + da < junto.p.y) junto = null; if (!junto && bajo + da < -24) { da = -24 - bajo; f = 1 - (1 - f) ** 1.9; } // si la figura quedó arriba de la pantalla, entra entera desde el borde, y antes
+  const { i: I, j: J, t: T } = rumbo(ea, eb, ea.b, eb.b, da), a = ea.b, b = eb.b; let bajo = -1e9; for (let i = 0; i < ea.n; i++) if (a.y[i] > bajo) bajo = a.y[i];
+  if (junto && bajo + da < junto.p.y) { // la figura quedó arriba de la pantalla, pero su bloque nace de otro que sí se ve (un dibujo del muro que se vuelve el código): los puntos brotan dentro de él y crecen con él, en vez de llegar por su cuenta
+    const { q: z, o } = junto, s = o.w / z.w, crece = suave(tramo(.25, .85, f)); for (let q = 0; q < N; q++) { const j = J[q]; X[q] = o.x + (b.x[j] - z.x) / z.w * o.w; Y[q] = o.y + (b.y[j] + db - z.y) / z.h * o.h; R[q] = b.r[j] * s * crece; A[q] = b.a[j]; H[q] = b.h[j]; C[q] = b.c[j]; } pinta(X, Y, R, A, C, N, 0, 1, H); return;
+  }
+  if (!junto && bajo + da < -24) { da = -24 - bajo; f = 1 - (1 - f) ** 1.9; } // si la figura quedó arriba de la pantalla, entra entera desde el borde, y antes
   for (let q = 0; q < N; q++) { const i = I[q], j = J[q], e = suave(limita((f - T[q]) / DURA)); X[q] = mete(a.x[i], b.x[j], e); Y[q] = mete(a.y[i] + da, b.y[j] + db, e); R[q] = mete(a.r[i], b.r[j], e); A[q] = mete(a.a[i], b.a[j], e); H[q] = mete(a.h[i], b.h[j], e); C[q] = e < .5 ? a.c[i] : b.c[j]; }
   if (junto) { const { p, q: z, o } = junto; for (let q = 0; q < N; q++) { const i = I[q], j = J[q], e = suave(limita((f - T[q]) / DURA)); X[q] = o.x + mete((a.x[i] - p.x) / p.w, (b.x[j] - z.x) / z.w, e) * o.w; Y[q] = o.y + mete((a.y[i] + da - p.y) / p.h, (b.y[j] + db - z.y) / z.h, e) * o.h; } }
   pinta(X, Y, R, A, C, N, 0, 1, H);
@@ -191,6 +198,19 @@ function cortaSaltoPorUsuario() {
   M.pide();
 }
 
+/* Mientras se lee una sección, el lienzo va en la página y no fijo: así el teléfono lo mueve junto con el texto, aunque el código se entere tarde del scroll. En camino vuelve a quedar fijo. Devuelve cuánto se corre lo que se dibuja. */
+let enPagina = false;
+function posa(lee) {
+  if (lee !== enPagina) { enPagina = lee; lienzo.style.position = lee ? 'absolute' : ''; lienzo.style.bottom = lee ? 'auto' : ''; if (!lee) lienzo.style.transform = ''; }
+  if (!lee) return 0; const y = Math.round(limita(M.y, 0, M.fondo)); lienzo.style.transform = `translateY(${y}px)`; return M.y - y;
+}
+/* Al entrar leyendo en una sección larga ya no queda viaje: a 60 % de la pantalla del borde por donde se llegó (o al 80 % de lo que hay que leer, si es menos), se terminó. Si no, un deslizón largo sigue transformando lo que ya pasó. */
+function apura() {
+  const { u } = M, j = Math.round(u.meta), s = M.secciones[j], d = u.v - u.meta, largo = s.alto - M.alto; if (!d || Math.abs(u.meta - j) > 1e-6 || largo <= 8) return;
+  const deja = 1 - tramo(0, Math.min(M.alto * .6, largo * .8), d < 0 ? M.y - s.tope : s.tope + largo - M.y); if (Math.abs(d) <= deja) return;
+  if (!deja) { u.fija(u.meta); return; } u.v = u.meta + Math.sign(d) * deja; u.vel = Math.sign(u.vel) * Math.min(Math.abs(u.vel), u.w * deja);
+}
+
 /* ---------- el cuadro ---------- */
 function cuadro(ahora) { dibujando = true; otro = false; let sigue = false; try { sigue = dibuja(ahora); } finally { dibujando = false; } if (sigue || otro) cuadroId = requestAnimationFrame(cuadro); }
 function dibuja(ahora) { // devuelve si hace falta otro cuadro
@@ -213,7 +233,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
     }
     colores(iA, iB, f, salto.colorA);
     { const s = salto.saltado ? sDest : sOrig; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && !salto.saltado && M.y > s.tope + 8); raiz.classList.toggle('pasa-bajo', !M.abierta && s.alto > M.alto + 8); }
-    M.introMapa = intro.mapa();
+    M.introMapa = intro.mapa(); posa(false);
     const sa = salto.fantasma ? { id: salto.fantasma.id, el: sOrig.el, tope: sOrig.tope, alto: sOrig.alto, escena: salto.fantasma, fondo: salto.colorA[0], dy: 0 } : sOrig;
     const pares = [[sa, 1 - f], [sDest, f]].filter(p => p[0] && p[1] > .001);
     ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, M.ancho, M.altoLienzo);
@@ -269,7 +289,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
     else vivo = true;
   } else {
     M.u.w = tocando ? W_DEDO : W_IMAN;
-    M.u.meta = posicion(); if (quieto()) M.u.fija(M.u.meta); else vivo = M.u.paso(dt) || vivo;
+    M.u.meta = posicion(); if (quieto()) M.u.fija(M.u.meta); else { vivo = M.u.paso(dt) || vivo; apura(); }
   }
 
   const u = limita(M.u.v, 0, max), i = Math.min(Math.floor(u), Math.max(0, max - 1)), f = max ? u - i : 0;
@@ -281,8 +301,8 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; if (!salto) marcaLista(M.secciones[cerca].id); }
   if (firme && act && !act.contada && !(intro.activa() && act.id === 'voybus')) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
 
-  const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > .001);
-  ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, M.ancho, M.altoLienzo); trama.pinta(i, i + 1, f, M.color.fondo, suColor, k);
+  const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > (Math.abs(M.u.meta - cerca) > 1e-6 ? 0 : .001)); // apenas se mueve la página ya es un viaje: si no, el primer cuadro sube con ella y el siguiente vuelve
+  const corre = posa(pares.length === 1 && !salto && !M.abierta && !k); ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, corre * M.dpr); ctx.globalAlpha = 1; ctx.clearRect(0, -corre, M.ancho, M.altoLienzo); trama.pinta(i, i + 1, f, M.color.fondo, suColor, k);
   let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); if (e.id === 'voybus' && intro.activa()) intro.aplica(e.b); } vivo = vivas || vivo;
   const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
   for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
@@ -296,7 +316,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   if (va) { va.pintaLineas(ctx, true); va.pintaPiezas(ctx, true); } pares.forEach(p => capa('encima', p));
 
   // los textos se van con el scroll real (van en la página: si no, suben opacos sobre la barra) y no llegan antes que la figura (M.u)
-  M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : M.celular && Math.max(u, M.u.meta) > j ? .88 : .74, 1, 1 - Math.max(Math.abs(u - j), Math.abs(M.u.meta - j)))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a === '1.000' ? '' : a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } }); // en celular el texto va bajo la figura: el que sube hacia ella se apaga antes
+  M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : M.celular && (Math.max(u, M.u.meta) > j || M.escenas[s.id]?.pegado) ? .88 : .74, 1, 1 - Math.max(Math.abs(u - j), Math.abs(M.u.meta - j)))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a === '1.000' ? '' : a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } }); // en celular el texto va bajo la figura: el que sube hacia ella se apaga antes
   proyecto(k);
   if (!vivo && !pb && !salto) adelanta(); return vivo;
 }

@@ -97,6 +97,8 @@ node pruebas/viaje.mjs        # el paso de una pantalla a otra
 node pruebas/escena.mjs ufc   # una demo: divine, ufc, velo o rocas
 node pruebas/visitas.mjs      # dibujar y enviar, con un servidor de mentira
 node pruebas/plano-dedo.mjs   # La Divine con el dedo: acercar, arrastrar, pellizcar
+node pruebas/lectura.mjs     # la hoja y el teléfono no se separan de su dibujo al bajar
+node pruebas/filos.mjs       # el color que toman las barras de Safari
 node pruebas/contraste.mjs
 node pruebas/textos.mjs
 node pruebas/seguridad.mjs
