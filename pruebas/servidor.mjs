@@ -23,3 +23,5 @@ export const servir = (dir = raiz, puerto = 0) => new Promise(ok => {
       r.writeHead(200, { 'content-type': t, 'cache-control': 'max-age=600', ...(z ? { 'content-encoding': 'gzip' } : {}) }).end(z ? gzipSync(d) : d); });
   }).listen(puerto, '127.0.0.1', () => ok({ url: `http://localhost:${s.address().port}/`, dibujos, cerrar: () => { s.closeAllConnections(); s.close(); } }));
 });
+/* Cómo se abre el navegador de las pruebas: en Windows usa la tarjeta gráfica; en Linux (la nube) no. NAVEGADOR=<ruta> usa un Chromium ya instalado. */
+export const chrome = (...mas) => ({ ...(process.env.NAVEGADOR ? { executablePath: process.env.NAVEGADOR } : { channel: 'chromium' }), args: [...(process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--no-sandbox']), ...mas] });

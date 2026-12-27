@@ -1,6 +1,6 @@
 // Prueba la canción que carga la persona en Velo, sin la pantalla: qué se acepta, qué se rechaza, y que suena, pasa por el ecualizador y se borra. Uso: PW=<carpeta con playwright-core> node pruebas/archivo.mjs
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import { servir } from './servidor.mjs';
-const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), srv = await servir(), b = await chromium.launch({ channel: 'chromium', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] }), p = await b.newPage(); let mal = 0;
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import { servir, chrome } from './servidor.mjs';
+const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), srv = await servir(), b = await chromium.launch(chrome('--autoplay-policy=no-user-gesture-required', '--mute-audio')), p = await b.newPage(); let mal = 0;
 const ok = (q, v, d = '') => { if (!v) mal++; console.log(v ? `bien ${q}` : `MAL  ${q} ${d}`); }; p.on('pageerror', e => ok('sin errores', false, e.message)); p.on('console', m => m.type() === 'error' && !/ERR_FILE_NOT_FOUND/.test(m.text()) && ok('sin errores', false, m.text())); // ese aviso es la canción ya borrada, que se pide a propósito
 await p.goto(srv.url, { waitUntil: 'load' }); const pedidos = []; p.on('request', r => /^(blob|data):/.test(r.url()) || pedidos.push(r.url()));
 const f = await p.evaluate(async () => {

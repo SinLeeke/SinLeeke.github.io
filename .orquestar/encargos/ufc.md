@@ -14,3 +14,6 @@ El octágono crece a la izquierda (arriba en celular). A la derecha `.uf-panel`:
 - `#uf-busca`: escribes un nombre y salen hasta 6 peleadores, sin importar tildes ni mayúsculas; se elige con el mouse o con flechas y Enter (patrón combobox). Se marcan sus peleas y se muestra la última. Sin resultados, `demo.nada`.
 - `#uf-filtro`, un `input type=range` de 50 a 85: las peleas con menos seguridad se achican y se apagan, y el estado dice `e.filtro` con las cuentas reales (con 70: 141 de 173).
 - `[data-orden=fecha]` y `[data-orden=resultado]` con `aria-pressed`: los puntos viajan de un orden al otro.
+
+## Materiales que comparte (contrato en `escenas.md`)
+`lineas()`: la jaula, o sea los dos octágonos cerrados y los ocho postes, y la línea de la franja cuando se agrupan. `piezas()`: el piso del octágono y, si hay, la etiqueta de la pelea. La jaula se arma con los pliegues de la cortina de La Divine y se abre para ser la curva de Velo.

@@ -1,8 +1,8 @@
 // Prueba una escena de la portada y su proyecto abierto. Uso: PW=<carpeta con playwright-core> [FOTOS=<carpeta>] node pruebas/escena.mjs <divine|ufc|velo|rocas> [parte del nombre de una prueba]
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir } from './servidor.mjs';
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome } from './servidor.mjs';
 const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), id = process.argv[2], srv = await servir(), F = process.env.FOTOS; if (F) fs.mkdirSync(F, { recursive: true });
 const { TEXTOS } = await (async () => { globalThis.document ??= { documentElement: { dataset: { lang: 'es' } } }; return import('../sitio/textos.js'); })(), T = TEXTOS.es[id], fin = { divine: T.e.fin, ufc: T.e.fin, velo: T.e.fin, rocas: T.e.fin }[id], como = s => new RegExp('^' + s.split(/\{\w+\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+') + '$');
-const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+const b = await chromium.launch(chrome('--autoplay-policy=no-user-gesture-required', '--mute-audio'));
 const PC = { viewport: { width: 1440, height: 900 } }, CEL = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, QUIETO = { reducedMotion: 'reduce' }; let mal = 0; const cola = [];
 const prueba = (nombre, op, f) => (!process.argv[3] || nombre.includes(process.argv[3])) && cola.push(async () => {
   const { tema = 'light', hash = '#' + id, talla = 1, ...o } = op, cx = await b.newContext({ locale: 'es-CL', ...o }), err = [], falla = []; await cx.addInitScript(([t, z]) => localStorage.setItem('jj-prefs', JSON.stringify({ theme: t, size: z })), [tema, talla]);

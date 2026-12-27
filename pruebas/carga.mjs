@@ -3,11 +3,11 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import path from 'path';
-import { servir } from './servidor.mjs';
+import { servir, chrome } from './servidor.mjs';
 const srv = await servir(process.argv[2] ? path.resolve(process.argv[2]) : undefined), N = +process.argv[3] || 5;
 const require = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url);
 const { chromium } = require('playwright-core');
-const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
+const b = await chromium.launch(chrome());
 const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 async function una(movil, url = srv.url) {
   const cx = await b.newContext(movil ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-CL' } : { viewport: { width: 1440, height: 900 }, locale: 'es-CL' });

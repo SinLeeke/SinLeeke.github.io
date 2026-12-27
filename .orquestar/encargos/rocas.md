@@ -15,3 +15,6 @@ La roca crece en el visor a la izquierda (arriba en celular). A la derecha, `.rc
 - `.rc-ficha`: la ficha de la app con el nombre grande, tipo, categoría y dureza en filas separadas por líneas (la obsidiana no tiene dureza en los datos: omite la fila). Sin porcentajes de confianza: serían inventados.
 - `.rc-coleccion`: cuatro lugares. Los que faltan muestran la silueta hecha con sus propios puntos y `demo.falta`; al reconocer una, la foto viaja desde el visor hasta su lugar y queda con el nombre y `data-tiene`. `demo.van` lleva la cuenta. La primera muestra `demo.logro1` y la tercera `demo.logro3`. Repetida: `e.ya`. Con las cuatro: `e.todas`. Un botón vacía la colección.
 La colección es de la visita: no guardes nada en el navegador.
+
+## Materiales que comparte (contrato en `escenas.md`)
+`lineas()`: primero el contorno de la roca, cerrado, sacado de sus propios puntos; después las cuatro esquinas del visor y la línea del escáner cuando está. `piezas()`: el visor. El contorno se arma con la curva del ecualizador de Velo y se cuadra para ser el marco de la foto de Juan.

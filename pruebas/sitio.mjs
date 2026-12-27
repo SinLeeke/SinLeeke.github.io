@@ -1,8 +1,8 @@
 // Recorre el sitio como lo haría una persona: teclado, celular, los dos idiomas, CV, correo, VoyBus abierto y el QR leído desde la pantalla.
 // Uso: PW=<carpeta desde la que se resuelve playwright-core> QR=<carpeta desde la que se resuelve zxing-wasm> node pruebas/sitio.mjs [expresión para elegir pruebas por nombre]
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir } from './servidor.mjs';
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome } from './servidor.mjs';
 const de = v => createRequire(process.env[v] ? pathToFileURL(process.env[v] + '/') : import.meta.url), { chromium } = de('PW')('playwright-core'), srv = await servir(), solo = process.argv[2];
-const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
+const b = await chromium.launch(chrome());
 const PC = { viewport: { width: 1440, height: 900 } }, CEL = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 let mal = 0; const lista = [];
 const prueba = (nombre, op, f) => { if (!solo || new RegExp(solo).test(nombre)) lista.push([nombre, op, f]); };

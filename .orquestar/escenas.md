@@ -16,6 +16,14 @@ Un objeto con:
 - `monta({ventana, hoja})`: arma el proyecto abierto. `ventana` es la demo a pantalla completa y `hoja` el texto que sube por encima. Se arma antes de que lo abran.
 - `alAbrir()`, `abre(k)`, `alCerrar()` opcionales. La ida y la vuelta usan la misma `k`: nada de animaciones aparte.
 
+## Los materiales pasan de una pantalla a la otra
+Pedido de Juan (2026-12-26): "que con los mismos materiales ya puestos en pantalla, al ir bajando se vayan reposicionando las cosas con lo mismo ya existente y haga lo nuevo". Entre dos pantallas nada se desvanece ni aparece de la nada: los puntos, las líneas y las piezas de una se mueven y se deforman hasta ser los de la siguiente. Al subir, el mismo camino al revés.
+- `lineas()`: las líneas que la escena muestra en este momento, en px, con la misma referencia que `puntos`. Cada una es `{ p: [x0, y0, x1, y1, ...], g: grosor, c: '#rrggbb', a: opacidad }`. El orden importa: la línea `i` de una pantalla se vuelve la línea `i` de la otra; si una tiene más, varias se juntan en la misma, y si tiene menos, una se divide.
+- `piezas()`: los bloques, como `{ id, x, y, w, h, r: radio, f: relleno o null, b: color del borde o null, g: grosor del borde, a: opacidad }`. Por ejemplo el teléfono, el escenario, la hoja o el marco de la foto. También se emparejan por orden, la más importante primero.
+- Toda escena entrega al menos una línea y una pieza, en cualquier momento de su historia (también antes de partir y después de terminar).
+- `debajo(ctx, a, viaja)` y `encima(ctx, a, viaja)`: cuando `viaja` es `true`, el motor está dibujando las líneas y las piezas en camino, así que la escena no las dibuja.
+- Lo que se dibuja en reposo y lo que entregan `lineas()` y `piezas()` tiene que calzar al píxel, para que no haya salto al empezar ni al terminar.
+
 ## Reglas
 - Cada punto es algo real. Un punto que no representa nada, no va.
 - Inicio, desarrollo y resultado. Una línea de texto (`data-estado="<id>"`) dice qué pasa y avisa si es simulado.

@@ -1,7 +1,7 @@
 // Prueba la sección de visitas: pincel, colores, envío y muro, con un servidor en memoria. Uso: PW=<carpeta con playwright-core> [FOTOS=<carpeta>] node pruebas/visitas.mjs [parte del nombre]
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir } from './servidor.mjs';
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome } from './servidor.mjs';
 const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), F = process.env.FOTOS; if (F) fs.mkdirSync(F, { recursive: true });
-globalThis.document ??= { documentElement: { dataset: { lang: 'es' } } }; const T = (await import('../sitio/textos.js')).TEXTOS.es.visitas, b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
+globalThis.document ??= { documentElement: { dataset: { lang: 'es' } } }; const T = (await import('../sitio/textos.js')).TEXTOS.es.visitas, b = await chromium.launch(chrome());
 const PC = { viewport: { width: 1440, height: 900 } }, CEL = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, ROBOT = `window.turnstile={render:(c,o)=>(setTimeout(()=>o.callback('ficha'),30),1),remove(){}};window.alVisitasRobot?.()`; let mal = 0; const cola = [];
 const prueba = (nombre, op, f) => (!process.argv[2] || nombre.includes(process.argv[2])) && cola.push(async () => {
   const { tema = 'light', sinRobot, ...o } = op, srv = await servir(), cx = await b.newContext({ locale: 'es-CL', ...o }), err = [], falla = []; await cx.addInitScript(t => { if (!localStorage.getItem('jj-prefs')) localStorage.setItem('jj-prefs', JSON.stringify({ theme: t })); }, tema);
