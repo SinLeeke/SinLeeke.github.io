@@ -57,16 +57,21 @@ void main() {
   float rugosidad = clamp((uBrillo.x > 0.0 ? uBrillo.x : nr.z) + manchas * 0.16 + fract(vSemilla * 7.31) * 0.14 * float(uModo == 1) - 0.05 * float(uModo == 1), 0.12, 1.0);
 
   vec3 irr;
-  if (uModo == 0) { // cinco muestras: la luz horneada trae grano de color donde a una pieza le tocó poco espacio
-    vec2 t = 1.3 / vec2(textureSize(uLuz, 0));
-    vec3 m = texture(uLuz, vLuz).rgb * 0.4 + (texture(uLuz, vLuz + t).rgb + texture(uLuz, vLuz - t).rgb + texture(uLuz, vLuz + vec2(t.x, -t.y)).rgb + texture(uLuz, vLuz + vec2(-t.x, t.y)).rgb) * 0.15;
-    irr = pow(m, vec3(uGamma)) * uMax;
+  if (uModo == 0) { // cinco muestras, sin contar las que caen en lo negro de entre piezas: quita el grano de color y las líneas oscuras en los cantos
+    vec2 t = 1.1 / vec2(textureSize(uLuz, 0));
+    vec3 m = vec3(0.0); float peso = 0.0;
+    for (int i = 0; i < 5; i++) {
+      vec3 q = texture(uLuz, vLuz + t * (i == 0 ? vec2(0.0) : i == 1 ? vec2(1.0) : i == 2 ? vec2(-1.0) : i == 3 ? vec2(1.0, -1.0) : vec2(-1.0, 1.0))).rgb;
+      float p = (i == 0 ? 2.5 : 1.0) * smoothstep(0.004, 0.05, q.r + q.g + q.b) + 0.001; m += q * p; peso += p;
+    }
+    irr = pow(m / peso, vec3(uGamma)) * uMax;
     irr = mix(dot(irr, vec3(0.33)) * vec3(1.25, 0.95, 0.72), irr, 0.45);
   }
   else if (uModo == 1) irr = vGI * uMax * mix(0.12, 1.0, texture(uLuz, vLuz).r);
   else irr = vec3(0.04, 0.025, 0.018);
   vec3 lejos = (vP - uCentro) / uRadio;
   irr = irr * uBrillo.w + uRelleno / (1.0 + dot(lejos, lejos) * dot(lejos, lejos)); // lo que el horneado dejó sin luz
+  if (uTipo == 1 && uModo == 0) irr *= 1.0 - 0.6 * abs(n.x) * abs(n.x); // los pliegues: el costado de cada uno recibe menos
 
   vec3 base = uBase * tex;
   if (uTipo == 1) base = mix(uBase, uBorde, clamp((1.0 - pow(ndv, 0.84) - 0.12) / 0.73, 0.0, 1.0)) * (0.55 + 0.45 * clamp(nr.z * 1.2, 0.0, 1.0));
@@ -93,7 +98,7 @@ void main() {
   if (uExtra.z > 0.0) { // lo que refleja: claro arriba, oscuro abajo, con vetas anchas
     vec3 r = reflect(-v, n); float arriba = smoothstep(-0.5, 0.9, r.z), franja = 0.5 + 0.5 * sin(r.x * 7.0 + r.z * 5.0 + ruido(vP * 3.0) * 3.0);
     vec3 fr = f0 + (max(vec3(1.0 - rugosidad), f0) - f0) * pow(1.0 - ndv, 5.0);
-    c = c * (uTipo == 2 ? 0.62 : 1.0) + fr * irr * uExtra.z * (0.15 + 1.4 * arriba * arriba + 0.5 * franja * franja * franja);
+    c = c * (uTipo == 2 ? 0.62 : 1.0) + fr * irr * uExtra.z * (0.2 + 1.4 * arriba * arriba + 0.25 * franja * franja * franja);
   }
   sale = vec4(c + brillo, 1.0);
 }`;
