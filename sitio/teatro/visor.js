@@ -201,7 +201,7 @@ export async function creaVisor({ lienzo, base, butacas, sala: SALA, movil = fal
   }
 
   /* ----- cámara ----- */
-  const ojo = i => { const b = butacas[i]; return aBlender([b.p[0], b.p[1] + SALA.ojos, b.p[2]]); };
+  const ojo = i => { const b = butacas[i]; return aBlender([b.p[0], b.p[1] + SALA.ojos + (b.lado ? .12 : 0), b.p[2]]); }; // en un palco uno se endereza para mirar por encima de la baranda y de quien está adelante
   function orienta(i) { // mira al centro del escenario; si hay filas adelante, baja lo justo para que asomen sus respaldos
     const p = ojo(i), d = resta(mira.centro, p), yaw = Math.atan2(d[0], d[1]); let pitch = Math.atan2(d[2], Math.hypot(d[0], d[1]));
     const b = butacas[i];

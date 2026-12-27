@@ -437,9 +437,9 @@ escena.monta = ({ ventana, hoja }) => {
     <div class="dv-datos"><label><span class="t5" data-t="divine.demo.zona"></span><select><option value="" disabled hidden data-t="divine.e.abre"></option>${ZONAS.map(([z]) => `<option value="${z}" data-t="divine.zonas.${z}"></option>`).join('')}</select></label><div><span class="t5" data-t="divine.demo.precio"></span><b class="dv-precio"></b></div></div>
     <div class="dv-botones"><button type="button" class="dv-ver"></button><button type="button" class="boton"></button></div>
     <div class="dv-pie"><ul class="dv-leyenda t5"><li data-t="divine.demo.libre"></li><li data-t="divine.demo.vendida"></li><li data-t="divine.demo.tuya"></li></ul><div class="dv-plazo" hidden><span class="t5" data-t="divine.demo.queda"></span><span class="dv-reloj" role="timer" aria-live="off"></span><i><i></i></i></div></div>
-    <p class="estado"><span data-estado="divine" aria-live="polite"></span> <span data-t="divine.simulada"></span></p></div>`;
+    <p class="estado"><span data-estado="divine" aria-live="polite"></span> <span class="dv-nota" data-t="divine.simulada"></span></p></div>`;
   hoja.innerHTML = hojaDe('divine', { capturas: ['mapa', 'vista', 'cartelera', 'pago', 'entrada'], ancho: 1200, alto: 750 });
-  const $ = s => ventana.querySelector(s); ui = { plano: $('.dv-plano'), lejos: $('.dv-lejos'), panel: $('.dv-panel'), cual: $('.dv-cual'), donde: $('.dv-donde'), zona: $('select'), precio: $('.dv-precio'), ver: $('.dv-ver'), toma: $('.dv-botones .boton'), leyenda: $('.dv-leyenda'), plazo: $('.dv-plazo'), reloj: $('.dv-reloj'), barra: $('.dv-plazo i i') };
+  const $ = s => ventana.querySelector(s); ui = { plano: $('.dv-plano'), lejos: $('.dv-lejos'), nota: $('.dv-nota'), panel: $('.dv-panel'), cual: $('.dv-cual'), donde: $('.dv-donde'), zona: $('select'), precio: $('.dv-precio'), ver: $('.dv-ver'), toma: $('.dv-botones .boton'), leyenda: $('.dv-leyenda'), plazo: $('.dv-plazo'), reloj: $('.dv-reloj'), barra: $('.dv-plazo i i') };
   M.traduce(ventana); M.traduce(hoja); if (S.dicho) di(...S.dicho); panel();
   $('[data-dv=antes]').onclick = () => pasa(-1); $('[data-dv=despues]').onclick = () => pasa(1); ui.zona.onchange = () => { const i = mejor(ui.zona.value); if (i >= 0) { elige(i); acerca(BUTACAS[i].x, BUTACAS[i].y); } };
   ui.ver.onclick = () => mirar(!S.vista); ui.toma.onclick = () => S.mia >= 0 && S.mia === S.sel ? suelta() : bloquea();
@@ -451,6 +451,7 @@ function panel() {
   pon(ui.cual, b ? t('divine.demo.butaca', { f: b.fila, n: b.num }) : t('divine.demo.elige')); ui.donde.replaceChildren(...(b ? [b.lado && t(b.lado < 0 ? 'divine.demo.izq' : 'divine.demo.der'), t('divine.demo.metros', { m: metros(b) })] : []).filter(Boolean).map((x, j) => Object.assign(document.createElement('span'), { textContent: j || !b.lado ? x : x[0].toUpperCase() + x.slice(1) })));
   ui.zona.value = b ? b.zona : ''; pon(ui.precio, b ? plata(precio(b)) : ''); ui.precio.parentElement.hidden = !b;
   ui.ver.dataset.dv = S.vista ? 'plano' : 'ver'; pon(ui.ver, t(`divine.demo.${S.vista ? 'plano' : 'ver'}`)); ui.toma.dataset.dv = mia ? 'soltar' : 'bloquear'; pon(ui.toma, t(`divine.demo.${mia ? 'soltar' : 'bloquear'}`));
+  ui.nota.dataset.t = S.vista ? 'divine.demo.recreada' : 'divine.simulada'; pon(ui.nota, t(ui.nota.dataset.t));
   ui.leyenda.hidden = S.mia >= 0; ui.plazo.hidden = S.mia < 0;
 }
 /* Mirar alrededor: la sala sigue al dedo uno a uno; pasado el borde se resiste y al soltar vuelve con el impulso que traía */

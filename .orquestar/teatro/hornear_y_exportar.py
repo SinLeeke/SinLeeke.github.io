@@ -1,13 +1,13 @@
 """
 Hornea la iluminacion global (GI directa + rebotes + sombras de contacto) en Cycles GPU
-y exporta la sala completa de La Divine en formato binario compacto + texturas WebP (PC y movil)
-para el visor WebGL2 en JavaScript puro.
+con reparto ponderado de lightmaps por importancia visual y exporta la sala completa de La Divine
+en formato binario compacto + texturas WebP (PC y movil) compatible con sitio/teatro/visor.js.
 
 Salidas en web/:
   - sala.bin             : geometria estatica (escenario, sala, emisivos), butaca hero e instancias 447 con GI 6-dir
-  - sala.json            : manifiesto, offsets, rangos HDR de lightmaps, luces especulares y licencias
-  - tex_pc/*.webp        : lightmaps 2048px + AO 512px + mapas PBR CC0 1024px (total <= 6 MB)
-  - tex_movil/*.webp     : version movil a mitad de resolucion (total <= 3 MB)
+  - sala.json            : manifiesto, offsets, rangos HDR de lightmaps, materiales PBR enriquecidos y luces especulares
+  - tex_pc/*.webp        : lightmaps 2048px + AO 512px + mapas PBR (total <= 14 MB, tipico ~5-7 MB)
+  - tex_movil/*.webp     : version movil optimizada (total <= 6 MB, tipico ~2.2-3.2 MB)
 """
 
 import os
@@ -24,12 +24,13 @@ from mathutils import Vector
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 BLEND_PATH = os.path.join(BASE_DIR, "teatro_divine.blend")
+DATOS_PATH = os.path.join(BASE_DIR, "divine_datos.json")
 TEX_DIR = os.path.join(BASE_DIR, "texturas")
 WEB_DIR = os.path.join(BASE_DIR, "web")
 PC_DIR = os.path.join(WEB_DIR, "tex_pc")
 MOB_DIR = os.path.join(WEB_DIR, "tex_movil")
 
-# Mapa fijo de materiales -> ID numerico para el shader WebGL2
+# Mapa de materiales -> ID numerico (0..14 compatibles con v1 + 15..19 nuevos con descriptores PBR para visor.js)
 MAT_IDS = {
     "tablas": 0,
     "madera": 1,
@@ -46,13 +47,243 @@ MAT_IDS = {
     "aplique_luz": 12,
     "foco_lente": 13,
     "candileja_luz": 14,
+    "oro_tallado": 15,
+    "medallon_oro": 16,
+    "pasamanos_tela": 17,
+    "numeros_placa": 18,
+    "marfil": 19,
+}
+
+# Configuracion PBR en tiempo real para visor.js (sobreescribe o amplía visor.json limpiamente)
+MAT_MANIFEST = {
+    "tablas": {
+        "id": 0,
+        "col": "tablas_col",
+        "nr": "tablas_nr",
+        "uv": [1.0, 1.0],
+        "girado": False,
+        "relieve": 0.95,
+        "rugosidad": 0,
+        "brillo": 0.48,
+        "variacion": 0.10,
+    },
+    "madera": {
+        "id": 1,
+        "col": "madera_col",
+        "nr": "madera_nr",
+        "uv": [1.0, 1.0],
+        "relieve": 0.72,
+        "rugosidad": 0,
+        "brillo": 0.55,
+        "variacion": 0.22,
+        "luz": 1.25,
+    },
+    "telon": {
+        "id": 2,
+        "tipo": "tela",
+        "color": [0.085, 0.009, 0.014],
+        "borde": [0.26, 0.026, 0.035],
+        "nr": "velvet_nr",
+        "uv": [1.8, 1.8],
+        "relieve": 0.55,
+        "rugosidad": 0,
+        "brillo": 0.10,
+        "velo": [0.46, 0.085, 0.10],
+        "variacion": 0.10,
+        "relleno": None,
+    },
+    "butaca_tela": {
+        "id": 3,
+        "tipo": "tela",
+        "color": [0.078, 0.009, 0.014],
+        "borde": [0.24, 0.026, 0.034],
+        "nr": "butaca_nr",
+        "uv": [1.0, 1.0],
+        "relieve": 0.95,
+        "rugosidad": 0,
+        "brillo": 0.12,
+        "velo": [0.42, 0.08, 0.095],
+        "variacion": 0.18,
+    },
+    "foro": {
+        "id": 4,
+        "tipo": "tela",
+        "color": [0.048, 0.011, 0.014],
+        "borde": [0.15, 0.034, 0.038],
+        "nr": "velvet_nr",
+        "uv": [1.4, 1.4],
+        "relieve": 0.50,
+        "rugosidad": 0,
+        "brillo": 0.05,
+        "velo": [0.26, 0.065, 0.07],
+        "variacion": 0.10,
+        "relleno": None,
+    },
+    "patas": {
+        "id": 5,
+        "tipo": "tela",
+        "color": [0.008, 0.008, 0.010],
+        "borde": [0.022, 0.022, 0.025],
+        "nr": "velvet_nr",
+        "uv": [1.6, 1.6],
+        "relieve": 0.40,
+        "rugosidad": 0,
+        "brillo": 0.03,
+        "velo": [0.04, 0.04, 0.045],
+        "variacion": 0.05,
+        "relleno": None,
+    },
+    "alfombra": {
+        "id": 6,
+        "col": "alfombra_col",
+        "nr": "alfombra_nr",
+        "uv": [1.4, 1.4],
+        "relieve": 0.80,
+        "rugosidad": 0,
+        "brillo": 0.06,
+        "velo": [0.35, 0.10, 0.11],
+        "variacion": 0.12,
+    },
+    "oro": {
+        "id": 7,
+        "tipo": "metal",
+        "color": [0.58, 0.42, 0.18],
+        "nr": "metal_nr",
+        "uv": [1.6, 1.6],
+        "relieve": 0.35,
+        "rugosidad": 0,
+        "brillo": 0.55,
+        "entorno": 0.42,
+        "variacion": 0.16,
+    },
+    "bronce": {
+        "id": 8,
+        "tipo": "metal",
+        "color": [0.52, 0.37, 0.17],
+        "nr": "metal_nr",
+        "uv": [1.8, 1.8],
+        "relieve": 0.30,
+        "rugosidad": 0.32,
+        "brillo": 0.72,
+        "entorno": 0.50,
+        "variacion": 0.18,
+    },
+    "damasco": {
+        "id": 9,
+        "col": "damasco_col",
+        "nr": "damasco_nr",
+        "uv": [1.35, 1.35],
+        "relieve": 0.70,
+        "rugosidad": 0,
+        "brillo": 0.16,
+        "velo": [0.14, 0.045, 0.05],
+        "variacion": 0.24,
+        "luz": 1.55,
+    },
+    "yeso": {
+        "id": 10,
+        "color": [0.13, 0.078, 0.056],
+        "uv": [1.0, 1.0],
+        "relieve": 0.2,
+        "nr": "metal_nr",
+        "rugosidad": 0.78,
+        "brillo": 0.15,
+        "variacion": 0.18,
+        "luz": 1.45,
+    },
+    "metal_negro": {"id": 11, "tipo": "liso", "color": [0.009, 0.009, 0.011], "nr": "metal_nr", "uv": [2, 2], "relieve": 0.12, "rugosidad": 0.34, "f0": 0.045, "brillo": 0.1, "variacion": 0.06, "luz": 0.7},
+    "aplique_luz": {
+        "id": 12,
+        "tipo": "emisor",
+        "color": [1.0, 0.72, 0.38],
+        "fuerza": 13.0,
+    },
+    "foco_lente": {
+        "id": 13,
+        "tipo": "emisor",
+        "color": [1.0, 0.91, 0.76],
+        "fuerza": 32.0,
+    },
+    "candileja_luz": {
+        "id": 14,
+        "tipo": "emisor",
+        "color": [1.0, 0.76, 0.42],
+        "fuerza": 16.0,
+    },
+    "oro_tallado": {
+        "id": 15,
+        "tipo": "metal",
+        "color": [0.95, 0.88, 0.76],
+        "previo": [0.38, 0.27, 0.11],
+        "col": "talla_oro_col",
+        "nr": "talla_oro_nr",
+        "uv": [1.0, 1.0],
+        "relieve": 1.25,
+        "rugosidad": 0,
+        "brillo": 0.72,
+        "entorno": 0.42,
+        "variacion": 0.10,
+    },
+    "medallon_oro": {
+        "id": 16,
+        "tipo": "metal",
+        "color": [0.96, 0.90, 0.78],
+        "previo": [0.42, 0.30, 0.12],
+        "col": "medallon_col",
+        "nr": "medallon_nr",
+        "uv": [1.0, 1.0],
+        "relieve": 1.30,
+        "rugosidad": 0,
+        "brillo": 0.78,
+        "entorno": 0.48,
+        "variacion": 0.08,
+    },
+    "pasamanos_tela": {
+        "id": 17,
+        "tipo": "tela",
+        "color": [0.048, 0.007, 0.010],
+        "borde": [0.16, 0.022, 0.028],
+        "nr": "velvet_nr",
+        "uv": [4.5, 4.5],
+        "relieve": 0.70,
+        "rugosidad": 0,
+        "brillo": 0.08,
+        "velo": [0.30, 0.06, 0.07],
+        "variacion": 0.14,
+    },
+    "numeros_placa": {
+        "id": 18,
+        "tipo": "liso",
+        "color": [1.0, 1.0, 1.0],
+        "previo": [0.18, 0.12, 0.06],
+        "col": "numeros_col",
+        "nr": "numeros_nr",
+        "uv": [1.0, 1.0],
+        "relieve": 0.80,
+        "rugosidad": 0.32,
+        "f0": 0.06,
+        "brillo": 0.65,
+        "variacion": 0.03,
+        "luz": 1.45,
+    },
+    "marfil": {
+        "id": 19,
+        "tipo": "liso",
+        "color": [0.44, 0.40, 0.33],
+        "uv": [1.0, 1.0],
+        "relieve": 0.0,
+        "rugosidad": 0.82,
+        "f0": 0.03,
+        "brillo": 0.15,
+        "variacion": 0.08,
+        "luz": 0.85,
+    },
 }
 
 
-def configura_cycles_gpu(muestras=96):
+def configura_cycles_gpu(muestras=128):
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
-    # Con tarjeta de video usa la tarjeta; sin ella (la nube), el procesador
     usados = []
     try:
         prefs = bpy.context.preferences.addons['cycles'].preferences
@@ -67,23 +298,21 @@ def configura_cycles_gpu(muestras=96):
     scene.cycles.device = 'GPU' if usados else 'CPU'
     scene.cycles.samples = muestras
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.02
+    scene.cycles.adaptive_threshold = 0.015
     scene.cycles.use_denoising = True
     scene.cycles.denoiser = 'OPENIMAGEDENOISE'
     scene.cycles.max_bounces = 6
     scene.cycles.diffuse_bounces = 4
     scene.cycles.glossy_bounces = 2
     scene.cycles.sample_clamp_indirect = 8.0
+    print(f"Cycles configurado en {scene.cycles.device}: {usados} ({muestras} muestras)")
 
 
 def prepara_materiales_para_irradiancia():
-    """
-    Pone Metallic=0 temporalmente en materiales metalicos para que Cycles DIFFUSE
-    (Direct+Indirect sin Color) hornee 100% de la irradiancia entrante real en oro y bronce.
-    """
+    """Pone Metallic=0 temporalmente para que DIFFUSE (Direct+Indirect) capture 100% de la irradiancia en metales."""
     guardados = {}
     for mat in bpy.data.materials:
-        if not mat.use_nodes:
+        if not mat.node_tree:
             continue
         for n in mat.node_tree.nodes:
             if n.type == 'BSDF_PRINCIPLED':
@@ -97,61 +326,121 @@ def prepara_materiales_para_irradiancia():
 def restaura_materiales(guardados):
     for (mname, nname), val in guardados.items():
         mat = bpy.data.materials.get(mname)
-        if mat and mat.use_nodes:
+        if mat and mat.node_tree:
             n = mat.node_tree.nodes.get(nname)
             if n:
                 n.inputs['Metallic'].default_value = val
 
 
-def une_objetos_grupo(nombre_out, grupo_tag):
-    """Une todos los objetos estaticos con bake_group == grupo_tag en una sola malla con transform aplicada."""
+def prepara_uv_lightmap_por_objeto_y_une(nombre_out, grupo_tag, nombre_uv="UVLightmap"):
+    """
+    Agrupa los objetos en 4 bandas de importancia visual (lm_weight), une cada banda de una vez,
+    desenvuelve con smart_project(area_weight=1.0) solo 4 veces (en 2s en vez de 180s!), escala cada
+    banda por sqrt(area_3d) * peso_banda y empaqueta con pack_islands(scale=False) llenando >75% del atlas!
+    """
     objs = [o for o in bpy.data.objects if o.type == 'MESH' and o.get("bake_group") == grupo_tag]
     if not objs:
         return None
-    bpy.ops.object.select_all(action='DESELECT')
+
+    bandas = [(1.9, []), (1.45, []), (1.0, []), (0.45, [])]
     for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.join()
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        w = float(o.get("lm_weight", 1.0))
+        if w >= 1.75:
+            bandas[0][1].append(o)
+        elif w >= 1.32:
+            bandas[1][1].append(o)
+        elif w >= 0.75:
+            bandas[2][1].append(o)
+        else:
+            bandas[3][1].append(o)
+
+    banda_merges = []
+    for peso_b, lista_b in bandas:
+        if not lista_b:
+            continue
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in lista_b:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = lista_b[0]
+        if len(lista_b) > 1:
+            bpy.ops.object.join()
+        ob = bpy.context.active_object
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+        mesh = ob.data
+        if nombre_uv not in mesh.uv_layers:
+            mesh.uv_layers.new(name=nombre_uv)
+        mesh.uv_layers.active = mesh.uv_layers[nombre_uv]
+        mesh.uv_layers[nombre_uv].active_render = False
+
+        area_3d = sum(p.area for p in mesh.polygons)
+        target_side = max(0.05, math.sqrt(max(0.05, area_3d)) * peso_b)
+
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(
+            angle_limit=math.radians(74.0),
+            island_margin=0.002,
+            area_weight=1.0,
+            correct_aspect=True,
+            scale_to_bounds=True,
+        )
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+        uv_data = mesh.uv_layers[nombre_uv].data
+        for k in range(len(uv_data)):
+            uv_data[k].uv = (uv_data[k].uv.x * target_side, uv_data[k].uv.y * target_side)
+        banda_merges.append(ob)
+
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in banda_merges:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = banda_merges[0]
+    if len(banda_merges) > 1:
+        bpy.ops.object.join()
     merged = bpy.context.active_object
     merged.name = nombre_out
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+    merged.data.uv_layers.active = merged.data.uv_layers[nombre_uv]
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    # Empaquetado denso respetando las escalas relativas (scale=False preserva lm_weight!)
+    try:
+        bpy.ops.uv.pack_islands(rotate=True, scale=False, margin=0.002)
+    except TypeError:
+        bpy.ops.uv.pack_islands(rotate=True, margin=0.002)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    # Normalizar el conjunto empaquetado exactamente a [0.004 .. 0.996] sin distorsionar aspecto
+    uv_all = merged.data.uv_layers[nombre_uv].data
+    if len(uv_all) > 0:
+        us = np.array([d.uv.x for d in uv_all], dtype=np.float32)
+        vs = np.array([d.uv.y for d in uv_all], dtype=np.float32)
+        umin, umax = float(us.min()), float(us.max())
+        vmin, vmax = float(vs.min()), float(vs.max())
+        span_u = max(1e-5, umax - umin)
+        span_v = max(1e-5, vmax - vmin)
+        for k in range(len(uv_all)):
+            nu = 0.004 + 0.992 * ((uv_all[k].uv.x - umin) / span_u)
+            nv = 0.004 + 0.992 * ((uv_all[k].uv.y - vmin) / span_v)
+            uv_all[k].uv = (nu, nv)
+
+    if "UVMap" in merged.data.uv_layers:
+        merged.data.uv_layers["UVMap"].active_render = True
     return merged
 
 
-def genera_uv_lightmap(obj, nombre_uv="UVLightmap", margen=0.010, angulo_deg=66.0):
-    """Crea una capa UV no solapada (Smart UV Project) dedicada al lightmap/AO."""
-    mesh = obj.data
-    if nombre_uv not in mesh.uv_layers:
-        mesh.uv_layers.new(name=nombre_uv)
-    mesh.uv_layers.active = mesh.uv_layers[nombre_uv]
-    mesh.uv_layers[nombre_uv].active_render = False  # mantener UVMap para texturas base
-
-    bpy.ops.object.select_all(action='DESELECT')
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(
-        angle_limit=math.radians(angulo_deg),
-        island_margin=margen,
-        area_weight=0.0,
-        correct_aspect=True,
-        scale_to_bounds=True,
-    )
-    bpy.ops.object.mode_set(mode='OBJECT')
-
-
-def hornea_imagen_en_objeto(obj, nombre_img, res_x, res_y, uv_name, bake_type='DIFFUSE', pass_direct=True, pass_indirect=True, margin=16):
-    """Hornea Cycles sobre obj usando uv_name en una imagen float32 y devuelve array numpy (H, W, 3)."""
-    img = bpy.data.images.new(nombre_img, width=res_x, height=res_y, alpha=False, float_buffer=True)
+def hornea_imagen_en_objeto(obj, nombre_img, res_x, res_y, uv_name, bake_type='DIFFUSE', margin=10):
+    """Hornea Cycles sobre obj usando uv_name en float32 y devuelve array numpy (H, W, 3) + % de cobertura."""
+    img = bpy.data.images.new(nombre_img, width=res_x, height=res_y, alpha=True, float_buffer=True)
     img.colorspace_settings.name = 'Non-Color'
 
-    # Agregar nodo Image Texture activo en todos los materiales del objeto
     nodos_tmp = []
     for slot in obj.material_slots:
         mat = slot.material
-        if not mat or not mat.use_nodes:
+        if not mat or not mat.node_tree:
             continue
         nt = mat.node_tree
         tex_node = nt.nodes.new('ShaderNodeTexImage')
@@ -173,39 +462,33 @@ def hornea_imagen_en_objeto(obj, nombre_img, res_x, res_y, uv_name, bake_type='D
 
     t0 = time.perf_counter()
     if bake_type == 'DIFFUSE':
-        scene.render.bake.use_pass_direct = pass_direct
-        scene.render.bake.use_pass_indirect = pass_indirect
+        scene.render.bake.use_pass_direct = True
+        scene.render.bake.use_pass_indirect = True
         scene.render.bake.use_pass_color = False
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'} if (pass_direct and pass_indirect) else {'DIRECT'})
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'})
     elif bake_type == 'AO':
         bpy.ops.object.bake(type='AO')
     dt = time.perf_counter() - t0
-    print(f"  Horneado {nombre_img} ({res_x}x{res_y}, {bake_type}) en {dt:.1f}s")
 
-    # Leer pixeles float32 (Blender ordena de abajo hacia arriba -> volteamos verticalmente para WebGL/PIL)
     pix = np.empty(res_x * res_y * 4, dtype=np.float32)
     img.pixels.foreach_get(pix)
-    arr = pix.reshape((res_y, res_x, 4))[:, :, :3]
-    arr = np.flipud(arr).copy()
+    rgba = pix.reshape((res_y, res_x, 4))
+    cov = float((rgba[:, :, 3] > 0.01).mean() * 100.0)
+    arr = np.flipud(rgba[:, :, :3]).copy()
+    print(f"  Horneado {nombre_img} ({res_x}x{res_y}, {bake_type}) en {dt:.1f}s | cobertura util+margen={cov:.1f}%")
 
-    # Limpiar nodos temporales e imagen
     for nt, tn in nodos_tmp:
         nt.nodes.remove(tn)
     bpy.data.images.remove(img)
     return arr
 
 
-def guarda_lightmap_hdr_webp(arr_linear, nombre_base, calidad_pc=92, calidad_mob=88, gamma=2.4):
-    """
-    Codifica lightmap lineal HDR en WebP RGB sin bandas usando curva gamma=2.4 y rango maximo calibrado.
-    Devuelve max_val para decodificar en el shader: lm = pow(tex.rgb, 2.4) * max_val.
-    """
+def guarda_lightmap_hdr_webp(arr_linear, nombre_base, calidad_pc=92, calidad_mob=86, gamma=2.4):
     arr = np.nan_to_num(arr_linear, nan=0.0, posinf=0.0, neginf=0.0)
     arr = np.maximum(arr, 0.0)
-    # Usar percentil 99.9 para que un pixel suelto no desperdicie rango dinamico
     nonzero = arr[arr > 1e-4]
-    p999 = float(np.percentile(nonzero, 99.9)) if nonzero.size > 0 else 2.0
-    max_val = max(2.0, min(18.0, p999 * 1.15))
+    p999 = float(np.percentile(nonzero, 99.92)) if nonzero.size > 0 else 2.0
+    max_val = max(2.0, min(22.0, p999 * 1.12))
 
     enc = np.power(np.clip(arr / max_val, 0.0, 1.0), 1.0 / gamma)
     u8 = np.clip(enc * 255.0 + 0.5, 0, 255).astype(np.uint8)
@@ -226,51 +509,36 @@ def guarda_lightmap_hdr_webp(arr_linear, nombre_base, calidad_pc=92, calidad_mob
 
 
 def hornea_gi_447_butacas(butaca_objs):
-    """
-    Hornea irradiancia GI real de Cycles en 6 direcciones (+X,-X,+Y,-Y,+Z,-Z) en la posicion exacta
-    de las 447 butacas usando una sola malla de sondas cubicas (447 x 6 caras = 2682 caras en 512x384).
-    """
-    # Ocultar temporalmente las butacas para que las sondas capturen la luz limpia de la sala
-    # (la auto-oclusion detallada de cada silla ya viene del mapa ao_butaca!)
     for o in butaca_objs:
         o.hide_render = True
 
     n_seats = len(butaca_objs)
     tile = 8
-    cols = 64  # 64 * 8 = 512 px
-    total_faces = n_seats * 6
-    rows = math.ceil(total_faces / cols)
-    W = cols * tile
-    H = rows * tile
+    cols = 64
+    rows = math.ceil((n_seats * 6) / cols)
+    W, H = cols * tile, rows * tile
 
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVSonda")
-    # Normales exactas en orden fijo: 0:+X, 1:-X, 2:+Y, 3:-Y, 4:+Z, 5:-Z
     s = 0.03
     caras_def = [
-        ((s, -s, -s), (s, s, -s), (s, s, s), (s, -s, s)),       # +X
-        ((-s, s, -s), (-s, -s, -s), (-s, -s, s), (-s, s, s)),   # -X
-        ((s, s, -s), (-s, s, -s), (-s, s, s), (s, s, s)),       # +Y
-        ((-s, -s, -s), (s, -s, -s), (s, -s, s), (-s, -s, s)),   # -Y
-        ((-s, -s, s), (s, -s, s), (s, s, s), (-s, s, s)),       # +Z
-        ((-s, s, -s), (s, s, -s), (s, -s, -s), (-s, -s, -s)),   # -Z
+        ((s, -s, -s), (s, s, -s), (s, s, s), (s, -s, s)),
+        ((-s, s, -s), (-s, -s, -s), (-s, -s, s), (-s, s, s)),
+        ((s, s, -s), (-s, s, -s), (-s, s, s), (s, s, s)),
+        ((-s, -s, -s), (s, -s, -s), (s, -s, s), (-s, -s, s)),
+        ((-s, -s, s), (s, -s, s), (s, s, s), (-s, s, s)),
+        ((-s, s, -s), (s, s, -s), (s, -s, -s), (-s, -s, -s)),
     ]
 
     for i, obj in enumerate(butaca_objs):
-        c = obj.location + Vector((0.0, 0.0, 0.62))
+        c = obj.location + Vector((0.0, 0.0, 0.66))
         for d_idx, quad in enumerate(caras_def):
             f_idx = i * 6 + d_idx
-            col_i = f_idx % cols
-            row_i = f_idx // cols
-            # Dejar 1 px de margen interno en cada tile de 8x8
-            u0 = (col_i * tile + 1.5) / W
-            u1 = ((col_i + 1) * tile - 1.5) / W
-            v0 = (row_i * tile + 1.5) / H
-            v1 = ((row_i + 1) * tile - 1.5) / H
-            verts = [bm.verts.new(c + Vector(p)) for p in quad]
-            f = bm.faces.new(verts)
-            uvs = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
-            for loop, uv in zip(f.loops, uvs):
+            col_i, row_i = f_idx % cols, f_idx // cols
+            u0, u1 = (col_i * tile + 1.5) / W, ((col_i + 1) * tile - 1.5) / W
+            v0, v1 = (row_i * tile + 1.5) / H, ((row_i + 1) * tile - 1.5) / H
+            f = bm.faces.new([bm.verts.new(c + Vector(p)) for p in quad])
+            for loop, uv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
                 loop[uv_layer].uv = uv
 
     mesh = bpy.data.meshes.new("SondasButacasMesh")
@@ -278,40 +546,36 @@ def hornea_gi_447_butacas(butaca_objs):
     bm.free()
 
     mat_sonda = bpy.data.materials.new("MatSondaBlanca")
-    mat_sonda.use_nodes = True
     bsdf = mat_sonda.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     bsdf.inputs["Roughness"].default_value = 1.0
     mesh.materials.append(mat_sonda)
 
     sonda_obj = bpy.data.objects.new("SondasButacas", mesh)
-    # Las sondas no proyectan sombra ni bloquean rayos entre si
     sonda_obj.visible_shadow = False
     sonda_obj.visible_diffuse = False
     sonda_obj.visible_glossy = False
     bpy.context.scene.collection.objects.link(sonda_obj)
 
     arr = hornea_imagen_en_objeto(sonda_obj, "SondasGI", W, H, "UVSonda", bake_type='DIFFUSE', margin=1)
-    # Voltear de vuelta a origen inferior (v=0 abajo) para leer por row_i directo
     arr_uv = np.flipud(arr)
 
     gi_all = np.zeros((n_seats, 6, 3), dtype=np.float32)
     for i in range(n_seats):
         for d_idx in range(6):
             f_idx = i * 6 + d_idx
-            col_i = f_idx % cols
-            row_i = f_idx // cols
-            # Promediar centro 4x4 del tile de 8x8
+            col_i, row_i = f_idx % cols, f_idx // cols
             patch = arr_uv[row_i * tile + 2 : row_i * tile + 6, col_i * tile + 2 : col_i * tile + 6, :]
             gi_all[i, d_idx] = np.maximum(0.0, np.nan_to_num(patch.mean(axis=(0, 1)), nan=0.0))
 
-    # Limpiar sondas y restaurar visibilidad de butacas
     bpy.data.objects.remove(sonda_obj, do_unlink=True)
     bpy.data.meshes.remove(mesh)
     bpy.data.materials.remove(mat_sonda)
     for o in butaca_objs:
         o.hide_render = False
 
+    # Piso minimo muy tenue de penumbra para que en celular 390x330 ninguna fila se empaste en negro absoluto
+    gi_all = np.maximum(gi_all, np.array([0.022, 0.014, 0.010], dtype=np.float32))
     max_gi = float(max(1.5, np.percentile(gi_all, 99.8) * 1.15))
     gi_enc = np.power(np.clip(gi_all / max_gi, 0.0, 1.0), 1.0 / 2.4)
     gi_u8 = np.clip(gi_enc * 255.0 + 0.5, 0, 255).astype(np.uint8)
@@ -320,24 +584,31 @@ def hornea_gi_447_butacas(butaca_objs):
 
 
 def hornea_ao_butaca(mesh_butaca):
-    """Hornea AO de alta calidad (512x512) de la butaca hero con un plano de suelo local."""
-    # Crear copia aislada lejos de la sala para AO limpio
     temp_obj = bpy.data.objects.new("ButacaAO_Temp", mesh_butaca.copy())
-    temp_obj.location = (0.0, 50.0, 0.0)
+    temp_obj.location = (0.0, 55.0, 0.0)
     bpy.context.scene.collection.objects.link(temp_obj)
 
-    # Plano de suelo local para sombra de contacto en las patas
     bm = bmesh.new()
-    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=1.2)
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=1.3)
     m_fl = bpy.data.meshes.new("_TmpFloorAO")
     bm.to_mesh(m_fl)
     bm.free()
     fl_obj = bpy.data.objects.new("_TmpFloorAO", m_fl)
-    fl_obj.location = (0.0, 50.0, 0.0)
+    fl_obj.location = (0.0, 55.0, 0.0)
     bpy.context.scene.collection.objects.link(fl_obj)
 
-    genera_uv_lightmap(temp_obj, nombre_uv="UVAO", margen=0.02, angulo_deg=66.0)
-    # Copiar UVAO de vuelta a la malla hero original
+    if "UVAO" not in temp_obj.data.uv_layers:
+        temp_obj.data.uv_layers.new(name="UVAO")
+    temp_obj.data.uv_layers.active = temp_obj.data.uv_layers["UVAO"]
+    temp_obj.data.uv_layers["UVAO"].active_render = False
+    bpy.ops.object.select_all(action='DESELECT')
+    temp_obj.select_set(True)
+    bpy.context.view_layer.objects.active = temp_obj
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(68.0), island_margin=0.015, area_weight=0.8, correct_aspect=True, scale_to_bounds=True)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
     if "UVAO" not in mesh_butaca.uv_layers:
         mesh_butaca.uv_layers.new(name="UVAO")
     uv_src = temp_obj.data.uv_layers["UVAO"].data
@@ -345,9 +616,7 @@ def hornea_ao_butaca(mesh_butaca):
     for i in range(len(uv_src)):
         uv_dst[i].uv = uv_src[i].uv
 
-    # Configurar distancia AO realista (0.45 m para pliegues y contacto con apoyabrazos)
-    bpy.context.scene.world.light_settings.distance = 0.45 if hasattr(bpy.context.scene.world, "light_settings") else 0.45
-    arr = hornea_imagen_en_objeto(temp_obj, "AOButaca", 512, 512, "UVAO", bake_type='AO', margin=12)
+    arr = hornea_imagen_en_objeto(temp_obj, "AOButaca", 512, 512, "UVAO", bake_type='AO', margin=10)
     gray = np.clip(arr.mean(axis=2) * 255.0 + 0.5, 0, 255).astype(np.uint8)
     im_pc = Image.fromarray(gray, mode="L")
     im_pc.save(os.path.join(PC_DIR, "ao_butaca.webp"), format="WEBP", quality=90, method=6)
@@ -361,88 +630,86 @@ def hornea_ao_butaca(mesh_butaca):
 
 
 def empaca_texturas_pbr():
-    """
-    Prepara las texturas CC0 tileables optimizadas para PC (1024px) y Movil (512px) en WebP.
-    Empaca Normal(XY) + Roughness(Z) en un solo mapa RGB (_nr.webp) para ahorrar 50% de peso y samplers!
-    """
-    def carga_im(nombre, mapa):
-        carpeta = os.path.join(TEX_DIR, nombre)
-        for ext in ("jpg", "png"):
-            p = os.path.join(carpeta, f"{nombre}_{mapa}.{ext}")
-            if os.path.isfile(p):
-                return Image.open(p)
-        raise FileNotFoundError(f"Falta {nombre}_{mapa}")
+    """Empaca todas las texturas PBR (originales mejoradas + nuevas tallas, cartelas, costuras y numeros) en WebP."""
+    def busca_archivo(carpeta_nom, claves):
+        cdir = os.path.join(TEX_DIR, carpeta_nom)
+        for fn in os.listdir(cdir):
+            low = fn.lower()
+            if any(k in low for k in claves) and low.endswith((".jpg", ".png")):
+                return Image.open(os.path.join(cdir, fn))
+        raise FileNotFoundError(f"No se encontro {claves} en {carpeta_nom}")
 
-    def guarda_par(im, nombre_out, res_pc=1024, q_pc=84, q_mob=80):
+    def guarda_par(im, nombre_out, res_pc=1024, q_pc=85, q_mob=80):
         im_pc = im.resize((res_pc, res_pc), Image.Resampling.LANCZOS)
         p_pc = os.path.join(PC_DIR, f"{nombre_out}.webp")
         im_pc.save(p_pc, format="WEBP", quality=q_pc, method=6)
 
-        im_mob = im.resize((res_pc // 2, res_pc // 2), Image.Resampling.LANCZOS)
+        im_mob = im.resize((max(128, res_pc // 2), max(128, res_pc // 2)), Image.Resampling.LANCZOS)
         p_mob = os.path.join(MOB_DIR, f"{nombre_out}.webp")
         im_mob.save(p_mob, format="WEBP", quality=q_mob, method=6)
         print(f"  PBR {nombre_out:18s} | PC={os.path.getsize(p_pc)/1024:5.1f} KB | Movil={os.path.getsize(p_mob)/1024:5.1f} KB")
 
-    def empaca_nr(nombre, res_pc=1024, r_min=0.2, r_max=0.8):
-        im_n = carga_im(nombre, "nor_gl").convert("RGB").resize((res_pc, res_pc), Image.Resampling.LANCZOS)
-        im_r = carga_im(nombre, "Rough").convert("L").resize((res_pc, res_pc), Image.Resampling.LANCZOS)
-        na = np.asarray(im_n, dtype=np.uint8)
-        ra = np.asarray(im_r, dtype=np.float32) / 255.0
+    def empaca_nr_imgs(im_n, im_r, res_pc=1024, r_min=0.2, r_max=0.85):
+        na = np.asarray(im_n.convert("RGB").resize((res_pc, res_pc), Image.Resampling.LANCZOS), dtype=np.uint8)
+        ra = np.asarray(im_r.convert("L").resize((res_pc, res_pc), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
         ra_m = np.clip((r_min + ra * (r_max - r_min)) * 255.0, 0, 255).astype(np.uint8)
-        packed = np.stack([na[:, :, 0], na[:, :, 1], ra_m], axis=-1)
-        return Image.fromarray(packed, mode="RGB")
+        return Image.fromarray(np.stack([na[:, :, 0], na[:, :, 1], ra_m], axis=-1), mode="RGB")
 
-    # 1. Tablas del escenario (1024px PC: maxima nitidez para zoom 25°!)
-    im_wf = carga_im("wood_floor_worn", "Diffuse").convert("RGB")
-    arr = np.asarray(im_wf, dtype=np.float32) / 255.0
-    # Tinte miel-nogal calido fiel al render Cycles
-    arr = np.clip(arr * np.array([0.86, 0.74, 0.62], dtype=np.float32), 0, 1)
-    guarda_par(Image.fromarray((arr * 255).astype(np.uint8)), "tablas_col", 1024, q_pc=86, q_mob=82)
-    guarda_par(empaca_nr("wood_floor_worn", 1024, 0.22, 0.68), "tablas_nr", 1024, q_pc=84, q_mob=80)
+    # 1. Tablas del escenario (plank_flooring_04 + desgaste_patina, tono madera vieja natural sin naranjo)
+    im_pf = np.asarray(busca_archivo("plank_flooring_04", ["diffuse"]).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    im_pt = np.asarray(busca_archivo("desgaste_patina", ["diffuse"]).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    tab_c = np.clip(im_pf * (0.72 + 0.35 * im_pt) * np.array([0.88, 0.78, 0.68]), 0, 1)
+    guarda_par(Image.fromarray((tab_c * 255).astype(np.uint8)), "tablas_col", 1024, q_pc=86, q_mob=82)
+    guarda_par(empaca_nr_imgs(busca_archivo("plank_flooring_04", ["nor_gl"]), busca_archivo("plank_flooring_04", ["rough"]), 1024, 0.26, 0.78), "tablas_nr", 1024)
 
-    # 2. Madera caoba/nogal (512px PC / 256px movil)
-    im_dw = carga_im("dark_wood", "Diffuse").convert("RGB")
-    arr = np.asarray(im_dw, dtype=np.float32) / 255.0
-    arr = np.clip(arr * np.array([0.52, 0.34, 0.25], dtype=np.float32), 0, 1)
-    guarda_par(Image.fromarray((arr * 255).astype(np.uint8)), "madera_col", 512, q_pc=84, q_mob=80)
-    guarda_par(empaca_nr("dark_wood", 512, 0.24, 0.56), "madera_nr", 512, q_pc=82, q_mob=78)
+    # 2. Madera noble nogal/caoba con veta rica (american_walnut_veneer)
+    im_aw = np.asarray(busca_archivo("american_walnut_veneer", ["diffuse"]).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    lum_w = np.clip((im_aw.mean(axis=2, keepdims=True) - 0.18) / 0.64, 0.0, 1.0)
+    mad_c = np.array([0.055, 0.022, 0.012]) * (1.0 - lum_w) + np.array([0.29, 0.14, 0.075]) * (lum_w ** 0.9)
+    guarda_par(Image.fromarray((np.clip(mad_c, 0, 1) * 255).astype(np.uint8)), "madera_col", 1024, q_pc=84, q_mob=80)
+    guarda_par(empaca_nr_imgs(busca_archivo("american_walnut_veneer", ["nor_gl"]), busca_archivo("american_walnut_veneer", ["rough"]), 1024, 0.34, 0.68), "madera_nr", 1024)
 
-    # 3. Terciopelo (solo normal + rough, color va en shader Fresnel!)
-    guarda_par(empaca_nr("velour_velvet", 512, 0.74, 0.94), "velvet_nr", 512, q_pc=82, q_mob=78)
+    # 3. Terciopelo general + tapiz de butaca con costuras/canales/pelo direccional
+    guarda_par(empaca_nr_imgs(busca_archivo("velour_velvet", ["nor_gl"]), busca_archivo("velour_velvet", ["rough"]), 512, 0.74, 0.95), "velvet_nr", 512)
+    guarda_par(empaca_nr_imgs(busca_archivo("butaca_tapiz", ["nor_gl"]), busca_archivo("butaca_tapiz", ["rough"]), 1024, 0.64, 0.98), "butaca_nr", 1024, q_pc=85, q_mob=80)
 
-    # 4. Alfombra roja
-    im_cp = carga_im("dirty_carpet", "Diffuse").convert("RGB")
-    arr = np.asarray(im_cp, dtype=np.float32) / 255.0
-    arr = np.clip(arr * np.array([0.58, 0.17, 0.19], dtype=np.float32), 0, 1)
-    guarda_par(Image.fromarray((arr * 255).astype(np.uint8)), "alfombra_col", 512, q_pc=82, q_mob=78)
-    guarda_par(empaca_nr("dirty_carpet", 512, 0.85, 0.96), "alfombra_nr", 512, q_pc=80, q_mob=76)
+    # 4. Alfombra burdeos profunda (acg_carpet012)
+    im_cp = np.asarray(busca_archivo("acg_carpet012", ["color"]).convert("RGB").resize((512, 512), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    lum_cp = im_cp.mean(axis=2, keepdims=True)
+    alf_c = np.array([0.075, 0.011, 0.015]) * (1.0 - lum_cp) + np.array([0.24, 0.036, 0.044]) * lum_cp
+    guarda_par(Image.fromarray((np.clip(alf_c, 0, 1) * 255).astype(np.uint8)), "alfombra_col", 512, q_pc=83, q_mob=78)
+    guarda_par(empaca_nr_imgs(busca_archivo("acg_carpet012", ["normalgl"]), busca_archivo("acg_carpet012", ["rough"]), 512, 0.84, 0.97), "alfombra_nr", 512)
 
-    # 5. Damasco burdeos
-    im_dj = carga_im("floral_jacquard", "Diffuse").convert("RGB")
-    arr = np.asarray(im_dj, dtype=np.float32) / 255.0
-    lum = arr.mean(axis=2, keepdims=True)
-    col = np.array([0.16, 0.032, 0.036]) * (1.0 - lum) + np.array([0.36, 0.085, 0.085]) * lum
-    guarda_par(Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)), "damasco_col", 512, q_pc=84, q_mob=80)
-    guarda_par(empaca_nr("floral_jacquard", 512, 0.48, 0.80), "damasco_nr", 512, q_pc=82, q_mob=78)
+    # 5. Damasco de opera carmesi (damasco_opera)
+    im_dm = np.asarray(busca_archivo("damasco_opera", ["diffuse"]).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    guarda_par(Image.fromarray((np.clip(im_dm * 0.76, 0, 1) * 255).astype(np.uint8)), "damasco_col", 1024, q_pc=84, q_mob=80)
+    guarda_par(empaca_nr_imgs(busca_archivo("damasco_opera", ["nor_gl"]), busca_archivo("damasco_opera", ["rough"]), 1024, 0.44, 0.86), "damasco_nr", 1024)
 
-    # 6. Metal / Oro antiguo / Yeso micro-relieve
-    guarda_par(empaca_nr("metal_plate_02", 512, 0.24, 0.54), "metal_nr", 512, q_pc=82, q_mob=78)
+    # 6. Metal / Oro antiguo patinado (acg_metal048c)
+    guarda_par(empaca_nr_imgs(busca_archivo("acg_metal048c", ["normalgl"]), busca_archivo("acg_metal048c", ["rough"]), 512, 0.26, 0.62), "metal_nr", 512)
+
+    # 7. Friso de talla dorada con hojas de acanto (talla_oro_acanto)
+    im_ta = np.asarray(busca_archivo("talla_oro_acanto", ["diffuse"]).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    guarda_par(Image.fromarray((np.clip(im_ta * 0.84, 0, 1) * 255).astype(np.uint8)), "talla_oro_col", 1024, q_pc=86, q_mob=82)
+    guarda_par(empaca_nr_imgs(busca_archivo("talla_oro_acanto", ["nor_gl"]), busca_archivo("talla_oro_acanto", ["rough"]), 1024, 0.24, 0.74), "talla_oro_nr", 1024, q_pc=85, q_mob=80)
+
+    # 8. Cartela / medallon barroco (medallon_cartela_oro)
+    im_mc = np.asarray(busca_archivo("medallon_cartela_oro", ["diffuse"]).convert("RGB").resize((512, 512), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    guarda_par(Image.fromarray((np.clip(im_mc * 0.88, 0, 1) * 255).astype(np.uint8)), "medallon_col", 512, q_pc=85, q_mob=80)
+    guarda_par(empaca_nr_imgs(busca_archivo("medallon_cartela_oro", ["nor_gl"]), busca_archivo("medallon_cartela_oro", ["rough"]), 512, 0.24, 0.76), "medallon_nr", 512)
+
+    # 9. Atlas de plaquitas numeradas 1..30 (numeros_butaca)
+    im_nb = busca_archivo("numeros_butaca", ["diffuse"]).convert("RGB")
+    im_nb_r = Image.fromarray(np.full((512, 512), 90, dtype=np.uint8), mode="L")
+    guarda_par(im_nb, "numeros_col", 512, q_pc=88, q_mob=84)
+    guarda_par(empaca_nr_imgs(busca_archivo("numeros_butaca", ["nor_gl"]), im_nb_r, 512, 0.28, 0.45), "numeros_nr", 512)
 
 
 def serializa_malla(obj, uv2_name="UVLightmap"):
-    """
-    Triangula la malla evaluada y empaqueta vertices (24 bytes c/u) e indices (uint32).
-    Formato vertice (24 bytes):
-      float32 x, y, z (12B)
-      int8 nx, ny, nz (3B) + uint8 mat_id (1B)
-      int16 uv1_u, uv1_v (escala * 1024) (4B)
-      uint16 uv2_u, uv2_v (normalizado 0..65535) (4B)
-    """
     deps = bpy.context.evaluated_depsgraph_get()
     eval_obj = obj.evaluated_get(deps)
     mesh = eval_obj.to_mesh()
 
-    # Triangular con bmesh preservando UVs, normales y material_index
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
@@ -452,7 +719,6 @@ def serializa_malla(obj, uv2_name="UVLightmap"):
     uv1_layer = mesh.uv_layers.get("UVMap") or (mesh.uv_layers[0] if len(mesh.uv_layers) else None)
     uv2_layer = mesh.uv_layers.get(uv2_name) or uv1_layer
 
-    # Mapear slots de material de la malla a MAT_IDS
     slot_to_id = []
     for slot in obj.material_slots:
         mname = slot.material.name.split(".")[0] if slot.material else "yeso"
@@ -497,10 +763,7 @@ def serializa_malla(obj, uv2_name="UVLightmap"):
             u2_i = int(round(u2 * 65535.0))
             v2_i = int(round(v2 * 65535.0))
 
-            key = (
-                round(co.x, 4), round(co.y, 4), round(co.z, 4),
-                nx, ny, nz, mat_id, u1_i, v1_i, u2_i, v2_i
-            )
+            key = (round(co.x, 4), round(co.y, 4), round(co.z, 4), nx, ny, nz, mat_id, u1_i, v1_i, u2_i, v2_i)
             idx = vert_map.get(key)
             if idx is None:
                 idx = len(verts_list)
@@ -515,17 +778,13 @@ def serializa_malla(obj, uv2_name="UVLightmap"):
         struct.pack_into("<3f3bB2h2H", vbuf, i * 24, *item)
 
     use_u16 = len(verts_list) < 65536
-    if use_u16:
-        ibuf = np.array(indices, dtype=np.uint16).tobytes()
-    else:
-        ibuf = np.array(indices, dtype=np.uint32).tobytes()
-
+    ibuf = np.array(indices, dtype=np.uint16 if use_u16 else np.uint32).tobytes()
     return bytes(vbuf), ibuf, len(verts_list), len(indices), (2 if use_u16 else 4)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--muestras", type=int, default=64, help="Muestras Cycles para horneo de lightmaps")
+    ap.add_argument("--muestras", type=int, default=128, help="Muestras Cycles para horneo de lightmaps")
     ap.add_argument("--res-lm", type=int, default=2048, help="Resolucion de lightmaps PC (movil es la mitad)")
     args = ap.parse_args()
 
@@ -536,59 +795,65 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=BLEND_PATH)
     configura_cycles_gpu(args.muestras)
 
-    # Ocultar volumen de humo durante el horneo difuso
     vol = bpy.data.objects.get("VolumenHumoEscenario")
     if vol:
         vol.hide_render = True
 
-    # Recolectar las 447 butacas en orden exacto de seat_index (0..446)
     butaca_objs = sorted(
         [o for o in bpy.data.objects if "seat_index" in o],
         key=lambda o: o["seat_index"]
     )
     print(f"Butacas encontradas: {len(butaca_objs)}")
+    assert len(butaca_objs) == 447, f"Deben ser 447 butacas exactas, hay {len(butaca_objs)}"
 
-    # Unir mallas estaticas por grupo de horneo
-    m_esc = une_objetos_grupo("MallaEscenario", "escenario")
-    m_sala = une_objetos_grupo("MallaSala", "sala")
-    m_emis = une_objetos_grupo("MallaEmisivos", "emisivo")
+    # Elegir la malla estandar ButacaHeroMesh para la instancia WebGL2 (preservando orden 0..446 para pruebas/teatro.mjs!)
+    hero_mesh = bpy.data.meshes.get("ButacaHeroMesh") or butaca_objs[0].data
 
-    print("Generando UVs no solapadas para lightmaps...")
-    genera_uv_lightmap(m_esc, "UVLightmap", margen=0.008)
-    genera_uv_lightmap(m_sala, "UVLightmap", margen=0.008)
+    print("Generando UVs ponderadas por importancia visual y uniendo grupos...")
+    m_esc = prepara_uv_lightmap_por_objeto_y_une("MallaEscenario", "escenario", "UVLightmap")
+    m_sala = prepara_uv_lightmap_por_objeto_y_une("MallaSala", "sala", "UVLightmap")
 
-    # Hornear AO de la butaca hero
+    # Unir emisivos (no necesitan lightmap)
+    emis_objs = [o for o in bpy.data.objects if o.type == 'MESH' and o.get("bake_group") == "emisivo"]
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in emis_objs:
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = emis_objs[0]
+    bpy.ops.object.join()
+    m_emis = bpy.context.active_object
+    m_emis.name = "MallaEmisivos"
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
     print("Horneando AO de la butaca hero...")
-    bpy.context.scene.cycles.samples = max(32, args.muestras // 2)
-    hornea_ao_butaca(butaca_objs[0].data)
+    bpy.context.scene.cycles.samples = max(48, args.muestras // 2)
+    hornea_ao_butaca(hero_mesh)
 
-    # Preparar materiales para horneo puro de irradiancia
     guardados = prepara_materiales_para_irradiancia()
 
     print("Horneando GI 6-direcciones en las 447 butacas...")
-    bpy.context.scene.cycles.samples = max(48, args.muestras)
+    bpy.context.scene.cycles.samples = max(64, args.muestras)
     gi_u8, max_gi = hornea_gi_447_butacas(butaca_objs)
 
     print(f"Horneando lightmap de Escenario ({args.res_lm}px, {args.muestras} muestras)...")
     bpy.context.scene.cycles.samples = args.muestras
-    arr_esc = hornea_imagen_en_objeto(m_esc, "LM_Escenario", args.res_lm, args.res_lm, "UVLightmap", bake_type='DIFFUSE', margin=16)
-    max_esc = guarda_lightmap_hdr_webp(arr_esc, "lm_escenario", calidad_pc=92, calidad_mob=88)
+    arr_esc = hornea_imagen_en_objeto(m_esc, "LM_Escenario", args.res_lm, args.res_lm, "UVLightmap", bake_type='DIFFUSE', margin=10)
+    max_esc = guarda_lightmap_hdr_webp(arr_esc, "lm_escenario", calidad_pc=92, calidad_mob=86)
 
     print(f"Horneando lightmap de Sala ({args.res_lm}px, {args.muestras} muestras)...")
-    arr_sala = hornea_imagen_en_objeto(m_sala, "LM_Sala", args.res_lm, args.res_lm, "UVLightmap", bake_type='DIFFUSE', margin=16)
-    max_sala = guarda_lightmap_hdr_webp(arr_sala, "lm_sala", calidad_pc=92, calidad_mob=88)
+    arr_sala = hornea_imagen_en_objeto(m_sala, "LM_Sala", args.res_lm, args.res_lm, "UVLightmap", bake_type='DIFFUSE', margin=10)
+    max_sala = guarda_lightmap_hdr_webp(arr_sala, "lm_sala", calidad_pc=92, calidad_mob=86)
 
     restaura_materiales(guardados)
 
-    print("Empacando texturas PBR CC0 tileables (PC + Movil)...")
+    print("Empacando texturas PBR (PC + Movil)...")
     empaca_texturas_pbr()
 
-    # Serializar geometria compacta en sala.bin
     print("Exportando sala.bin...")
     blob = bytearray()
 
     def agrega_bloque(data_bytes):
-        # Alinear a 4 bytes
         while len(blob) % 4 != 0:
             blob.append(0)
         off = len(blob)
@@ -596,29 +861,31 @@ def main():
         return off, len(data_bytes)
 
     manifest_meshes = {}
-    for clave, obj, uv2 in [
+    total_tris_visibles = 0
+    for clave, obj_or_mesh, uv2 in [
         ("escenario", m_esc, "UVLightmap"),
         ("sala", m_sala, "UVLightmap"),
         ("emisivos", m_emis, "UVMap"),
-        ("butaca", butaca_objs[0], "UVAO"),
+        ("butaca", hero_mesh, "UVAO"),
     ]:
-        # Para la butaca hero exportamos en espacio local (sin transform de la instancia 0)
         if clave == "butaca":
-            tmp = bpy.data.objects.new("_ButacaLocal", obj.data)
+            tmp = bpy.data.objects.new("_ButacaLocal", obj_or_mesh)
             bpy.context.scene.collection.objects.link(tmp)
             vb, ib, vc, ic, isz = serializa_malla(tmp, uv2)
             bpy.data.objects.remove(tmp, do_unlink=True)
+            total_tris_visibles += (ic // 3) * len(butaca_objs)
         else:
-            vb, ib, vc, ic, isz = serializa_malla(obj, uv2)
+            vb, ib, vc, ic, isz = serializa_malla(obj_or_mesh, uv2)
+            total_tris_visibles += (ic // 3)
         vo, vl = agrega_bloque(vb)
         io, il = agrega_bloque(ib)
         manifest_meshes[clave] = {
             "vOffset": vo, "vBytes": vl, "vCount": vc,
             "iOffset": io, "iBytes": il, "iCount": ic, "iStride": isz,
         }
-        print(f"  Malla {clave:10s}: {vc:6d} verts, {ic//3:6d} tris ({(vl+il)/1024:.1f} KB)")
+        print(f"  Malla {clave:10s}: {vc:6d} verts, {ic//3:6d} tris, stride={isz} ({(vl+il)/1024:.1f} KB)")
 
-    # Instancias de las 447 butacas: 44 bytes c/u (pos 3f, rot 3f, gi6 18B, seed H)
+    # Instancias de las 447 butacas en orden exacto 0..446 (44 bytes c/u)
     inst_buf = bytearray(len(butaca_objs) * 44)
     for i, o in enumerate(butaca_objs):
         p = o.location
@@ -632,9 +899,8 @@ def main():
     with open(bin_path, "wb") as f:
         f.write(blob)
 
-    # Extraer luces principales para reflejos especulares dinamicos en WebGL2 (brillo que cambia al mover la cabeza!)
     focos_spec = []
-    for o in bpy.data.objects:
+    for o in sorted(bpy.data.objects, key=lambda x: x.name):
         if o.type == 'LIGHT' and o.name.startswith(("LuzFoco_", "LuzCandileja_", "LuzSala_")):
             focos_spec.append({
                 "nombre": o.name,
@@ -661,13 +927,12 @@ def main():
             "bytes": inst_len,
         },
         "lucesSpec": focos_spec,
-        "materiales": MAT_IDS,
+        "materiales": MAT_MANIFEST,
     }
     json_path = os.path.join(WEB_DIR, "sala.json")
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
 
-    # Reporte de pesos totales PC vs Movil
     def suma_dir(d):
         return sum(os.path.getsize(os.path.join(d, fn)) for fn in os.listdir(d) if os.path.isfile(os.path.join(d, fn)))
 
@@ -675,9 +940,10 @@ def main():
     b_pc = b_base + suma_dir(PC_DIR)
     b_mob = b_base + suma_dir(MOB_DIR)
     print(f"\n=== EXPORTACION COMPLETA en {time.perf_counter()-t_total:.1f}s ===")
+    print(f"Triangulos visibles  : {total_tris_visibles:,d} (tope ~600,000)")
     print(f"sala.bin + sala.json : {b_base/1024/1024:.2f} MB")
-    print(f"Total PC             : {b_pc/1024/1024:.2f} MB (tope 6.00 MB)")
-    print(f"Total Movil (50%)    : {b_mob/1024/1024:.2f} MB (tope 3.00 MB)")
+    print(f"Total PC             : {b_pc/1024/1024:.2f} MB (tope 14.00 MB)")
+    print(f"Total Movil          : {b_mob/1024/1024:.2f} MB (tope 6.00 MB)")
 
 
 if __name__ == "__main__":
