@@ -36,7 +36,7 @@ for nom,f,modo,u in R:
         P=[(x,y) for j,y in enumerate(np.arange(p/2,H,p*.866)) for x in np.arange(p/2+(j%2)*p/2,A,p) if M[int(y),int(x)]]
         p*=np.sqrt(len(P)/640)
         if abs(len(P)-640)<4: break
-    P=P[:640]; D[nom]={'w':A,'h':H,'p':[v for x,y in P for v in (round(x/A*1000),round(y/A*1000),round(O[int(y),int(x)]*9))]}
+    P=P[:640]; D[nom]={'w':A,'h':H,'p':[v for x,y in P for v in (round(x/A*1000),round(y/H*1000),round(O[int(y),int(x)]*9))]}
     print(nom,rec.size,len(P))
 json.dump(D,open(prueba+'/rocas.json','w'))
 W2=sum(i.width for i in ims)+40; o=Image.new('RGB',(W2,780),'#DAD6CC'); x=0
