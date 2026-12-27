@@ -177,5 +177,164 @@
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floral_jacquard/floral_jacquard_disp_2k.jpg"
    }
   }
+ },
+ "acg_metal048c": {
+  "title": "ambientCG Metal048C",
+  "source": "https://ambientcg.com/view?id=Metal048C",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Lennart Demes (ambientCG)": "All"
+  },
+  "download": "https://ambientcg.com/get?file=Metal048C_1K-JPG.zip"
+ },
+ "acg_woodfloor043": {
+  "title": "ambientCG WoodFloor043",
+  "source": "https://ambientcg.com/view?id=WoodFloor043",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Lennart Demes (ambientCG)": "All"
+  },
+  "download": "https://ambientcg.com/get?file=WoodFloor043_1K-JPG.zip"
+ },
+ "acg_carpet012": {
+  "title": "ambientCG Carpet012",
+  "source": "https://ambientcg.com/view?id=Carpet012",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Lennart Demes (ambientCG)": "All"
+  },
+  "download": "https://ambientcg.com/get?file=Carpet012_1K-JPG.zip"
+ },
+ "american_walnut_veneer": {
+  "title": "American Walnut Veneer",
+  "source": "https://polyhaven.com/a/american_walnut_veneer",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Jenelle van Heerden": "All"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/american_walnut_veneer/american_walnut_veneer_diff_1k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/american_walnut_veneer/american_walnut_veneer_rough_1k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/american_walnut_veneer/american_walnut_veneer_nor_gl_1k.jpg"
+   }
+  }
+ },
+ "plank_flooring_04": {
+  "title": "Plank Flooring 04",
+  "source": "https://polyhaven.com/a/plank_flooring_04",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Dimitrios Savva": "All"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plank_flooring_04/plank_flooring_04_diff_1k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plank_flooring_04/plank_flooring_04_rough_1k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plank_flooring_04/plank_flooring_04_nor_gl_1k.jpg"
+   }
+  }
+ },
+ "model_chandelier_03": {
+  "title": "Chandelier 03",
+  "source": "https://polyhaven.com/a/Chandelier_03",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Kirill Sannikov": "All"
+  },
+  "gltf": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Chandelier_03/Chandelier_03_1k.gltf"
+ },
+ "model_chandelier_02": {
+  "title": "Chandelier 02",
+  "source": "https://polyhaven.com/a/Chandelier_02",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Kirill Sannikov": "All"
+  },
+  "gltf": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Chandelier_02/Chandelier_02_1k.gltf"
+ },
+ "model_ornate_mirror_01": {
+  "title": "Ornate Mirror 01",
+  "source": "https://polyhaven.com/a/ornate_mirror_01",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "James Ray Cock": "All"
+  },
+  "gltf": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ornate_mirror_01/ornate_mirror_01_1k.gltf"
+ },
+ "model_wooden_stool_02": {
+  "title": "Wooden Stool 02",
+  "source": "https://polyhaven.com/a/wooden_stool_02",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Kuutti Siitonen": "All"
+  },
+  "gltf": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_stool_02/wooden_stool_02_1k.gltf"
+ },
+ "model_painted_wooden_chair_02": {
+  "title": "Painted Wooden Chair 02",
+  "source": "https://polyhaven.com/a/painted_wooden_chair_02",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Kirill Sannikov": "All"
+  },
+  "gltf": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_chair_02/painted_wooden_chair_02_1k.gltf"
+ },
+ "model_modular_electric_cables": {
+  "title": "Modular Electric Cables",
+  "source": "https://polyhaven.com/a/modular_electric_cables",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Kuutti Siitonen": "All"
+  },
+  "gltf": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_electric_cables/modular_electric_cables_1k.gltf"
+ },
+ "talla_oro_acanto": {
+  "title": "Friso Barroco de Talla Dorada con Hojas de Acanto (Repetible + Relieve)",
+  "source": "Generada especificamente para La Divine (Gemini Nano Banana + procesamiento PBR sin costuras)",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Portafolio Juan Jose Gomez Vergara": "All"
+  }
+ },
+ "medallon_cartela_oro": {
+  "title": "Cartela y Medallon Barroco de Bronce Dorado Envejecido (Mascara + Altura + Relieve)",
+  "source": "Generada especificamente para La Divine (Gemini Nano Banana + extraccion PBR)",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Portafolio Juan Jose Gomez Vergara": "All"
+  }
+ },
+ "damasco_opera": {
+  "title": "Tapiz de Damasco Frances Carmesi de Teatro Clasico (Repetible + Relieve)",
+  "source": "Generada especificamente para La Divine (Gemini Nano Banana + procesamiento PBR sin costuras)",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Portafolio Juan Jose Gomez Vergara": "All"
+  }
+ },
+ "desgaste_patina": {
+  "title": "Mapa de Desgaste, Marcas de Uso de Escenario y Patina (Repetible + Relieve)",
+  "source": "Generada especificamente para La Divine (Gemini Nano Banana + procesamiento PBR sin costuras)",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Portafolio Juan Jose Gomez Vergara": "All"
+  }
+ },
+ "numeros_butaca": {
+  "title": "Atlas de Plaquitas Ovaladas Numeradas 1-30 para Butacas",
+  "source": "Generada proceduralmente en Python/Pillow para La Divine",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Portafolio Juan Jose Gomez Vergara": "All"
+  }
  }
 }

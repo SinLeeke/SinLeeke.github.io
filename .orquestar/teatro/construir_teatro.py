@@ -13,6 +13,7 @@ Convencion de coordenadas:
 """
 
 import os
+import sys
 import json
 import math
 import random
@@ -21,6 +22,19 @@ import bmesh
 from mathutils import Vector, Matrix, Euler
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from mat_teatro import (
+    to_bl,
+    link_obj,
+    proyecta_uv_caja,
+    crea_caja,
+    crea_esfera,
+    crea_cilindro,
+    crea_materiales as crea_materiales_v2,
+)
+from boca_y_telones import crea_boca_escenario, crea_telones_y_foro
 DATOS_PATH = os.path.join(BASE_DIR, "divine_datos.json")
 TEX_DIR = os.path.join(BASE_DIR, "texturas")
 BLEND_OUT = os.path.join(BASE_DIR, "teatro_divine.blend")
@@ -1260,8 +1274,8 @@ def crea_iluminacion(focos_pos, candilejas_pos, apliques_pos, mats, col):
     bg.inputs["Color"].default_value = (0.008, 0.004, 0.003, 1.0)
     bg.inputs["Strength"].default_value = 0.04
 
-    # Volumen sutil sobre el escenario (se oculta al hornear lightmaps y se enciende en renders Cycles)
-    vol_obj = crea_caja("VolumenHumoEscenario", (0.0, 3.6, 3.3), (13.4, 7.6, 6.4), mats["humo"], col, grupo="volumen")
+    # Volumen localizado SOLO bajo los conos altos de los focos (nunca lava el telon de foro!)
+    vol_obj = crea_caja("VolumenHumoEscenario", (0.0, 2.7, 4.4), (9.6, 3.2, 2.8), mats["humo"], col, grupo="volumen")
 
     # 1. Cinco focos cenitales teatrales
     energias_foco = [1700.0, 2700.0, 3600.0, 2700.0, 1700.0]
@@ -1371,7 +1385,7 @@ def main():
     BUTACAS = datos["BUTACAS"]
 
     limpia_escena()
-    mats = crea_materiales()
+    mats = crea_materiales_v2()
 
     col_esc = bpy.data.collections.new("Escenario")
     col_arq = bpy.data.collections.new("Arquitectura")
@@ -1381,7 +1395,8 @@ def main():
         bpy.context.scene.collection.children.link(c)
 
     candilejas_pos = crea_escenario(SALA, mats, col_esc)
-    focos_pos = crea_proscenio_y_telones(SALA, mats, col_esc)
+    crea_boca_escenario(SALA, mats, col_esc)
+    focos_pos = crea_telones_y_foro(SALA, mats, col_esc)
     crea_butacas(BUTACAS, mats, col_but)
     crea_pisos_y_balcones(BUTACAS, SALA, mats, col_arq)
     apliques_pos = crea_muros_techo_arana_y_apliques(mats, col_arq)

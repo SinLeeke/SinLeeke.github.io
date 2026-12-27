@@ -24,13 +24,22 @@ BLEND_PATH = os.path.join(BASE_DIR, "teatro_divine.blend")
 
 # Seis butacas representativas de la prueba
 PRESET_PRUEBA6 = [
-    (0,   "01_vip_A1"),
-    (21,  "02_vip_C5_centro"),
-    (130, "03_platea_K1_extremo"),
-    (372, "04_palco_izq_D1"),
-    (192, "05_anfi_N10_centro"),
-    (329, "06_galeria_T1_extremo"),
+    (0,   "01_vip_A1", None),
+    (21,  "02_vip_C5_centro", None),
+    (130, "03_platea_K1_extremo", None),
+    (372, "04_palco_izq_D1", None),
+    (192, "05_anfi_N10_centro", None),
+    (329, "06_galeria_T1_extremo", None),
 ]
+
+# Tres miradas adicionales (costado, atras, arriba) para evaluar 360 grados
+PRESET_EXTRAS3 = [
+    (71,  "07_costado_platea", (-9.5, -10.2, 2.5)),
+    (71,  "08_atras_platea",   (0.0, -23.0, 3.6)),
+    (103, "09_arriba_techo",   (0.0, -8.5, 10.6)),
+]
+
+PRESET_VUELTA9 = PRESET_PRUEBA6 + PRESET_EXTRAS3
 
 
 def to_bl(x, y, z):
@@ -60,10 +69,10 @@ def configura_gpu(backend="CUDA"):
     return usados
 
 
-def posiciona_camara(butaca, sala, vfov_deg=52.0, target_y=2.8, target_z=1.50):
+def posiciona_camara(butaca, sala, vfov_deg=52.0, target_y=2.8, target_z=1.50, target_override=None):
     """
     Ubica la camara a la altura de los ojos de una persona sentada (p[1] + SALA.ojos),
-    mirando al centro del escenario a ~1.5 m sobre las tablas, con horizonte perfectamente nivelado.
+    mirando al centro del escenario a ~1.5 m sobre las tablas (o a target_override), con horizonte perfectamente nivelado.
     """
     scene = bpy.context.scene
     cam = scene.camera
@@ -71,7 +80,10 @@ def posiciona_camara(butaca, sala, vfov_deg=52.0, target_y=2.8, target_z=1.50):
 
     x, y, z = butaca["p"]
     ojos = to_bl(x, y + sala["ojos"], z)
-    objetivo = Vector((0.0, target_y, target_z))
+    if target_override is not None:
+        objetivo = Vector(target_override)
+    else:
+        objetivo = Vector((0.0, target_y, target_z))
 
     cam.location = ojos
     direccion = objetivo - ojos
@@ -148,9 +160,19 @@ def renderiza_lista(indices_nombres, args):
     print(f"GPU activa: {usados} | {args.ancho}x{args.alto} | {args.muestras} muestras | vFOV={args.vfov}")
 
     resultados = []
-    for idx, nombre_base in indices_nombres:
+    for item in indices_nombres:
+        if len(item) == 3:
+            idx, nombre_base, target_ov = item
+        else:
+            idx, nombre_base = item
+            target_ov = None
         b = BUTACAS[idx]
-        ojos, dist = posiciona_camara(b, SALA, vfov_deg=args.vfov)
+        # Ocultar la propia butaca durante su toma por si se mira hacia atras/abajo
+        propia = next((o for o in bpy.data.objects if o.get("seat_index") == idx), None)
+        prev_hide = propia.hide_render if propia else False
+        if propia:
+            propia.hide_render = True
+        ojos, dist = posiciona_camara(b, SALA, vfov_deg=args.vfov, target_override=target_ov)
 
         if args.salida and len(indices_nombres) == 1:
             ruta_png = os.path.abspath(args.salida)
@@ -163,6 +185,8 @@ def renderiza_lista(indices_nombres, args):
         t0 = time.perf_counter()
         bpy.ops.render.render(write_still=True)
         dt = time.perf_counter() - t0
+        if propia:
+            propia.hide_render = prev_hide
 
         img_final = acabado_camara_real(
             ruta_png,
@@ -205,7 +229,7 @@ def main():
     ap = argparse.ArgumentParser(description="Render POV por butaca de La Divine (Blender Cycles)")
     ap.add_argument("--indice", type=int, default=None, help="Indice de una butaca (0..446)")
     ap.add_argument("--indices", type=str, default=None, help="Lista separada por comas de indices")
-    ap.add_argument("--preset", type=str, default=None, choices=["prueba6"], help="Conjunto predefinido")
+    ap.add_argument("--preset", type=str, default=None, choices=["prueba6", "extras3", "vuelta9"], help="Conjunto predefinido")
     ap.add_argument("--salida", type=str, default=None, help="Ruta PNG de salida (si es 1 butaca)")
     ap.add_argument("--carpeta", type=str, default=os.path.join(BASE_DIR, "renders", "v1"))
     ap.add_argument("--blend", type=str, default=BLEND_PATH)
@@ -224,6 +248,10 @@ def main():
 
     if args.preset == "prueba6":
         lista = PRESET_PRUEBA6
+    elif args.preset == "extras3":
+        lista = PRESET_EXTRAS3
+    elif args.preset == "vuelta9":
+        lista = PRESET_VUELTA9
     elif args.indices:
         lista = [(int(s), f"butaca_{int(s):03d}") for s in args.indices.split(",")]
     elif args.indice is not None:
