@@ -3,11 +3,11 @@ import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
 import fs from 'fs';
 import path from 'path';
-import { servir } from './servidor.mjs';
+import { servir, chrome } from './servidor.mjs';
 const id = process.argv[2], raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), cap = path.join(raiz, 'pruebas', 'capturas', id);
 const { chromium } = createRequire(pathToFileURL((process.env.PW || 'C:/Users/Juan/.agents/skills/diseno-pasadas/scripts') + '/'))('playwright-core');
 fs.mkdirSync(cap, { recursive: true });
-const falla = [], notas = [], srv = await servir(raiz), b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
+const falla = [], notas = [], srv = await servir(raiz), b = await chromium.launch(chrome());
 const TOPE = 60000;
 
 /* cada juego sabe jugarse con tres entradas; `e` lee window.Juego.estado() */
