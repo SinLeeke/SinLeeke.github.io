@@ -1,0 +1,181 @@
+{
+ "wood_floor_worn": {
+  "title": "Wood Floor Worn",
+  "source": "https://polyhaven.com/a/wood_floor_worn",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Dimitrios Savva": "All"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_worn/wood_floor_worn_diff_2k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_worn/wood_floor_worn_rough_2k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_worn/wood_floor_worn_nor_gl_2k.jpg"
+   },
+   "AO": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_worn/wood_floor_worn_ao_2k.jpg"
+   },
+   "Displacement": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_worn/wood_floor_worn_disp_2k.jpg"
+   }
+  }
+ },
+ "dark_wood": {
+  "title": "Dark Wood",
+  "source": "https://polyhaven.com/a/dark_wood",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Dario Barresi": "Baking",
+   "Dimitrios Savva": "Photography",
+   "Rico Cilliers": "Tiling"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_diff_2k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_rough_2k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_nor_gl_2k.jpg"
+   },
+   "AO": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_ao_2k.jpg"
+   },
+   "Displacement": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_disp_2k.jpg"
+   }
+  }
+ },
+ "velour_velvet": {
+  "title": "Velour Velvet",
+  "source": "https://polyhaven.com/a/velour_velvet",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "colormass": "Photography",
+   "Rico Cilliers": "Processing"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/velour_velvet/velour_velvet_diff_2k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/velour_velvet/velour_velvet_rough_2k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/velour_velvet/velour_velvet_nor_gl_2k.jpg"
+   },
+   "AO": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/velour_velvet/velour_velvet_ao_2k.jpg"
+   },
+   "Displacement": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/velour_velvet/velour_velvet_disp_2k.jpg"
+   }
+  }
+ },
+ "dirty_carpet": {
+  "title": "Dirty Carpet",
+  "source": "https://polyhaven.com/a/dirty_carpet",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Rohit Seervi": "All"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_diff_2k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_rough_2k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_nor_gl_2k.jpg"
+   },
+   "AO": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_ao_2k.jpg"
+   },
+   "Displacement": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_disp_2k.jpg"
+   }
+  }
+ },
+ "painted_plaster_wall": {
+  "title": "Painted Plaster Wall",
+  "source": "https://polyhaven.com/a/painted_plaster_wall",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_rough_2k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg"
+   },
+   "AO": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_ao_2k.jpg"
+   },
+   "Displacement": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_disp_2k.jpg"
+   }
+  }
+ },
+ "metal_plate_02": {
+  "title": "Metal Plate 02",
+  "source": "https://polyhaven.com/a/metal_plate_02",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_diff_2k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_rough_2k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_nor_gl_2k.jpg"
+   },
+   "AO": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_ao_2k.jpg"
+   },
+   "Displacement": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_disp_2k.jpg"
+   }
+  }
+ },
+ "floral_jacquard": {
+  "title": "Floral Jacquard",
+  "source": "https://polyhaven.com/a/floral_jacquard",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "authors": {
+   "colormass": "Photography",
+   "Rico Cilliers": "Processing"
+  },
+  "maps": {
+   "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floral_jacquard/floral_jacquard_diff_2k.jpg"
+   },
+   "Rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floral_jacquard/floral_jacquard_rough_2k.jpg"
+   },
+   "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floral_jacquard/floral_jacquard_nor_gl_2k.jpg"
+   },
+   "AO": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floral_jacquard/floral_jacquard_ao_2k.jpg"
+   },
+   "Displacement": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floral_jacquard/floral_jacquard_disp_2k.jpg"
+   }
+  }
+ }
+}
