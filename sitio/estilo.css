@@ -114,7 +114,8 @@ main { position: relative; z-index: 1; }
 .abierto #barra { background: var(--velo); backdrop-filter: blur(20px) saturate(1.4); } @media (min-width: 768px) { .corrida :is(#barra, #lista) { background: var(--velo); backdrop-filter: blur(20px) saturate(1.4); } }
 @media (min-width: 768px) { .pasa-bajo #lista { background: var(--velo); backdrop-filter: blur(20px) saturate(1.4); } } /* el texto que pasa por debajo no se lee encima de la lista */
 @media (min-width: 768px) and (min-height: 501px) { /* letra grande: el panel del pasajero deja libres el acercar y el teléfono del conductor. Acostado tiene su propio ancho */
-  html:is([data-size='1.25'], [data-size='1.5']) .vb-pasajero { width: min(36rem, 100% - 2 * var(--lado) - 25rem); } html:is([data-size='1.25'], [data-size='1.5']) :is(.vb-cabeza, .vb-fila) { flex-wrap: wrap; } }
+  html:is([data-size='1.25'], [data-size='1.5']) .vb-pasajero { width: min(36rem, 100% - 2 * var(--lado) - 25rem); max-height: calc(100svh - 9.5rem - var(--cab, var(--barra)) - 88px); overflow-y: auto; } html:is([data-size='1.25'], [data-size='1.5']) :is(.vb-cabeza, .vb-fila) { flex-wrap: wrap; } html:is([data-size='1.25'], [data-size='1.5']) .vb-fila > select { flex: 1 0 100%; }
+  html:is([data-size='1.25'], [data-size='1.5']) .vb-lineas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 6px 8px 8px; margin: -6px 0 0 -8px; } html:is([data-size='1.25'], [data-size='1.5']) .vb-lineas button { flex: none; } } /* las líneas en una sola fila que se desliza, para que el panel no las tape */
 
 /* ---------- pantallas medianas y celular ---------- */
 @media (max-width: 1360px) { #menu { gap: 0; } } @media (max-width: 1180px) { .quien p { display: none; } }

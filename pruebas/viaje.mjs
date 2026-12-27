@@ -7,7 +7,7 @@ const prueba = (nombre, op, tema, f) => (!process.argv[2] || nombre.includes(pro
   const cx = await b.newContext({ locale: 'es-CL', ...op }), err = [], falla = []; await cx.addInitScript(t => localStorage.setItem('jj-prefs', JSON.stringify({ theme: t })), tema); const p = await cx.newPage(); p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
   const ok = (q, v, d = '') => { if (!v) falla.push(`${q} ${d}`); };
   try {
-    await p.goto(srv.url, { waitUntil: 'load' }); await p.waitForFunction(() => import('/sitio/motor.js').then(m => Object.keys(m.M.escenas).length === 9)); await p.waitForTimeout(1200);
+    await p.goto(srv.url, { waitUntil: 'load' }); await p.waitForFunction(() => import('/sitio/motor.js').then(m => Object.keys(m.M.escenas).length === 9)); await p.waitForTimeout(4000); /* a que el mapa termine de aparecer */
     await p.evaluate(async () => { // todas las historias terminadas, para comparar solo el viaje
       const { M } = await import('/sitio/motor.js'), { Tejido } = await import('/sitio/viaje.js'), raiz = document.documentElement, cv = document.querySelector('#puntos'), chico = document.createElement('canvas'), W = 360, H = Math.round(W * cv.height / cv.width); chico.width = W; chico.height = H; const c = chico.getContext('2d', { willReadFrequently: true });
       raiz.style.scrollSnapType = 'none'; document.querySelector('#trama').style.visibility = 'hidden'; /* el fondo se mueve solo y estorba al comparar */ Object.values(M.escenas).forEach(e => { e.contada = true; e.final(); }); window.__tejidos = 0; const mueve = Tejido.prototype.mueve; Tejido.prototype.mueve = function (...a) { window.__tejidos++; return mueve.apply(this, a); };

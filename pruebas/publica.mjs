@@ -18,9 +18,9 @@ git('archive', '--format=tar', `--output=${path.join(tmp, 'sitio.tar')}`, 'HEAD'
 execFileSync('tar', ['-xf', '../sitio.tar'], { cwd: sitio }); fs.rmSync(path.join(tmp, 'sitio.tar')); // ruta relativa: un tar de GNU lee "C:" como otro computador
 const index = path.join(sitio, 'index.html'); // así la página de prueba muestra su propia imagen y no la del sitio publicado
 fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace(/<meta (?:property|name)="(?:og|twitter):[^>]*>/g, m => m.replaceAll('https://sinleeke.github.io/', URL_PRUEBA)));
-fs.writeFileSync(path.join(sitio, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n');
+fs.writeFileSync(path.join(sitio, '_headers'), `https://${NOMBRE}.sinleeke.workers.dev/*\n  X-Robots-Tag: noindex, nofollow\n`);
 const config = path.join(tmp, 'wrangler.jsonc');
-fs.writeFileSync(config, JSON.stringify({ name: NOMBRE, compatibility_date: '2026-12-01', assets: { directory: './sitio' }, ...(DOMINIO ? { routes: [{ pattern: DOMINIO, custom_domain: true }] } : {}) }, null, 2) + '\n');
+fs.writeFileSync(config, JSON.stringify({ name: NOMBRE, compatibility_date: '2026-12-01', workers_dev: true, assets: { directory: './sitio' }, ...(DOMINIO ? { routes: [{ pattern: DOMINIO, custom_domain: true }] } : {}) }, null, 2) + '\n');
 
 if (seco) { console.log(`En seco, sin publicar. Quedó armado en ${tmp}`); process.exit(0); }
 const wrangler = path.resolve(raiz, process.env.WRANGLER || 'nube', 'node_modules/wrangler/bin/wrangler.js');

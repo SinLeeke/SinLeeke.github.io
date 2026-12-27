@@ -37,7 +37,7 @@ function copia(sitio, clave, vista, V, W, H) {
 }
 export const tonos = () => { const { fondo, tinta } = M.color, alto = document.documentElement.dataset.contrast === 'high', claro = M.tema() === 'claro';
   return alto ? { tierra: mezcla(fondo, tinta, .08), calle: fondo, avenida: fondo, parque: mezcla(fondo, tinta, .14) }
-    : claro ? { tierra: mezcla(fondo, '#FFFFFF', .72), calle: mezcla(fondo, tinta, .015), avenida: mezcla(fondo, tinta, .07), parque: mezcla(fondo, '#FFFFFF', .3) }
+    : claro ? { tierra: mezcla(fondo, '#FFFFFF', .72), calle: mezcla(fondo, '#FFFFFF', .1), avenida: mezcla(fondo, tinta, .04), parque: mezcla(fondo, '#FFFFFF', .3) }
       : { tierra: mezcla(fondo, tinta, .085), calle: mezcla(fondo, '#000000', .06), avenida: mezcla(fondo, '#000000', .3), parque: mezcla(fondo, tinta, .05) }; };
 
 function dibuja(c, V, W, H, alfa) {

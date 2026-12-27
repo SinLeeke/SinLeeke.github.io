@@ -9,7 +9,7 @@ import path from 'path';
 import { servir } from './servidor.mjs';
 import '../cielo/tarjeta.js';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), nube = path.join(raiz, 'nube'), cap = path.join(raiz, 'pruebas', 'capturas'), PUERTO = 8799, API = `http://localhost:${PUERTO}`, CLAVE = 'clave-solo-de-prueba'; fs.mkdirSync(cap, { recursive: true });
-const { chromium } = createRequire(pathToFileURL((process.env.PW || 'C:/Users/Juan/.agents/skills/diseno-pasadas/scripts') + '/'))('playwright-core');
+const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core');
 const malo = [], ok = [], chk = (n, v, d = '') => v ? ok.push(n) : malo.push(`${n} ${d}`), foto = (p, n) => p.screenshot({ path: path.join(cap, `cielo-${n}.png`) });
 
 /* ---------- la validación, sola ---------- */
