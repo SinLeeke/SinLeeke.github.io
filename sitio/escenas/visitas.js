@@ -438,7 +438,7 @@ function monta() {
         </div>
       </div>
       <div class="vi-acciones">
-        <span class="vi-par"><button type="button" class="enlace" data-vi="deshacer" data-t="visitas.deshacer" disabled></button><button type="button" class="enlace" data-vi="borrar" data-t="visitas.borrar" disabled></button></span>
+        <span class="vi-par"><button type="button" class="enlace" data-vi="deshacer" data-t="visitas.deshacer" aria-keyshortcuts="Control+Z Meta+Z" disabled></button><button type="button" class="enlace" data-vi="borrar" data-t="visitas.borrar" disabled></button></span>
         <button type="button" class="boton" data-vi="dejar" data-t="visitas.dejar"></button>
       </div>
     </div>
@@ -600,6 +600,14 @@ function monta() {
 
   /* acciones y formulario */
   ui.deshacer.onclick = () => deshacer();
+  /* Ctrl+Z, o Cmd+Z en Mac, desde cualquier parte de la sección con la hoja a la vista. En un campo de texto deshace lo escrito, como siempre */
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+    if (!activa || enForm || M.abierta || M.activa !== M.escenas.visitas || e.target.closest?.('textarea,input:not([type=range])')) return;
+    const c = hoja.getBoundingClientRect(); if (c.bottom < 0 || c.top > innerHeight) return;
+    if (vivo || !hist.length) return; // con un trazo a medias se espera a que termine
+    e.preventDefault(); deshacer();
+  });
   ui.borrar.onclick = () => borrarTodo();
   ui.dejar.onclick = () => {
     if (!trazos.length) { informa('vacia'); return; }
