@@ -167,7 +167,7 @@ const escena = {
   /* El filo de cada pliegue, con su tela: en camino la tela crece desde ahí */
   lineas() {
     const T = tonos(), g = (M.celular ? 1 : 1.5) * mete(1, .5, limita(cortina.v)), L = this.pliegues(), tela = this.bandas().map(([w, v]) => [v, T.tela[w]]), r = [];
-    for (let l = 0; l < 2; l++) for (let i = 1; i <= MITAD; i++) { const p = L[l * (MITAD + 1) + i - 1], q = L[l * (MITAD + 1) + i]; let w = 0; for (let z = 0; z < p.length; z += 2) w += Math.abs(q[z] - p[z]) * 2 / p.length; r.push({ p: p.map((v, z) => (v + q[z]) / 2), g, c: T.filo, a: 1, tela: { w, t: tela } }); }
+    for (let l = 0; l < 2; l++) for (let i = 1; i <= MITAD; i++) { const p = L[l * (MITAD + 1) + i - 1], q = L[l * (MITAD + 1) + i]; let w = 0; for (let z = 0; z < p.length; z += 2) w += Math.abs(q[z] - p[z]) * 2 / p.length; r.push({ p: p.map((v, z) => (v + q[z]) / 2), g, c: T.filo, a: 1, tela: { w, t: tela, liso: w < 4 ? T.tela[1] : null } }); /* liso: tan apretada que lejos de su lugar basta un tono */ }
     return r;
   },
   piezas() {
@@ -182,9 +182,9 @@ const escena = {
   tabla(e) { return mezcla(C.sala, C.tinta, mete(.1, mete(.6, .4, e), luz.v)); },
   /* En camino, el escenario va dentro de la boca: su luz se prende cuando la boca ya se abrió y se apaga antes de que se vaya */
   entre(c, q, cajas) {
-    if (!G || cortina.v < .001) return; const a = 1 - suave(tramo(.04, .42, q)), B = boca(), o = cajas[0], P = plano(), T = tonos(); if (a <= 0) return;
-    c.beginPath(); c.rect(o.x, o.y, o.w, o.h); c.clip(); const s = Math.max(o.w / B.w, .001), x0 = P.x + EX * P.s, y0 = P.y + P.arriba * P.s, w = EW * P.s, h = (EY - P.arriba) * P.s;
-    c.translate(o.x + (x0 - B.x) * s, o.y + (y0 - B.y) * (o.h / B.h)); c.scale(s, s); c.globalAlpha = a; c.drawImage(this.tablado(), 0, 0, w, h); if (luz.v < 1) { c.globalAlpha = a * (1 - luz.v); c.fillStyle = T.sala; c.fillRect(0, 0, w, h); }
+    if (!G || cortina.v < .001) return; const a = 1 - suave(tramo(.04, .42, q)), B = boca(), o = cajas[0], P = plano(); tonos(); if (a <= 0 || o.w < 1) return;
+    c.beginPath(); c.rect(o.x, o.y, o.w, o.h); c.clip(); c.translate(o.x, o.y); c.scale(o.w / B.w, o.h / B.h); c.translate(-B.x, -B.y);
+    if (luz.v === 1) { c.globalAlpha = a; c.drawImage(this.tablado(), P.x + EX * P.s, P.y + P.arriba * P.s, EW * P.s, (EY - P.arriba) * P.s); } else this.suelo(c, a, P, 0); this.alumbra(c, a, P, 0, 1 - tramo(0, .2, q));
   },
   /* El escenario con la luz prendida, dibujado una vez */
   tablado() {
@@ -231,10 +231,12 @@ const escena = {
       const o = .32; pinta(T.oro, [[[-A - o, 0, 0], [-A, 0, 0], [-A, H, 0], [-A - o, H + o, 0]], [[A, 0, 0], [A + o, 0, 0], [A + o, H + o, 0], [A, H, 0]], [[-A - o, H + o, 0], [-A, H, 0], [A, H, 0], [A + o, H + o, 0]]], aire); // el marco
       pinta(mezcla(T.sala, T.rojo, .55), [[[-A - o, SALA.piso, .02], [A + o, SALA.piso, .02], [A + o, 0, .02], [-A - o, 0, .02]]], aire); pinta(T.oro, [[[-A - o, -.09, .03], [A + o, -.09, .03], [A + o, 0, .03], [-A - o, 0, .03]]], aire);
     }
-    if (!viaja && e <= 0) { c.fillStyle = mezcla(T.sala, T.oro, luz.v); c.globalAlpha = a; c.fillRect(P.x + EX * P.s, P.y + EY * P.s - 3, EW * P.s, 3); } // el canto del escenario
-    const plana = luz.v * (1 - tramo(0, .5, e)); if (plana > 0) {
-      const x = P.x + CX * P.s, y = P.y + EY * P.s, w = PLANO.w * P.s * 1.08; if (!C.h) { c.globalAlpha = a * plana; c.drawImage(cono(), x - w / 2, y, w, 600 * P.s); } const px = Math.min(M.celular ? 15 : Math.round(mete(15, 17, K)), Math.floor((EY - P.arriba) * P.s * .72)); c.globalAlpha = a * plana; if (px > 10) pega(c, rotulo(t('divine.demo.escenario'), px, mezcla(C.tinta, C.sala, .94)), x, P.y + (P.arriba + EY) / 2 * P.s);
-    }
+    this.alumbra(c, a, P, e, a);
+  },
+  alumbra(c, a, P, e, letra) { // el canto del escenario, su luz sobre la platea y su nombre
+    const T = C; if (e <= 0) { c.fillStyle = mezcla(T.sala, T.oro, luz.v); c.globalAlpha = a; c.fillRect(P.x + EX * P.s, P.y + EY * P.s - 3, EW * P.s, 3); }
+    const plana = luz.v * (1 - tramo(0, .5, e)); if (plana <= 0) return; const x = P.x + CX * P.s, y = P.y + EY * P.s, w = PLANO.w * P.s * 1.08; if (!C.h) { c.globalAlpha = a * plana; c.drawImage(cono(), x - w / 2, y, w, 600 * P.s); }
+    const px = Math.min(M.celular ? 15 : Math.round(mete(15, 17, K)), Math.floor((EY - P.arriba) * P.s * .72)); c.globalAlpha = letra * plana; if (px > 10 && letra > 0) pega(c, rotulo(t('divine.demo.escenario'), px, mezcla(C.tinta, C.sala, .94)), x, P.y + (P.arriba + EY) / 2 * P.s);
   },
   /* Los nombres de las zonas y las letras de las filas, donde quepan */
   rotulos(c, a, P) {

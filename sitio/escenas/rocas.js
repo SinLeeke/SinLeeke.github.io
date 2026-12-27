@@ -62,7 +62,8 @@ function viaja(dt) {
 function calza() { const f = figura(S.cual); for (const c in vel) { V[c].set(f[c]); vel[c].fill(0); } V.paso = f.paso; S.pasa = false; }
 
 /* ---------- dónde va cada cosa ---------- */
-const rem = () => parseFloat(getComputedStyle(raiz).fontSize) || 16, propiedad = c => parseFloat(getComputedStyle(raiz).getPropertyValue(c)) || 72;
+let letra = 16; const rem = () => letra, midaLetra = () => { letra = parseFloat(getComputedStyle(raiz).fontSize) || 16; }, // se mide una vez, no en cada cuadro
+  propiedad = c => parseFloat(getComputedStyle(raiz).getPropertyValue(c)) || 72;
 function mideAbierto() {
   if (!G) return; const cel = M.celular, z = rem(), p = ui?.panel?.offsetHeight ? ui.panel : null;
   if (cel) { const h = Math.max(150, p ? p.offsetTop : M.alto * .42); G.b = { x: 0, y: 0, w: M.ancho, h, r: 0, zx: 40, zy: 88, zw: M.ancho - 80, zh: h - 128 }; }
@@ -122,7 +123,7 @@ const traza = (c, p) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i
 const escena = {
   id: 'rocas', n, contada: false, nombre: () => t('rocas.nombre'),
   mide() {
-    const m = this.marco, cel = M.celular, z = rem() / 16, pie = (cel ? 68 : 96) * z, p = Math.min(cel ? 44 : 68, m.w * .13), sube = Math.max(cel ? 14 : 0, m.h - m.w * 1.3); trae(0); // en celular el menú se difumina sobre el borde; en una tableta el visor no se estira
+    midaLetra(); const m = this.marco, cel = M.celular, z = rem() / 16, pie = (cel ? 68 : 96) * z, p = Math.min(cel ? 44 : 68, m.w * .13), sube = Math.max(cel ? 14 : 0, m.h - m.w * 1.3); trae(0); // en celular el menú se difumina sobre el borde; en una tableta el visor no se estira
     G = { a: { x: m.x, y: m.y + sube, w: m.w, h: m.h - sube, r: cel ? 24 : 32, zx: p, zy: p, zw: m.w - 2 * p, zh: Math.max(80, m.h - sube - p - pie - (cel ? 28 : 36)), pie, m: cel ? 20 : 32 } };
     mideAbierto(); if (S.dicho[1] !== undefined) di(...S.dicho); muestraUI(); vuelos.forEach(apunta);
   },

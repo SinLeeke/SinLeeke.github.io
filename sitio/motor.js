@@ -25,7 +25,7 @@ export class Resorte {
 }
 
 const N = 746; // tantos puntos como paraderos; las escenas con menos los juntan de a varios
-const lienzo = $('#puntos'), ctx = lienzo.getContext('2d');
+const lienzo = $('#puntos'), ctx = lienzo.getContext('2d', { alpha: false }); // opaco: el fondo lo pinta el lienzo y no hay que mezclarlo con la página
 export const M = {
   ancho: 0, alto: 0, y: 0, celular: false, escenas: {}, secciones: [], abierta: null, activa: null,
   u: new Resorte(0, .32), k: new Resorte(0, .5), color: null, alCambiar: new Set(),
@@ -41,7 +41,7 @@ export function registra(escena) {
 }
 /* A qué punto de la otra figura va cada uno. Se parte por franjas y se cambian parejas mientras dos caminos se crucen: así los vecinos llegan juntos y a medio camino se lee una figura que se deforma.
    OLA: la ola que la cruza en el sentido en que viaja; parte lo que va adelante, así nada se amontona ni se inclina. */
-const rumbos = new Map(), PARTE = .08, OLA = .12, DURA = .66;
+const rumbos = new Map(), PARTE = .13, OLA = .09, DURA = .58;
 const franjas = (x, y) => { const l = Array.from({ length: N }, (_, q) => q).sort((p, q) => x[p] - x[q] || y[p] - y[q]), w = Math.ceil(Math.sqrt(N)), r = []; for (let q = 0; q < N; q += w) r.push(...l.slice(q, q + w).sort((p, z) => y[p] - y[z] || x[p] - x[z])); return r; };
 function rumbo(ea, eb, a, b, da) { // da: cuánto está corrida la que se va
   const clave = `${ea.id} ${eb.id}`; if (rumbos.has(clave)) return rumbos.get(clave);
@@ -78,11 +78,19 @@ const giraTinta = (a, b, f) => claro(a) === claro(b) ? suave(f) : suave(claro(a)
 const suColor = id => { const [fondo, tinta, toque] = paleta(id, M.tema(), raiz.dataset.contrast === 'high'); return { fondo, tinta, toque, clave: [fondo, tinta, toque].join() }; };
 /* Hace algo con los colores propios de una escena, aunque en pantalla se estén mezclando */
 export const conColor = (id, g) => { const antes = M.color; M.color = suColor(id); try { return g(M.color); } finally { M.color = antes; } };
+/* Cambiar un color en la raíz recalcula el estilo de toda la página. En camino se cambia solo en lo que está a la vista, y en la raíz al llegar. */
+const MEZCLAS = { '--suave': 'color-mix(in srgb, var(--tinta) 78%, var(--fondo))', '--raya': 'color-mix(in srgb, var(--tinta) 22%, var(--fondo))', '--velo': 'color-mix(in srgb, var(--fondo) 82%, transparent)' }; // las mismas de estilo.css
+const TONOS = ['--fondo', '--tinta', '--toque'], tenidos = new Set();
+function tine(l, c) {
+  for (const e of tenidos) if (!l?.includes(e)) { [...TONOS, ...Object.keys(MEZCLAS), 'color'].forEach(v => e.style.removeProperty(v)); tenidos.delete(e); }
+  if (!l) { TONOS.forEach((v, j) => raiz.style.setProperty(v, c[j])); return; }
+  for (const e of l) { TONOS.forEach((v, j) => e.style.setProperty(v, c[j])); if (!tenidos.has(e)) { tenidos.add(e); for (const v in MEZCLAS) e.style.setProperty(v, MEZCLAS[v]); e.style.color = 'var(--tinta)'; } }
+}
 function colores(i, f) {
   const alto = raiz.dataset.contrast === 'high', tema = M.tema(), a = paleta(M.secciones[i].id, tema, alto), s = M.secciones[i + 1];
   const b = s && f > 0 ? paleta(s.id, tema, alto) : a, kt = giraTinta(a, b, f), c = f > 0 && s ? a.map((v, j) => mezcla(v, b[j], j ? kt : suave(f))) : a, clave = c.join();
   if (M.color?.clave === clave) return; M.color = { fondo: c[0], tinta: c[1], toque: c[2], clave };
-  raiz.style.setProperty('--fondo', c[0]); raiz.style.setProperty('--tinta', c[1]); raiz.style.setProperty('--toque', c[2]);
+  document.body.style.background = c[0]; tine(!M.abierta && f > 0 && f < 1 && !document.querySelector('[popover]:popover-open') ? [...document.querySelectorAll('#barra, #menu, #lista'), M.secciones[i].el, s.el] : null, c);
   $('meta[name=theme-color]').content = c[0]; M.alCambiar.forEach(g => g());
 }
 
@@ -120,9 +128,11 @@ export function lleva(el, casa, caja, tope, op = 1) {
   if (!caja) { el.style.transform = el.style.pointerEvents = el.style.opacity = el.style.transition = ''; return; }
   const s = caja.w / casa.w; el.style.transition = 'none'; /* va pegado al scroll, sin atraso */ el.style.transformOrigin = '0 0'; el.style.transform = `translate(${(caja.x - casa.x).toFixed(2)}px,${(caja.y - casa.y - tope + M.y).toFixed(2)}px)${Math.abs(s - 1) > 1e-4 ? ` scale(${s.toFixed(4)})` : ''}`; el.style.opacity = op.toFixed(3); el.style.pointerEvents = op > .6 ? '' : 'none';
 }
-function viaje(ea, eb, f, da, db) {
-  const { i: I, j: J, t: T } = rumbo(ea, eb, ea.b, eb.b, da), a = ea.b, b = eb.b; let bajo = -1e9; for (let i = 0; i < ea.n; i++) if (a.y[i] > bajo) bajo = a.y[i]; if (bajo + da < -24) da = -24 - bajo; // si la figura quedó arriba de la pantalla, entra entera desde el borde
+/* p, q y o: el bloque donde van los puntos en una pantalla, en la otra y ahora. Si las dos figuras caben en su bloque, viajan dentro de él y nunca se asoman. */
+function viaje(ea, eb, f, da, db, junto) {
+  const { i: I, j: J, t: T } = rumbo(ea, eb, ea.b, eb.b, da), a = ea.b, b = eb.b; let bajo = -1e9; for (let i = 0; i < ea.n; i++) if (a.y[i] > bajo) bajo = a.y[i]; if (junto && bajo + da < junto.p.y) junto = null; if (!junto && bajo + da < -24) { da = -24 - bajo; f = 1 - (1 - f) ** 1.9; } // si la figura quedó arriba de la pantalla, entra entera desde el borde, y antes
   for (let q = 0; q < N; q++) { const i = I[q], j = J[q], e = suave(limita((f - T[q]) / DURA)); X[q] = mete(a.x[i], b.x[j], e); Y[q] = mete(a.y[i] + da, b.y[j] + db, e); R[q] = mete(a.r[i], b.r[j], e); A[q] = mete(a.a[i], b.a[j], e); H[q] = mete(a.h[i], b.h[j], e); C[q] = e < .5 ? a.c[i] : b.c[j]; }
+  if (junto) { const { p, q: z, o } = junto; for (let q = 0; q < N; q++) { const i = I[q], j = J[q], e = suave(limita((f - T[q]) / DURA)); X[q] = o.x + mete((a.x[i] - p.x) / p.w, (b.x[j] - z.x) / z.w, e) * o.w; Y[q] = o.y + mete((a.y[i] + da - p.y) / p.h, (b.y[j] + db - z.y) / z.h, e) * o.h; } }
   pinta(X, Y, R, A, C, N, 0, 1, H);
 }
 
@@ -140,7 +150,7 @@ function cuadro(ahora) {
   if (firme && act && !act.contada) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
 
   const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > .001);
-  ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.clearRect(0, 0, M.ancho, M.altoLienzo);
+  ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = M.color.fondo; ctx.fillRect(0, 0, M.ancho, M.altoLienzo);
   let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); } vivo = vivas || vivo;
   const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
   for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
@@ -149,7 +159,7 @@ function cuadro(ahora) {
   const capa = (nombre, p) => { const e = p[0].escena, a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); } };
   if (va) { const pal = [paleta(pa[0].id, M.tema(), raiz.dataset.contrast === 'high'), paleta(pb[0].id, M.tema(), raiz.dataset.contrast === 'high')]; va.mueve(f, giraTinta(...pal, f)); pa.cajas = va.cajasA; pb.cajas = va.cajasB; for (const p of pares) { const e = p[0].escena; e.campo?.(ctx, 1 - p[1]); e.sigue?.(1 - p[1], p.cajas, p[0].tope); } }
   pares.forEach(p => capa('debajo', p)); if (va) { va.pintaPiezas(ctx, false); for (const p of pares) if (p[0].escena.entre) { ctx.save(); p[0].escena.entre(ctx, 1 - p[1], p.cajas); ctx.restore(); } va.pintaTelas(ctx); va.pintaLineas(ctx); }
-  if (pb && pa[0].escena && pb[0].escena) { if (quieto()) for (const p of pares) { const e = p[0].escena; pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, tramo(.5, 1, p[1]), e.b.h); } else viaje(pa[0].escena, pb[0].escena, va ? va.tiempo(f) : f, pa.dy, pb.dy); }
+  if (pb && pa[0].escena && pb[0].escena) { if (quieto()) for (const p of pares) { const e = p[0].escena; pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, tramo(.5, 1, p[1]), e.b.h); } else viaje(pa[0].escena, pb[0].escena, va ? va.tiempo(f) : f, pa.dy, pb.dy, va?.junto); }
   else for (const p of pares) { const e = p[0].escena; if (e) pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, p[1], e.b.h); }
   if (va) { va.pintaLineas(ctx, true); va.pintaPiezas(ctx, true); } pares.forEach(p => capa('encima', p));
 
