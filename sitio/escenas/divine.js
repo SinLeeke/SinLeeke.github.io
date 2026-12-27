@@ -25,7 +25,7 @@ function cargaVista(k) {
   if (!VISTAS[k] || FOTOS[k]) return;
   const e = FOTOS[k] = { img: new Image(), lista: false, fallo: false };
   e.img.decoding = 'async';
-  e.img.onload = () => { e.lista = e.img.naturalWidth > 0; M.pide(); };
+  e.img.onload = () => { e.lista = e.img.naturalWidth > 0; if (k === S.foto && enVista() > .05 && !quieto()) { cruce.fija(0); cruce.meta = 1; } /* llegó tarde: entra de a poco sobre lo que se está viendo */ M.pide(); };
   e.img.onerror = () => { e.fallo = true; M.pide(); };
   e.img.src = VISTAS[k].src;
 }
@@ -46,7 +46,7 @@ const VENDIDAS = new Set(VENTAS.flat()), FONDO = Math.max(...BUTACAS.map(b => b.
 const filas = f => { const m = new Map(); BUTACAS.forEach((b, i) => { if (f(b)) { const c = b.p[2].toFixed(2); (m.get(c) || m.set(c, []).get(c)).push(i); } }); return [...m].sort((a, b) => a[0] - b[0]).map(v => v[1]); };
 const PLATEA = filas(b => !b.lado), PALCOS = { [-1]: filas(b => b.lado < 0), 1: filas(b => b.lado > 0) };
 
-const S = { fase: 'espera', t: 0, van: 0, cuenta: 0, tDice: 0, habla: false, sel: -1, sobre: -1, mia: -1, vence: 0, reloj: 0, vista: false, dicho: null, lengua: '', foto: 'platea', fotoAntes: null };
+const S = { fase: 'espera', t: 0, van: 0, cuenta: 0, tDice: 0, habla: false, sel: -1, sobre: -1, mia: -1, vence: 0, reloj: 0, vista: false, dicho: null, lengua: '', foto: 'platea', pila: [] };
 const cortina = new Resorte(0, 1.7), cola = new Resorte(0, 1.7), luz = new Resorte(0, 1.1); // la cola es el ruedo: la tela pesa y abajo llega después
 const vista = new Resorte(0, .85), mira = new Resorte(0, .4), ojo = [0, 1, 2].map(() => new Resorte(0, .9)), cruce = new Resorte(1, .45);
 const sale1 = new Float32Array(n), vendida = new Uint8Array(n), apaga = new Float32Array(n), brilla = new Float32Array(n), crece = new Float32Array(n); // por butaca: si ya apareció, si se vendió, cuánto se apagó, el destello y cuánto crece
@@ -115,10 +115,11 @@ function di(clave, i = -1) { // la frase se vuelve a armar si cambia el idioma
 }
 function vende(g) { g.forEach(i => { if (i === S.sel || i === S.mia || vendida[i]) return; vendida[i] = 1; brilla[i] = .34; S.cuenta++; }); }
 function vacia() { [sale1, vendida, apaga, brilla, crece].forEach(v => v.fill(0)); S.van = S.cuenta = 0; }
+/* Los fundidos se apilan: si se pide otra vista a medio camino, lo que se veía queda congelado debajo y la nueva entra encima. Así no hay corte */
 function cambiaFoto(k) {
   cargaVista(k);
   if (k === S.foto) return;
-  if (enVista() > .05 && fotoDe(S.foto) && !quieto()) { S.fotoAntes = S.foto; cruce.fija(0); cruce.meta = 1; } else { S.fotoAntes = null; cruce.fija(1); }
+  if (enVista() > .05 && !quieto() && (fotoDe(S.foto) || S.pila.length)) { if (fotoDe(S.foto)) S.pila = [...S.pila, [S.foto, suave(limita(cruce.v))]].slice(-4); cruce.fija(0); cruce.meta = 1; } else { S.pila = []; cruce.fija(1); }
   S.foto = k;
 }
 function elige(i) { if (vendida[i]) { S.habla = true; di('ocupada', i); return; } S.sel = i; S.habla = true; di('elige', i); if (M.abierta === 'divine') cambiaFoto(claveVista(i)); sienta(); panel(); M.pide(); }
@@ -162,7 +163,7 @@ const escena = {
       if (b > 3.4) { const van = Math.round(VENTAS.length * mete(tramo(3.4, 7.6, b), suave(tramo(3.4, 7.6, b)), .6)); while (S.van < van) vende(VENTAS[S.van++]); if ((S.tDice += dt) > .3 && S.cuenta && !S.habla) { S.tDice = 0; di('vende'); } }
       if (b > 8.2) { S.fase = 'fin'; if (!S.habla) di('fin'); }
     }
-    [cortina, cola, luz].forEach(r => va(r, .002)); [vista, mira, cruce, ...ojo].forEach(r => va(r)); if (cruce.v > .998) S.fotoAntes = null; const tl = S.fase === 'corre' ? S.t : S.fase === 'fin' ? 99 : 0, ir = q ? 1 : 1 - Math.exp(-dt * 15);
+    [cortina, cola, luz].forEach(r => va(r, .002)); [vista, mira, cruce, ...ojo].forEach(r => va(r)); if (cruce.v > .998 && fotoDe(S.foto)) S.pila = []; const tl = S.fase === 'corre' ? S.t : S.fase === 'fin' ? 99 : 0, ir = q ? 1 : 1 - Math.exp(-dt * 15);
     for (let i = 0; i < n; i++) {
       if (sale1[i] < 1 && tl > 1.9 + BUTACAS[i].p[2] / FONDO * 1.1) { sale1[i] = q ? 1 : Math.min(1, sale1[i] + dt / .32); vivo = true; }
       if (brilla[i] > 0) { brilla[i] = Math.max(0, brilla[i] - dt); vivo = true; }
@@ -365,12 +366,12 @@ const escena = {
   pintaFoto(c, clave, op, e) {
     const img = fotoDe(clave); if (!img || op <= .005) return false;
     const ref = VISTAS[clave], W = M.ancho, H = M.altoLienzo, iw = img.naturalWidth, ih = img.naturalHeight;
-    const visH = G.v.bajo ? Math.max(200, G.v.h) : Math.max(240, H - Math.max(0, M.asoma() - 36));
+    const visH = G.v.bajo ? Math.max(200, G.v.h + 8) /* un poco bajo el panel: si cambia de alto, no asoma el borde */ : Math.max(240, H - Math.max(0, M.asoma() - 36));
     const esPalco = clave.startsWith('palco-'), dz = ref.z - cam.z, dx = cam.x - ref.x, dy = cam.y - ref.y;
     const zoomFila = esPalco ? limita(1 + dz * .022, .92, 1.14) : limita(1 + dz * .028, .92, 1.15);
     const entra = mete(.9, 1, suave(tramo(.2, 1, e)));
     const base = G.v.bajo ? 1.14 : 1.16;
-    const esc = Math.max(W / iw, visH / ih) * base * zoomFila * entra, dw = iw * esc, dh = ih * esc;
+    const esc = Math.max(W / iw, visH / ih) * Math.max(1, base * zoomFila * entra), /* nunca más chica que el hueco */ dw = iw * esc, dh = ih * esc;
     const centroX = G.v.bajo ? W / 2 : G.v.x, centroY = G.v.bajo ? visH / 2 : G.v.y;
     const maxLimX = Math.max(0, (dw - W) / 2 - 1);
     const giro = -(mira.v / GIRO) * Math.min(maxLimX, W * .28);
@@ -381,20 +382,20 @@ const escena = {
     c.save(); c.globalAlpha = op; c.drawImage(img, ox, oy, dw, dh); c.restore();
     return true;
   },
-  hayFoto() { return !!(fotoDe(S.foto) || (S.fotoAntes && fotoDe(S.fotoAntes))); },
+  hayFoto() { return !!(fotoDe(S.foto) || S.pila.length); },
+  cubre() { return S.pila.length ? 1 : fotoDe(S.foto) ? suave(limita(cruce.v)) : 0; }, // cuánto tapan las fotos a la sala dibujada
   fondo(c, a) {
     const T = tonos(), B = boca(), P = plano(), e = enVista(), cerrada = cortina.v < .001;
-    const conFoto = e > 0 && this.hayFoto(), opFoto = conFoto ? suave(tramo(.26, .88, e)) : 0;
+    const conFoto = e > 0 && this.hayFoto(), llega = suave(tramo(.26, .88, e)), cubre = conFoto ? this.cubre() : 0, opFoto = llega * cubre;
     if (!cerrada) { c.fillStyle = T.sala; c.fillRect(B.x, B.y, B.w, B.h); }
     if (!cerrada) {
       c.save(); c.beginPath(); c.rect(B.x, B.y, B.w, B.h); c.clip();
       if (opFoto < .995) this.escenario(c, a * (1 - opFoto * .85), P, e);
-      if (opFoto > 0) {
-        const tieneAct = !!fotoDe(S.foto), tieneAnt = !!(S.fotoAntes && fotoDe(S.fotoAntes));
-        if (tieneAnt && (!tieneAct || cruce.v < .995)) this.pintaFoto(c, S.fotoAntes, a * opFoto, e);
-        if (tieneAct) this.pintaFoto(c, S.foto, a * opFoto * (tieneAnt ? suave(limita(cruce.v)) : 1), e);
+      if (conFoto && llega > 0) {
+        for (const [k, q] of S.pila) this.pintaFoto(c, k, a * llega * q, e);
+        if (fotoDe(S.foto)) this.pintaFoto(c, S.foto, a * llega * suave(limita(cruce.v)), e);
       }
-      if (e > 0) { const op3d = conFoto ? a * (1 - suave(tramo(.46, .92, e))) : a; if (op3d > .01) this.sala(c, op3d, e); } else this.rotulos(c, a, P);
+      if (e > 0) { const op3d = a * (1 - suave(tramo(.46, .92, e)) * cubre); if (op3d > .01) this.sala(c, op3d, e); } else this.rotulos(c, a, P);
       c.restore();
     }
     if (e < 1) this.tela(c, a, e); c.globalAlpha = a;
@@ -501,7 +502,7 @@ function gira(v) {
   v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin); v.addEventListener('pointerleave', () => { if (S.sobre >= 0 && !g) { S.sobre = -1; M.pide(); } });
   document.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d || M.abierta !== 'divine' || !S.vista || e.target.closest('select,ul')) return; e.preventDefault(); mira.meta = limita(mira.meta + d * 9 * RAD, -GIRO, GIRO); M.pide(); });
 }
-escena.alAbrir = () => { S.sobre = -1; mideAbierto(); sienta(); S.foto = claveVista(S.sel); S.fotoAntes = null; cruce.fija(1); cargaVista(S.foto); panel(); };
-escena.alCerrar = () => { clearTimeout(S.reloj); const algo = S.sel >= 0 || S.mia >= 0 || S.habla; S.sel = S.mia = S.sobre = -1; S.vista = false; S.fotoAntes = null; vista.fija(0); mira.fija(0); cruce.fija(1); S.habla = false; if (algo && S.fase === 'fin') di('fin'); panel(); M.pide(); };
+escena.alAbrir = () => { S.sobre = -1; mideAbierto(); sienta(); S.foto = claveVista(S.sel); S.pila = []; cruce.fija(1); cargaVista(S.foto); panel(); };
+escena.alCerrar = () => { clearTimeout(S.reloj); const algo = S.sel >= 0 || S.mia >= 0 || S.habla; S.sel = S.mia = S.sobre = -1; S.vista = false; S.pila = []; vista.fija(0); mira.fija(0); cruce.fija(1); S.habla = false; if (algo && S.fase === 'fin') di('fin'); panel(); M.pide(); };
 /* Para las pruebas */
 export const estadoDivine = () => ({ ...S, k: K, vista: vista.v, mira: mira.v / RAD, vendidas: S.cuenta, x: escena.b.x, y: escena.b.y });
