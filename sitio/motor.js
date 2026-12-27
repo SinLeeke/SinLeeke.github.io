@@ -139,6 +139,7 @@ function cuadro(ahora) {
   let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, scrollY - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); } vivo = vivas || vivo;
   const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
   for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
+  if (vivas && !pb) for (const c of parejas.keys()) if (c.split(' ').includes(pa[0].id)) parejas.delete(c); // la historia cambió lo que hay: se vuelven a buscar cuando descanse
   // en camino, lo que va dentro de las piezas se va en el primer cuarto y llega en el último
   const capa = (nombre, p) => { const e = p[0].escena, a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); } };
   if (va) { const pal = [paleta(pa[0].id, M.tema(), raiz.dataset.contrast === 'high'), paleta(pb[0].id, M.tema(), raiz.dataset.contrast === 'high')]; va.mueve(f, giraTinta(...pal, f)); pa.cajas = va.cajasA; pb.cajas = va.cajasB; for (const p of pares) { const e = p[0].escena; e.campo?.(ctx, 1 - p[1]); e.sigue?.(1 - p[1], p.cajas, p[0].tope); } }
