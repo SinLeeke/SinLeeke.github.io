@@ -189,7 +189,7 @@ export class Tejido {
   /* f: cuánto va del camino; kt: cuánto va el cambio de color, el mismo para la tinta y los bloques, así lo de encima siempre se distingue */
   mueve(f, kt) {
     const q = Math.round(kt * TONOS), fino4 = v => Math.round(v * TONOS * 4) / 4, qp = fino4(kt), qf = fino4(suave(f)); /* un bloque es grande: su color cambia en pasos más finos que el de una línea */ f = this.f = this.tiempo(f); this.q = q;
-    for (const z of this.piezas) { const { p, q: d, o } = z, e = suave(limita((f - PARTE - z.t) / .75)); o.k = e; for (const k of LADOS) o[k] = mete(p[k], d[k], e); o.r = mete(p.r || 0, d.r || 0, e); o.corte = mete(p.corte || 0, d.corte || 0, e); o.g = mete(z.g0, z.g1, e); o.a = mete(p.a ?? 1, d.a ?? 1, e); o.f = z.f && z.f(qp, qf); o.b = z.b && z.b(q); }
+    for (const z of this.piezas) { const { p, q: d, o } = z, e = suave(limita((f - PARTE - z.t) / .75)); o.k = e; for (const k of LADOS) o[k] = mete(p[k], d[k], e); o.r = mete(p.r || 0, d.r || 0, e); o.corte = mete(p.corte || 0, d.corte || 0, e); o.g = mete(z.g0, z.g1, e); o.a = mete(p.a ?? 1, d.a ?? 1, e) * (z.ib < 0 && p.fugaz ? 1 - suave(tramo(0, .3, f)) : z.ia < 0 && d.fugaz ? suave(tramo(.7, 1, f)) : 1); /* una etiqueta sin pareja no cruza la pantalla: se apaga al partir */ o.f = z.f && z.f(qp, qf); o.b = z.b && z.b(q); }
     for (const h of this.hilos) {
       const { n, V, X, Y, cx0, cy0, cx1, cy1, corta, dura } = h; h.e = suave(limita((f - h.t) / dura));
       for (let i = 0, j = 0; i < n; i++, j += 9) { const e = suave(limita((f - V[j + 8]) / dura)), d = 1 - e, d3 = d * d * d, e3 = e * e * e, wa = corta > 0 ? d3 : corta < 0 ? 1 - e3 : d, wb = 1 - wa; /* una larga que termina corta se encoge al partir y viaja chica, en vez de cruzar la pantalla como un palo */

@@ -157,7 +157,7 @@ const escena = {
     return l.length ? l : ORDEN.map(r => ({ p: hasta(r, r.L), c: col[r.l], g: M.celular ? 1.4 : 2, a: 0 })); // si se baja antes de que se dibujen, salen de sus calles
   },
   piezas() {
-    tine(); const q = placa(), micro = { id: 'micro', x: q.x - q.w / 2, y: q.y - q.h / 2, w: q.w, h: q.h, r: q.h / 2.6, f: tono(), b: null, a: q.e, s: 1 };
+    tine(); const q = placa(), micro = { id: 'micro', x: q.x - q.w / 2, y: q.y - q.h / 2, w: q.w, h: q.h, r: q.h / 2.6, f: tono(), b: null, a: q.e, s: 1, fugaz: 1 };
     return tel ? [{ id: 'telefono', ...tel, a: 1, s: 1 }, micro] : [micro];
   },
   /* La tierra también es material: se corre hasta tapar el mar y va tomando el color de la pantalla siguiente */

@@ -135,19 +135,21 @@ const firma = (...l) => l.map(({ l, p, dy, fondo }) => [dy, fondo, ...l.map(o =>
 const tejidos = new Map(), corta = s => s.alto <= M.alto + 8; // los ya armados; de una sección larga no, porque lo que se ve depende de hasta dónde se leyó
 let tejido = null, enCamino = [], movida = false; const parejas = new Map(); // quién va con quién no cambia mientras no cambie la medida: al volver a pasar no se busca de nuevo
 const comparte = e => e.lineas && e.piezas, dyFin = s => -Math.max(0, Math.min(M.y, s.tope + s.alto - M.alto) - s.tope); // de una sección larga se sale desde su final
-const de = (s, dy) => s.escena && !M.escenas[s.id] ? { l: s.escena.lineas(), p: s.escena.piezas(), dy, fondo: s.fondo || M.color.fondo, alto: M.altoLienzo } : conColor(s.id, ({ fondo }) => { const e = M.escenas[s.id]; return { l: e.lineas(), p: e.piezas(), dy, fondo, alto: M.altoLienzo }; });
+/* y: en qué scroll se pregunta. En un salto lejano cada lado tiene el suyo: lo que entrega Sobre mí depende de hasta dónde se leyó */
+const enScroll = (y, g) => { if (y === undefined) return g(); const antes = M.y; M.y = y; try { return g(); } finally { M.y = antes; } };
+const de = (s, dy, y) => enScroll(y, () => s.escena && !M.escenas[s.id] ? { l: s.escena.lineas(), p: s.escena.piezas(), dy, fondo: s.fondo || M.color.fondo, alto: M.altoLienzo } : conColor(s.id, ({ fondo }) => { const e = M.escenas[s.id]; return { l: e.lineas(), p: e.piezas(), dy, fondo, alto: M.altoLienzo }; }));
 const alSalir = (s, g) => { const e = M.escenas[s.id]; e.saliendo = true; try { return g(e); } finally { e.saliendo = false; } }; // como queda la escena al terminar de leer su sección
 const sueltos = (s, e) => conColor(s.id, () => { const b = { x: new Float32Array(e.n), y: new Float32Array(e.n), r: new Float32Array(e.n), a: new Float32Array(e.n), c: new Uint8Array(e.n), h: new Float32Array(e.n) }; e.puntos(b, e.contada); return b; });
-function teje(a, b, vivas) {
+function teje(a, b, vivas, ya, yb) {
   const clave = `${a.id} ${b.id}`; if (tejido?.clave === clave && !vivas && !movida) return tejido; movida = vivas; const ea = a.escena || M.escenas[a.id], eb = b.escena || M.escenas[b.id];
-  const x = de(a, a.dy), y = de(b, b.dy), hecho = tejidos.get(clave); if (!vivas && tejido?.clave !== clave && hecho?.firma === firma(x, y)) { tejido = hecho; rumbo(ea, eb, ea.b, eb.b, a.dy, true); return tejido; }
+  const x = de(a, a.dy, ya), y = de(b, b.dy, yb), hecho = tejidos.get(clave); if (!vivas && tejido?.clave !== clave && hecho?.firma === firma(x, y)) { tejido = hecho; rumbo(ea, eb, ea.b, eb.b, a.dy, true); return tejido; }
   if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y, parejas.get(clave)); tejido.clave = clave; rumbo(ea, eb, ea.b, eb.b, a.dy, true); } parejas.set(clave, { l: tejido.parejas, na: tejido.na, nb: tejido.nb }); if (vivas || !corta(a) || !corta(b)) tejidos.delete(clave); else { tejido.firma = firma(x, y); tejidos.set(clave, tejido); } return tejido;
 }
 /* Buscar las parejas es lo único que pesa. Se hace en los ratos libres, de a un tramo, para que al bajar ya estén. */
 let libre0 = 0;
 function adelanta() {
   if (libre0 || quieto() || M.abierta) return; const falta = M.secciones.findIndex((s, j) => { const q = M.secciones[j + 1]; return q && [s, q].every(v => M.escenas[v.id] && comparte(M.escenas[v.id])) && !parejas.has(`${s.id} ${q.id}`); }); if (falta < 0) return;
-  libre0 = 1; (window.requestIdleCallback || setTimeout)(() => { libre0 = 0; const a = M.secciones[falta], b = M.secciones[falta + 1]; if (!b || tejido || M.abierta) return; const clave = `${a.id} ${b.id}`, [x, y] = alSalir(a, () => [de(a, dyFin(a)), de(b, dyFin(b))]), t = new Tejido(x, y); parejas.set(clave, { l: t.parejas, na: t.na, nb: t.nb }); alSalir(a, e => rumbo(e, M.escenas[b.id], sueltos(a, e), sueltos(b, M.escenas[b.id]), dyFin(a))); if (corta(a) && corta(b)) { t.clave = clave; t.firma = firma(x, y); tejidos.set(clave, t); } adelanta(); }, { timeout: 3000 });
+  libre0 = 1; (window.requestIdleCallback || setTimeout)(() => { libre0 = 0; const a = M.secciones[falta], b = M.secciones[falta + 1]; if (!b || tejido || salto || M.abierta) return; const clave = `${a.id} ${b.id}`, [x, y] = alSalir(a, () => [de(a, dyFin(a)), de(b, dyFin(b))]), t = new Tejido(x, y); parejas.set(clave, { l: t.parejas, na: t.na, nb: t.nb }); alSalir(a, e => rumbo(e, M.escenas[b.id], sueltos(a, e), sueltos(b, M.escenas[b.id]), dyFin(a))); if (corta(a) && corta(b)) { t.clave = clave; t.firma = firma(x, y); tejidos.set(clave, t); } adelanta(); }, { timeout: 3000 });
 }
 /* Lleva un elemento de la página a donde va su pieza. casa: dónde está en su sección, en reposo; sin caja, vuelve a su lugar */
 export function lleva(el, casa, caja, tope, op = 1) {
@@ -224,7 +226,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
       vivas = e.avanza(dt, k) || vivas; e.puntos(e.b);
     }
     M.y = yReal; vivo = vivas || vivo;
-    const [pa, pb] = pares, va = pb && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? (() => { M.y = salto.yOrig; const t = teje(pa[0], pb[0], vivas); M.y = yReal; return t; })() : null;
+    const [pa, pb] = pares, va = pb && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas, salto.yOrig, sDest.tope) : null;
     for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
     const capa = (nombre, p) => { const e = p[0].escena, a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { M.y = p[0] === sa ? salto.yOrig : sDest.tope; ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); M.y = yReal; } };
     if (va) {

@@ -106,8 +106,8 @@ prueba('computador claro: salto lejano directo, vecinas con clic y redirección'
     });
     // 1. Salto lejano: VoyBus -> Contacto
     const finEsp1 = espiar(['divine', 'ufc', 'velo', 'rocas', 'algo', 'sobre', 'visitas']);
-    const sContacto = document.querySelector('#contacto').offsetTop;
-    const lejos = await mideViaje(() => document.querySelector('#lista [data-ir=contacto]').click(), () => !M.saltando && Math.abs(scrollY - sContacto) < 3);
+    const sContacto = () => document.querySelector('#contacto').offsetTop; // se pregunta en cada cuadro: al llegar los dibujos (aquí, ninguno) Visitas se encoge y Contacto sube
+    const lejos = await mideViaje(() => document.querySelector('#lista [data-ir=contacto]').click(), () => !M.saltando && Math.abs(scrollY - sContacto()) < 3);
     lejos.medio = finEsp1();
     await new Promise(r => setTimeout(r, 150));
 
