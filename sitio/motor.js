@@ -187,6 +187,7 @@ function cortaSaltoPorUsuario() {
   const eraLejos = salto.tipo === 'lejos';
   finSalto();
   if (eraLejos) M.u.fija(posicion());
+  M.activa = null; // la lista marcaba el destino: el próximo cuadro vuelve a marcar donde de verdad se quedó
   M.pide();
 }
 
@@ -315,6 +316,7 @@ function proyecto(k) {
 }
 export function abrir(id, { historia = true, desde = document.activeElement } = {}) {
   if (salto) finSalto();
+  marcaLista(id);
   if (intro.activa()) { intro.corta(); if (id === 'voybus' && M.escenas.voybus && !M.escenas.voybus.contada) M.escenas.voybus.arranca(true); }
   const e = M.escenas[id]; if (!e && M.trae) { M.trae(id)?.then(() => abrir(id, { historia, desde })); return; } if (!e?.monta || M.abierta === id) return;
   prepara(id); caja.dataset.id = id;
@@ -329,7 +331,7 @@ export function cerrar({ historia = true } = {}) {
   if (!M.abierta) return; const id = M.abierta; M.abierta = null; M.k.meta = 0;
   if (historia) { if (history.state?.abierta) { volviendo = true; history.back(); } else history.replaceState(null, '', `#${id}`); } M.pide();
 }
-addEventListener('popstate', () => { if (salto) finSalto(); if (volviendo) { volviendo = false; const v = M.abierta && `#abrir-${M.abierta}`; if (v && location.hash !== v) history.pushState({ abierta: M.abierta }, '', v); return; } const id = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id) abrir(id, { historia: false }); else cerrar({ historia: false }); });
+addEventListener('popstate', () => { if (salto && !volviendo) finSalto(); /* el 'atrás' de cerrar() llega cuando ya partió el salto del menú: no lo corta */ if (volviendo) { volviendo = false; const v = M.abierta && `#abrir-${M.abierta}`; if (v && location.hash !== v) history.pushState({ abierta: M.abierta }, '', v); return; } const id = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id) abrir(id, { historia: false }); else cerrar({ historia: false }); });
 volver.onclick = () => cerrar();
 caja.addEventListener('focusin', e => { if (!$('#hoja').contains(e.target) && e.target.matches(':focus-visible')) caja.scrollTop = 0; }); // con teclado, lo que está detrás de la hoja se vuelve a ver al enfocarlo
 document.addEventListener('click', e => { const b = e.target.closest('[data-abrir]'); if (b) { e.preventDefault(); abrir(b.dataset.abrir, { desde: b }); } const v = e.target.closest('[data-otra-vez]'), s = v && M.escenas[v.dataset.otraVez]; if (s) { quieto() ? s.final() : s.arranca(); M.pide(); } });
@@ -385,7 +387,7 @@ addEventListener('keydown', e => {
   if (M.abierta || e.target.closest?.('input,select,textarea,[role=slider]')) return;
   if (e.key === 'Enter' && !en) { const id = M.secciones[Math.round(M.u.meta)]?.id; if (M.escenas[id]?.monta) { e.preventDefault(); abrir(id); } return; }
   const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
-  const j = salto ? salto.b : Math.round(M.u.meta), s = M.secciones[j]; if (/Up|Down/.test(e.key) && s.alto > M.alto + 8 && (d > 0 ? scrollY + M.alto < s.tope + s.alto - 4 : scrollY > s.tope + 4)) return; // una sección larga se lee con el scroll normal
+  const j = salto ? salto.b : Math.round(M.u.meta), s = M.secciones[j]; if (!salto && /Up|Down/.test(e.key) && s.alto > M.alto + 8 && (d > 0 ? scrollY + M.alto < s.tope + s.alto - 4 : scrollY > s.tope + 4)) return; // una sección larga se lee con el scroll normal
   const q = M.secciones[limita(j + d, 0, M.secciones.length - 1)]; if (q !== s) { e.preventDefault(); ir(q.id); }
 });
 
@@ -406,6 +408,6 @@ export function enciende() {
   addEventListener('touchcancel', () => { tocando = false; M.pide(); }, { passive: true });
   addEventListener('resize', () => { if (M.celular && innerWidth === w && Math.abs(innerHeight - h) < 140) return; w = innerWidth; h = innerHeight; clearTimeout(id); id = setTimeout(mide, 60); }); // la barra del navegador del celular no cuenta
   document.fonts.load('600 15px "Hanken Grotesk"').then(M.pide); let largo = portada.offsetHeight; new ResizeObserver(() => { if (Math.abs(portada.offsetHeight - largo) > 1) { largo = portada.offsetHeight; mide(); } }).observe(portada); // al llegar la letra o cambiar un texto
-  new MutationObserver(l => { M.color = null; if (l.some(m => m.attributeName === 'data-motion') && quieto()) { intro.terminaYa(); finSalto(); Object.values(M.escenas).forEach(e => { if (e.contada) e.final(); }); } requestAnimationFrame(mide); }).observe(raiz, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-motion', 'data-lang', 'data-spacing', 'data-size'] });
+  new MutationObserver(l => { M.color = null; if (l.some(m => m.attributeName === 'data-motion') && quieto()) { intro.terminaYa(); if (salto) { const b = salto.b; finSalto(); scrollTo({ top: M.secciones[b].tope, behavior: 'instant' }); M.u.fija(b); } /* a medio salto se llega igual */ Object.values(M.escenas).forEach(e => { if (e.contada) e.final(); }); } requestAnimationFrame(mide); }).observe(raiz, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-motion', 'data-lang', 'data-spacing', 'data-size'] });
   const id0 = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id0 && M.escenas[id0]) { M.escenas[id0].contada = true; M.escenas[id0].final(); abrir(id0, { historia: false }); M.k.fija(1); }
 }
