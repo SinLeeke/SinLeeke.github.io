@@ -72,6 +72,7 @@ main { position: relative; z-index: 1; }
 
 /* ---------- contacto ---------- */
 #contacto { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 64px; padding: calc(var(--barra) + 24px) var(--lado) calc(var(--pie) + 24px); } #contacto .texto { margin: 0; padding: 0; width: auto; } #contacto .marco { min-height: 0; order: 2; justify-self: center; width: min(100%, 60svh, 32rem); aspect-ratio: 1; border-radius: 24px; }
+#contacto h2.t1 { font-size: min(var(--t1), 18vw); } /* a 320 px con A++, «Escríbeme» es más ancha que la columna y la empujaba fuera de la pantalla */
 .cierre { display: grid; gap: 32px; max-width: 30rem; } .texto > .cierre { margin-top: 40px; }
 .cierre h3, .hojita h3 { font-size: var(--t5); font-weight: 600; color: var(--suave); }
 .filas a, .filas button { min-width: 44px; min-height: 48px; } .filas a:not(.correo, .ancha) { justify-content: flex-end; } .filas .aviso:empty { display: none; } .filas .aviso { grid-column: 1 / 4; padding-bottom: 12px; }

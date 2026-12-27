@@ -1,5 +1,5 @@
 /* Visitas: los puntos son la trama de una hoja donde quien pasa deja un dibujo. */
-import { M, Resorte, quieto, limita, tramo, sale, lleva } from '../motor.js';
+import { M, Resorte, quieto, limita, tramo, lleva } from '../motor.js';
 import { contraste, mezcla } from '../colores.js';
 import { PALETA, PAPEL, FINO, GORDO } from '../datos/visitas.js';
 import { ANCHO, ALTO, MAX_MENSAJE, MAX_AUTOR, cabe, prepara, lee, envia } from './visitas-datos.js';
@@ -726,7 +726,7 @@ const escena = {
     const { x, y, w, h } = this.g, r0 = Math.max(1.1, w / 420), tono = contraste(M.color.tinta, PAPEL) >= 3 ? 0 : 2, tr = !fin && historia?.tipo === 'trama' ? historia : null;
     for (let i = 0; i < N; i++) {
       const col = i % COL, fil = (i / COL) | 0;
-      const ent = tr ? sale(tramo((col / COL + fil / FIL) * .22, (col / COL + fil / FIL) * .22 + .36, tr.t)) : 1;
+      const ent = tr ? 1 + .5 * Math.sin(Math.PI * tramo((col / COL + fil / FIL) * .22, (col / COL + fil / FIL) * .22 + .36, tr.t)) : 1; // la ola los infla y vuelven: al llegar ya se veían y no se borran
       const esc = rotulo[i] && !ui.aqui.hidden ? 0 : (fin ? cubierto[i] : trama[i].v) * ent;
       b.x[i] = x + (col + .5) * w / COL;
       b.y[i] = y + (fil + .5) * h / FIL;
