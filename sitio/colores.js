@@ -14,7 +14,7 @@ const ALTO = { claro: ['#FFFFFF', '#000000', '#003E8A'], oscuro: ['#000000', '#F
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-const luz = c => { const [r, g, b] = (typeof c === 'string' ? rgb(c) : c).map(lin); return .2126 * r + .7152 * g + .0722 * b; };
+export const luz = c => { const [r, g, b] = (typeof c === 'string' ? rgb(c) : c).map(lin); return .2126 * r + .7152 * g + .0722 * b; };
 export const contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 export const mezcla = (a, b, k) => { const [p, q] = [rgb(a), rgb(b)]; return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 export const paleta = (id, tema, alto) => (alto ? ALTO : COLORES[id] || COLORES.voybus)[tema];

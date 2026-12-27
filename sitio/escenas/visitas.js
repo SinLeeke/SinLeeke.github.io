@@ -1,5 +1,5 @@
 /* Visitas: los puntos son la trama de una hoja donde quien pasa deja un dibujo. */
-import { M, Resorte, quieto, limita, tramo, sale } from '../motor.js';
+import { M, Resorte, quieto, limita, tramo, sale, lleva } from '../motor.js';
 import { contraste, mezcla } from '../colores.js';
 import { PALETA, PAPEL, FINO, GORDO } from '../datos/visitas.js';
 import { ANCHO, ALTO, MAX_MENSAJE, MAX_AUTOR, cabe, prepara, lee, envia } from './visitas-datos.js';
@@ -717,7 +717,7 @@ const escena = {
     return sigue;
   },
   puntos(b, fin) {
-    const { x, y, w, h } = this.g, r0 = Math.max(1.1, w / 420), tr = !fin && historia?.tipo === 'trama' ? historia : null;
+    const { x, y, w, h } = this.g, r0 = Math.max(1.1, w / 420), tono = contraste(M.color.tinta, PAPEL) >= 3 ? 0 : 2, tr = !fin && historia?.tipo === 'trama' ? historia : null;
     for (let i = 0; i < N; i++) {
       const col = i % COL, fil = (i / COL) | 0;
       const ent = tr ? sale(tramo((col / COL + fil / FIL) * .22, (col / COL + fil / FIL) * .22 + .36, tr.t)) : 1;
@@ -726,24 +726,27 @@ const escena = {
       b.y[i] = y + (fil + .5) * h / FIL;
       b.r[i] = r0 * esc;
       b.a[i] = .5 * esc;
-      b.c[i] = 0;
+      b.c[i] = tono;
     }
   },
-  debajo(c) {
+  /* Lo que comparte: la hoja con su borde. Si al bajar la hoja ya no se ve, son los dibujos del muro que están a la vista. */
+  hojas() {
+    const s = ui.seccion, r = s.getBoundingClientRect(), fin = s.offsetHeight - M.alto, vista = q => q.y + q.h > fin + 80 && q.y < fin + M.alto - 40; if (scrollY <= s.offsetTop + 4 || vista(this.g)) return [];
+    return [...ui.lista.querySelectorAll('.vi-ficha')].map(el => { const v = el.style.transform; el.style.transform = ''; const q = el.getBoundingClientRect(); el.style.transform = v; return { el, x: q.left, y: q.top - r.top, w: q.width, h: q.height }; }).filter(q => vista(q) && q.x < M.ancho - q.w * .3 && q.x + q.w > q.w * .3).slice(0, 6);
+  },
+  lineas() { const l = this.hojas(), c = mezcla(M.color.fondo, M.color.tinta, .24); return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ p: [x + .5, y + .5, x + w - .5, y + .5, x + w - .5, y + h - .5, x + .5, y + h - .5, x + .5, y + .5], g: 1, c, a: l.length ? 0 : 1 })); },
+  piezas() { const l = this.fichas = this.hojas(); return (l.length ? l : [this.g]).map(({ x, y, w, h }) => ({ id: 'hoja', x, y, w, h, r: 0, f: PAPEL, b: null, a: 1 })); },
+  sigue(q, cajas, tope) {
+    if (!ui) return; if (!cajas) { [ui.hoja, ui.aqui, ...(this.fichas || []).map(f => f.el)].forEach(e => lleva(e)); return; }
+    const op = 1 - tramo(.02, .24, q); if (this.fichas?.length) { this.fichas.forEach((f, i) => lleva(f.el, f, cajas[i], tope, op)); return; }
+    lleva(ui.hoja, this.g, cajas[0], tope, op); lleva(ui.aqui, this.g, { ...cajas[0], w: this.g.w }, tope, op);
+  },
+  debajo(c, a, viaja) {
+    if (viaja) return;
     const { x, y, w, h } = this.g;
     c.fillStyle = PAPEL; c.fillRect(x, y, w, h);
     c.strokeStyle = mezcla(M.color.fondo, M.color.tinta, .24); c.lineWidth = 1;
     c.strokeRect(x + .5, y + .5, w - 1, h - 1);
-  },
-  encima(c, a) {
-    if (contraste(M.color.tinta, PAPEL) >= 3) return;
-    const b = this.b;
-    c.fillStyle = M.color.fondo;
-    c.globalAlpha = a * .5;
-    c.beginPath();
-    for (let i = 0; i < N; i++) if (b.r[i] >= .15) { c.moveTo(b.x[i] + b.r[i], b.y[i]); c.arc(b.x[i], b.y[i], b.r[i], 0, 6.2832); }
-    c.fill();
-    c.globalAlpha = a;
   },
 };
 M.alCambiar.add(() => { temaClave = ''; marcaBordesPaleta(); });
