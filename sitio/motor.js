@@ -30,9 +30,9 @@ export const M = {
   ancho: 0, alto: 0, y: 0, celular: false, escenas: {}, secciones: [], abierta: null, activa: null,
   u: new Resorte(0, .32), k: new Resorte(0, .5), color: null, alCambiar: new Set(),
   tema: () => raiz.dataset.theme === 'dark' ? 'oscuro' : 'claro',
-  pide() { if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
+  pide() { if (dibujando) otro = true; /* una escena puede pedirlo mientras se dibuja: sin esto quedaban dos ciclos y todo se dibujaba dos veces */ else if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
 };
-let cuadroId = 0, antes = 0, reposo = 0;
+let cuadroId = 0, antes = 0, reposo = 0, dibujando = false, otro = false;
 
 /* ---------- escenas y secciones ---------- */
 export function registra(escena) {
@@ -142,9 +142,10 @@ function viaje(ea, eb, f, da, db, junto) {
 }
 
 /* ---------- el cuadro ---------- */
-function cuadro(ahora) {
+function cuadro(ahora) { dibujando = true; otro = false; let sigue = false; try { sigue = dibuja(ahora); } finally { dibujando = false; } if (sigue || otro) cuadroId = requestAnimationFrame(cuadro); }
+function dibuja(ahora) { // devuelve si hace falta otro cuadro
   cuadroId = 0; const dt = antes ? Math.min((ahora - antes) / 1000, .05) : 1 / 60; antes = ahora; let vivo = false;
-  if (!M.secciones.length) return;
+  if (!M.secciones.length) return false;
   M.u.meta = posicion(); if (quieto()) M.u.fija(M.u.meta); else vivo = M.u.paso(dt) || vivo;
   if (quieto()) M.k.fija(M.k.meta); else vivo = M.k.paso(dt, .0008) || vivo;
   const max = M.secciones.length - 1, u = limita(M.u.v, 0, max), i = Math.min(Math.floor(u), Math.max(0, max - 1)), f = max ? u - i : 0, k = limita(M.k.v);
@@ -171,7 +172,7 @@ function cuadro(ahora) {
   // los textos siguen al dedo: se van y llegan con el scroll real, no con el resorte
   M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : .74, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
   proyecto(k);
-  if (vivo) cuadroId = requestAnimationFrame(cuadro); else if (!pb) adelanta();
+  if (!vivo && !pb) adelanta(); return vivo;
 }
 
 /* ---------- abrir y cerrar un proyecto: la misma cantidad k va y vuelve por el mismo camino ---------- */
