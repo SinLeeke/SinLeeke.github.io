@@ -1094,8 +1094,22 @@ def crea_pisos_y_balcones(BUTACAS, SALA, mats, col):
     def z_palco(z_div):
         return 2.40 + (z_div - 3.0) * pend
 
+    def remate_palco(nombre, lado, y_fin, z_top, h):
+        """La baranda dobla en la punta de atras y llega al muro: sin esto la losa queda cortada en el aire."""
+        x_in, x_out = 7.76, 12.05
+        cx, ancho, z_c = lado * (x_in + x_out) / 2.0, x_out - x_in, z_top - h / 2.0
+        crea_caja(f"{nombre}Cuerpo_{lado}", (cx, y_fin, z_c), (ancho, 0.24, h), mats["madera"], col, bevel=0.01, grupo="sala")
+        crea_caja(f"{nombre}Velvet_{lado}", (cx - lado * 0.02, y_fin, z_top + 0.05), (ancho + 0.04, 0.32, 0.12), mats["butaca_tela"], col, bevel=0.045, grupo="sala")
+        crea_caja(f"{nombre}OroSup_{lado}", (cx, y_fin - 0.14, z_top - 0.05), (ancho, 0.10, 0.09), mats["oro"], col, bevel=0.015, grupo="sala")
+        crea_caja(f"{nombre}OroInf_{lado}", (cx, y_fin - 0.14, z_top - h + 0.05), (ancho, 0.12, 0.11), mats["oro"], col, bevel=0.015, grupo="sala")
+        for k in range(2):
+            xv = lado * (x_in + (k + 0.5) * ancho / 2.0)
+            crea_caja(f"{nombre}Damasco_{lado}_{k}", (xv, y_fin - 0.12, z_c), (ancho / 2.0 - 0.26, 0.04, h - 0.26), mats["damasco"], col, grupo="sala")
+            crea_caja(f"{nombre}Pilastra_{lado}_{k}", (lado * (x_in + 0.08 + k * ancho / 2.0), y_fin - 0.14, z_c), (0.16, 0.08, h - 0.10), mats["oro"], col, bevel=0.015, grupo="sala")
+            crea_esfera(f"{nombre}Medallon_{lado}_{k}", (xv, y_fin - 0.16, z_c), 0.20, (1.45, 0.28, 0.95), mats["oro"], col, seg=12, rings=8, grupo="sala")
+
     for lado in (-1, 1):
-        z_start, z_end = 1.6, 16.0
+        z_start, z_end = 0.2, 16.0  # adelante llega hasta el muro del escenario; atras lo cierra remate_palco
         z_mid = (z_start + z_end) / 2.0
         h_mid = z_palco(z_mid)
         largo = math.hypot(z_end - z_start, z_palco(z_end) - z_palco(z_start))
@@ -1122,13 +1136,18 @@ def crea_pisos_y_balcones(BUTACAS, SALA, mats, col):
             crea_caja(f"PalcoPilastra_{lado}_{k}", (lado * 7.74, -zp, hp), (0.08, 0.16, h_bar - 0.10), mats["oro"], col, rot=(-ang_palco, 0, 0), bevel=0.015, grupo="sala")
             crea_esfera(f"PalcoMedallon_{lado}_{k}", (lado * 7.72, -zv, hv), 0.20, (0.28, 1.45, 0.95), mats["oro"], col, rot=(-ang_palco, 0, 0), seg=12, rings=8, grupo="sala")
 
+        remate_palco("RematePalco", lado, -z_end, z_palco(z_end) + 0.72, h_bar + 0.10)
+
         # Nivel 2 de palcos superiores decorativos
         h_n2 = 6.35
-        crea_caja(f"PisoPalco2_{lado}", (lado * 10.1, -z_mid, h_n2 - 0.15), (4.4, largo + 1.5, 0.30), mats["alfombra"], col, rot=(-ang_palco * 0.5, 0, 0), grupo="sala")
-        crea_caja(f"BarandaPalco2Cuerpo_{lado}", (lado * 7.98, -z_mid, h_n2 + 0.20), (0.24, largo + 1.5, 1.15), mats["madera"], col, rot=(-ang_palco * 0.5, 0, 0), bevel=0.01, grupo="sala")
-        crea_caja(f"BarandaPalco2Velvet_{lado}", (lado * 7.98, -z_mid, h_n2 + 0.80), (0.30, largo + 1.5, 0.11), mats["butaca_tela"], col, rot=(-ang_palco * 0.5, 0, 0), bevel=0.04, grupo="sala")
-        crea_caja(f"BarandaPalco2OroSup_{lado}", (lado * 7.84, -z_mid, h_n2 + 0.72), (0.10, largo + 1.5, 0.09), mats["oro"], col, rot=(-ang_palco * 0.5, 0, 0), bevel=0.015, grupo="sala")
-        crea_caja(f"BarandaPalco2OroInf_{lado}", (lado * 7.84, -z_mid, h_n2 - 0.32), (0.12, largo + 1.5, 0.11), mats["oro"], col, rot=(-ang_palco * 0.5, 0, 0), bevel=0.015, grupo="sala")
+        largo_2 = largo + 0.3
+        z_fin_2 = z_mid + largo_2 / 2.0 * math.cos(ang_palco * 0.5)
+        remate_palco("RematePalco2", lado, -z_fin_2, h_n2 + 0.775 + (z_fin_2 - z_mid) * pend * 0.5, 1.25)
+        crea_caja(f"PisoPalco2_{lado}", (lado * 10.1, -z_mid, h_n2 - 0.15), (4.4, largo_2, 0.30), mats["alfombra"], col, rot=(-ang_palco * 0.5, 0, 0), grupo="sala")
+        crea_caja(f"BarandaPalco2Cuerpo_{lado}", (lado * 7.98, -z_mid, h_n2 + 0.20), (0.24, largo_2, 1.15), mats["madera"], col, rot=(-ang_palco * 0.5, 0, 0), bevel=0.01, grupo="sala")
+        crea_caja(f"BarandaPalco2Velvet_{lado}", (lado * 7.98, -z_mid, h_n2 + 0.80), (0.30, largo_2, 0.11), mats["butaca_tela"], col, rot=(-ang_palco * 0.5, 0, 0), bevel=0.04, grupo="sala")
+        crea_caja(f"BarandaPalco2OroSup_{lado}", (lado * 7.84, -z_mid, h_n2 + 0.72), (0.10, largo_2, 0.09), mats["oro"], col, rot=(-ang_palco * 0.5, 0, 0), bevel=0.015, grupo="sala")
+        crea_caja(f"BarandaPalco2OroInf_{lado}", (lado * 7.84, -z_mid, h_n2 - 0.32), (0.12, largo_2, 0.11), mats["oro"], col, rot=(-ang_palco * 0.5, 0, 0), bevel=0.015, grupo="sala")
         for k in range(n_vanos):
             zv = z_start + (k + 0.5) * (z_end - z_start) / n_vanos
             hv2 = h_n2 + 0.20 + (zv - z_mid) * pend * 0.5

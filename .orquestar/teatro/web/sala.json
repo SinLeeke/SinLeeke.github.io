@@ -1,7 +1,7 @@
 {
   "version": 1,
   "bin": "sala.bin",
-  "binBytes": 1882308,
+  "binBytes": 1997892,
   "lmGamma": 2.4,
   "lmMax": {
     "escenario": 18.0,
@@ -20,27 +20,27 @@
     },
     "sala": {
       "vOffset": 635688,
-      "vBytes": 778752,
-      "vCount": 32448,
-      "iOffset": 1414440,
-      "iBytes": 125400,
-      "iCount": 62700,
+      "vBytes": 877056,
+      "vCount": 36544,
+      "iOffset": 1512744,
+      "iBytes": 142680,
+      "iCount": 71340,
       "iStride": 2
     },
     "emisivos": {
-      "vOffset": 1539840,
+      "vOffset": 1655424,
       "vBytes": 232512,
       "vCount": 9688,
-      "iOffset": 1772352,
+      "iOffset": 1887936,
       "iBytes": 62064,
       "iCount": 31032,
       "iStride": 2
     },
     "butaca": {
-      "vOffset": 1834416,
+      "vOffset": 1950000,
       "vBytes": 23520,
       "vCount": 980,
-      "iOffset": 1857936,
+      "iOffset": 1973520,
       "iBytes": 4704,
       "iCount": 2352,
       "iStride": 2
@@ -49,7 +49,7 @@
   "instancias": {
     "count": 447,
     "stride": 44,
-    "offset": 1862640,
+    "offset": 1978224,
     "bytes": 19668
   },
   "lucesSpec": [
