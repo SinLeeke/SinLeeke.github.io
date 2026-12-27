@@ -48,6 +48,7 @@ function ordena(e) {
   orden.set(e.id, Uint16Array.from(h, v => v[1]));
 }
 export function mide() {
+  for (const e of enCamino) e.sigue?.(0, null, 0); enCamino = []; // lo que va en camino vuelve a su lugar, para medirlo ahí
   const puesta = !M.abierta && [...document.querySelectorAll('section[data-escena]')].find(el => Math.abs(el.offsetTop - scrollY) <= 2); // si se está justo al inicio de una sección, ahí se queda aunque cambie lo de arriba
   const dpr = Math.min(devicePixelRatio || 1, 2);
   M.ancho = raiz.clientWidth - (raiz.classList.contains('abierto') ? parseFloat(raiz.style.getPropertyValue('--sb')) || 0 : 0); M.alto = innerHeight; M.celular = M.ancho < 768;
@@ -140,7 +141,7 @@ function cuadro(ahora) {
   if (va) { va.pintaLineas(ctx, true); va.pintaPiezas(ctx, true); } pares.forEach(p => capa('encima', p));
 
   // los textos siguen al dedo: se van y llegan con el scroll real, no con el resorte
-  M.secciones.forEach((s, j) => { const a = String(suave(tramo(.62, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
+  M.secciones.forEach((s, j) => { const a = String(suave(tramo(quieto() ? .62 : .74, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
   proyecto(k);
   if (vivo) cuadroId = requestAnimationFrame(cuadro);
 }

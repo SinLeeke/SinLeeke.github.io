@@ -4,7 +4,7 @@ import { mezcla } from './colores.js';
 
 const limita = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mete = (a, b, k) => a + (b - a) * k, suave = k => k * k * (3 - 2 * k);
 const TARDA = .14, OLA = .26, DURA = 1 - TARDA - OLA; // cada línea parte un poco después que la de al lado, y dentro de cada una el doblez corre de una punta a la otra
-const TONOS = 32;
+const TONOS = 64;
 
 /* ---------- una línea medida por largo de arco: s va de 0 a 1 ---------- */
 function mideLinea({ p }) {
@@ -71,9 +71,9 @@ function empareja(A, B) {
   });
   for (const o of l) {
     if (o.b1 < o.b0) { [o.a0, o.a1] = [o.a1, o.a0]; [o.b0, o.b1] = [o.b1, o.b0]; } // el doblez corre siempre en el sentido de la línea que llega
-    const a = A[o.ia], b = B[o.ib], d = Math.sqrt(lejos(toma(a, o.a0, o.a1), toma(b, o.b0, o.b1))), L = (a.L * Math.abs(o.a1 - o.a0) + b.L * (o.b1 - o.b0)) / 2; o.ola = o.entera ? 0 : OLA * limita(L / (d * 1.4 + 1)) ** 1.5; // algo corto que va lejos viaja entero, sin estirarse
+    const a = A[o.ia], b = B[o.ib], d = Math.sqrt(lejos(toma(a, o.a0, o.a1), toma(b, o.b0, o.b1))), L = (a.L * Math.abs(o.a1 - o.a0) + b.L * (o.b1 - o.b0)) / 2; o.ola = o.entera || Math.min(a.L * Math.abs(o.a1 - o.a0), b.L * (o.b1 - o.b0)) < L * .33 ? 0 : OLA * limita(L / (d * 1.4 + 1)) ** 1.5; // algo corto que va lejos viaja entero, sin estirarse
   }
-  const medio = o => punto(B[o.ib], (o.b0 + o.b1) / 2)[0]; l.map(o => [medio(o), o]).sort((p, q) => p[0] - q[0]).forEach(([, o], q, t) => { o.tarda = (t.length > 1 ? q / (t.length - 1) * TARDA : TARDA / 2) + (OLA - o.ola) / 2; });
+  const medio = o => punto(B[o.ib], (o.b0 + o.b1) / 2)[0]; l.map(o => [medio(o), o]).sort((p, q) => p[0] - q[0]).forEach(([, o], q, t) => { o.tarda = (t.length > 1 ? q / (t.length - 1) * TARDA : TARDA / 2) * (o.entera ? .6 : 1) + (o.entera ? .02 : (OLA - o.ola) / 2); });
   return l;
 }
 const cerca = (m, t, r) => { let d = r, s = t; for (let g = Math.floor(t) - 1; g <= Math.floor(t) + 1; g++) for (let i = 0; i < m.n; i++) { const e = Math.abs(m.s[i] + g - t); if (e < d) { d = e; s = m.s[i] + g; } } return s; }; // si hay una esquina cerca, el corte va justo ahí
@@ -129,7 +129,7 @@ const pedazo = (z, de, fondo) => { const w = Math.min(z.w, de.w * .3), h = z.h *
 function amarra(pa, pb, fa, fb) {
   const n = Math.max(pa.length, pb.length); return Array.from({ length: n }, (_, i) => {
     const p = pa[i] || pedazo(pb[i], pa.at(-1), fa), q = pb[i] || pedazo(pa[i], pb.at(-1), fb);
-    return { ia: i < pa.length ? i : -1, ib: i < pb.length ? i : -1, p, q, f: p.f || q.f ? lista(p.f || fa, q.f || fb) : null, b: p.b || q.b ? lista(p.b || q.b, q.b || p.b) : null, g0: p.b ? p.g || 0 : 0, g1: q.b ? q.g || 0 : 0, t: n > 1 ? i / (n - 1) * .1 : 0, o: { x: 0, y: 0, w: 0, h: 0, r: 0, corte: 0, g: 0, f: null, b: null, a: 1, k: 0 } };
+    return { ia: i < pa.length ? i : -1, ib: i < pb.length ? i : -1, p, q, f: p.f || q.f ? [p.f || fa, q.f || fb] : null, b: p.b || q.b ? lista(p.b || q.b, q.b || p.b) : null, g0: p.b ? p.g || 0 : 0, g1: q.b ? q.g || 0 : 0, t: n > 1 ? i / (n - 1) * .1 : 0, o: { x: 0, y: 0, w: 0, h: 0, r: 0, corte: 0, g: 0, f: null, b: null, a: 1, k: 0 } };
   });
 }
 
@@ -146,9 +146,9 @@ export class Tejido {
   }
   /* f: cuánto va del camino; kt: cuánto va el cambio de color */
   mueve(f, kt) {
-    const q = Math.round(kt * TONOS), qf = Math.round(suave(f) * TONOS); this.f = f; // el relleno va con el fondo; las líneas y los bordes, con la tinta
+    const q = Math.round(kt * TONOS), kf = suave(f); this.f = f; // el relleno va con el fondo; las líneas y los bordes, con la tinta
     this.q = q;
-    for (const z of this.piezas) { const { p, q: d, o } = z, e = suave(limita((f - z.t) / .8)); o.k = e; for (const k of ['x', 'y', 'w', 'h']) o[k] = mete(p[k], d[k], e); o.r = mete(p.r || 0, d.r || 0, e); o.corte = mete(p.corte || 0, d.corte || 0, e); o.g = mete(z.g0, z.g1, e); o.a = mete(p.a ?? 1, d.a ?? 1, e); o.f = z.f && z.f[qf]; o.b = z.b && z.b[q]; }
+    for (const z of this.piezas) { const { p, q: d, o } = z, e = suave(limita((f - z.t) / .8)); o.k = e; for (const k of ['x', 'y', 'w', 'h']) o[k] = mete(p[k], d[k], e); o.r = mete(p.r || 0, d.r || 0, e); o.corte = mete(p.corte || 0, d.corte || 0, e); o.g = mete(z.g0, z.g1, e); o.a = mete(p.a ?? 1, d.a ?? 1, e); o.f = z.f && mezcla(z.f[0], z.f[1], kf); o.b = z.b && z.b[q]; }
   }
   pintaPiezas(c, arriba) { // la que en reposo va encima de los puntos (s) baja o sube de capa sin salto
     for (const z of this.piezas) { if (!arriba) { if (!z.p.s || this.f > .04) pintaPieza(c, z.o, z.p.s ? limita((this.f - .04) / .1) : 1); continue; } const t = mete(z.p.s ? 1 : 0, z.q.s ? 1 : 0, suave(limita((this.f - .12) / (z.p.s ? .2 : .8)))); if (t > .003) pintaPieza(c, z.o, t); }
