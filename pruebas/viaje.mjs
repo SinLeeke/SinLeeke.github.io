@@ -78,4 +78,67 @@ prueba('computador claro: girar, cambiar el tema y abrir a mitad de camino', PC,
   const r = await p.evaluate(() => { const c = document.querySelector('.vb-casa'); return { t: c.style.transform, o: getComputedStyle(c).opacity }; }); ok('el teléfono vuelve a su lugar', !r.t && r.o === '1', JSON.stringify(r));
   await p.evaluate(() => __va(2, .5)); await p.evaluate(() => import('/sitio/motor.js').then(m => m.abrir('velo'))); await p.waitForTimeout(1500); ok('abre', await p.evaluate(() => document.documentElement.classList.contains('abierto'))); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); ok('cierra', await p.evaluate(() => !document.documentElement.classList.contains('abierto')));
 });
+prueba('computador claro: salto lejano directo, vecinas con clic y redirección', PC, 'light', async (p, ok) => {
+  await p.evaluate(() => { document.documentElement.style.scrollSnapType = ''; scrollTo({ top: 0, behavior: 'instant' }); });
+  await p.waitForTimeout(120);
+  const r = await p.evaluate(async () => {
+    const { M, ir } = await import('/sitio/motor.js');
+    const espiar = prohibidas => {
+      const tocadas = new Set(), orig = new Map();
+      for (const id of prohibidas) { const e = M.escenas[id]; if (!e) continue; orig.set(id, e.puntos); e.puntos = function (...a) { tocadas.add(id); return orig.get(id).apply(this, a); }; }
+      return () => { for (const [id, fn] of orig) M.escenas[id].puntos = fn; return [...tocadas]; };
+    };
+    const mideViaje = (dispara, listo, msMax = 2500) => new Promise(res => {
+      const t0 = performance.now(), pasos = []; let prev = __lee(), inmediato = null;
+      dispara(); inmediato = document.querySelector('#lista [aria-current]')?.dataset.ir;
+      const tick = () => {
+        const ahora = __lee(); pasos.push(__difiere(prev, ahora).media); prev = ahora;
+        const t = performance.now() - t0;
+        if ((t > 120 && listo()) || t > msMax) {
+          const ord = [...pasos].sort((a, b) => a - b), med = ord[ord.length >> 1] || 0;
+          let peor = 0; for (let i = 1; i < pasos.length - 1; i++) { const vec = (pasos[i - 1] + pasos[i + 1]) / 2; peor = Math.max(peor, pasos[i] - vec); }
+          res({ dura: t, med, peor, max: Math.max(0, ...pasos), inmediato, y: scrollY });
+          return;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    // 1. Salto lejano: VoyBus -> Contacto
+    const finEsp1 = espiar(['divine', 'ufc', 'velo', 'rocas', 'algo', 'sobre', 'visitas']);
+    const sContacto = document.querySelector('#contacto').offsetTop;
+    const lejos = await mideViaje(() => document.querySelector('#lista [data-ir=contacto]').click(), () => !M.saltando && Math.abs(scrollY - sContacto) < 3);
+    lejos.medio = finEsp1();
+    await new Promise(r => setTimeout(r, 150));
+
+    // 2. Redirección a mitad de camino: Contacto -> VoyBus, redirigido a UFC a los 420 ms
+    const finEsp2 = espiar(['divine', 'velo', 'rocas', 'algo', 'sobre', 'visitas']);
+    const sUfc = document.querySelector('#ufc').offsetTop;
+    const redir = await mideViaje(() => { ir('voybus'); setTimeout(() => ir('ufc'), 420); }, () => !M.saltando && Math.abs(scrollY - sUfc) < 3, 3500);
+    redir.medio = finEsp2();
+    redir.actual = document.querySelector('#lista [aria-current]')?.dataset.ir;
+    await new Promise(r => setTimeout(r, 150));
+
+    // 3. Entre vecinas con clic: UFC -> Velo
+    const finEsp3 = espiar(['voybus', 'divine', 'rocas', 'algo', 'sobre', 'visitas', 'contacto']);
+    const sVelo = document.querySelector('#velo').offsetTop;
+    const vecina = await mideViaje(() => document.querySelector('#lista [data-ir=velo]').click(), () => Math.abs(scrollY - sVelo) < 3 && Math.abs(M.u.v - 3) < .01);
+    vecina.medio = finEsp3();
+    vecina.actual = document.querySelector('#lista [aria-current]')?.dataset.ir;
+
+    // 4. Redirección entre vecinas con clic: Velo -> Rocas, redirigido a UFC a los 320 ms
+    const redirVec = await mideViaje(() => { document.querySelector('#lista [data-ir=rocas]').click(); setTimeout(() => document.querySelector('#lista [data-ir=ufc]').click(), 320); }, () => !M.saltando && Math.abs(scrollY - sUfc) < 3 && Math.abs(M.u.v - 2) < .02, 3000);
+    redirVec.actual = document.querySelector('#lista [aria-current]')?.dataset.ir;
+    return { lejos, redir, vecina, redirVec };
+  });
+  ok('salto VoyBus->Contacto sin escenas del medio', !r.lejos.medio.length, r.lejos.medio.join(', '));
+  ok('salto VoyBus->Contacto dura 0,9 a 1,3 s', r.lejos.dura >= 900 && r.lejos.dura <= 1300, `${Math.round(r.lejos.dura)} ms`);
+  ok('salto VoyBus->Contacto marca destino de inmediato', r.lejos.inmediato === 'contacto', r.lejos.inmediato);
+  ok('salto VoyBus->Contacto sin cuadro brusco', r.lejos.peor < Math.max(12, r.lejos.med * 5), `peor +${r.lejos.peor.toFixed(1)} (med ${r.lejos.med.toFixed(1)})`);
+  ok('redirección a UFC llega bien y sin escenas extra', r.redir.actual === 'ufc' && !r.redir.medio.length, JSON.stringify(r.redir));
+  ok('vecina UFC->Velo sin escenas extra', !r.vecina.medio.length && r.vecina.actual === 'velo', JSON.stringify(r.vecina));
+  ok('vecina UFC->Velo dura ~0,85 s', r.vecina.dura >= 700 && r.vecina.dura <= 1100, `${Math.round(r.vecina.dura)} ms`);
+  ok('vecina UFC->Velo sin cuadro brusco', r.vecina.peor < Math.max(12, r.vecina.med * 5), `peor +${r.vecina.peor.toFixed(1)} (med ${r.vecina.med.toFixed(1)})`);
+  ok('redirección entre vecinas llega a UFC', r.redirVec.actual === 'ufc', JSON.stringify(r.redirVec));
+});
 let q = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (q < cola.length) await cola[q++](); })); console.log(mal ? `${mal} de ${cola.length} con fallas` : `${cola.length} pruebas bien`); await b.close(); srv.cerrar(); process.exit(mal ? 1 : 0);

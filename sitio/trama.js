@@ -21,7 +21,7 @@ const CAMPOS = {
   contacto: (x, y, t, m, z) => { const q = (y - m.alto * (.5 + .56 * sin(t * .42))) / (90 * z); return .16 + .84 * Math.exp(-q * q); }, // la barra de un lector que pasa sobre el código
 };
 
-let paso = 24, cols = 0, filas = 0, dpr = 1, W = 0, H = 0, S = [], fijo = null, reloj = 0, antes = 0, hecho = 0, M = null, puesto = [0, 0, 0], id = 0, tonos = { clave: '' };
+let paso = 24, cols = 0, filas = 0, dpr = 1, W = 0, H = 0, S = [], fijo = null, reloj = 0, antes = 0, hecho = 0, M = null, puesto = [0, -1, 0, 0, null, null], id = 0, tonos = { clave: '' };
 
 /* Cuánto se ve la trama en cada punto de la rejilla: 1 lejos del texto y casi nada debajo de él */
 function tapa(rects, n, dy, figura, resta = 0) { // figura: donde los puntos ya dicen algo, la trama no se mete
@@ -47,16 +47,16 @@ export function mide(motor) {
 const tono = (s, color) => { const { fondo, tinta } = color(s.id); return M.tema() === 'oscuro' ? mezcla(fondo, tinta, .06) : luz(tinta) > luz(fondo) ? mezcla(fondo, '#000000', .13) : mezcla(fondo, '#FFFFFF', .34); };
 
 /* El motor la llama en cada cuadro suyo, con el mismo color de fondo de ese cuadro: así el fondo y la figura cambian juntos */
-export function pinta(i, f, fondo, color, k = 0) {
-  if (!S.length) return; puesto = [i, f, k]; const a = S[i], b = f > 0 ? S[i + 1] : null, clave = [M.tema(), i, b ? 1 : 0, S.length].join();
+export function pinta(i, j, f, fondo, color, k = 0, da = null, db = null) {
+  if (!S.length) return; puesto = [i, j, f, k, da, db]; const a = S[i], b = f > 0 && j >= 0 && j !== i ? S[j] : null, clave = [M.tema(), i, b ? j : -1, S.length].join();
   if (tonos.clave !== clave) tonos = { clave, a: tono(a, color), b: b && tono(b, color) }; tonos.fondo = fondo;
   dibuja(); anda();
 }
 function dibuja() {
-  const [i, f, k] = puesto, a = S[i], b = f > 0 ? S[i + 1] : null, e = suave(limita(f)), t = reloj, ver = 1 - k; hecho = performance.now();
+  const [i, j2, f, k, daFijo, dbFijo] = puesto, a = S[i], b = f > 0 && j2 >= 0 && j2 !== i ? S[j2] : null, e = suave(limita(f)), t = reloj, ver = 1 - k; hecho = performance.now();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = tonos.fondo; ctx.fillRect(0, 0, W, H); if (raiz.dataset.contrast === 'high' || ver < .02) return; // con alto contraste el fondo es liso
   for (const s of b ? [a, b] : [a]) s.tapa ||= tapa(...s.cajas); // se mide todo junto, pero cada rejilla se calcula recién cuando su pantalla aparece
-  const da = max(0, M.y - a.tope), db = b ? max(0, M.y - b.tope) : 0, ja = da / paso, jb = db / paso, fa = Math.floor(ja), ga = ja - fa, fb = Math.floor(jb), gb = jb - fb, R = paso * .4 * ver;
+  const da = daFijo ?? max(0, M.y - a.tope), db = b ? (dbFijo ?? max(0, M.y - b.tope)) : 0, ja = da / paso, jb = db / paso, fa = Math.floor(ja), ga = ja - fa, fb = Math.floor(jb), gb = jb - fb, R = paso * .4 * ver;
   ctx.fillStyle = b ? mezcla(tonos.a, tonos.b, e) : tonos.a; ctx.beginPath();
   for (let j = 0; j < filas; j++) for (let c = 0; c < cols; c++) {
     const x = (c + (j & 1) * .5) * paso, /* la rejilla no se mueve con la página: lo que corre es el campo */ y = (j + .5) * paso, qa = (j + fa) * cols + c; let v = e < 1 ? a.campo(x, y + da, t, a.m, a.z) : 0, m = (a.tapa[qa] ?? 1) * (1 - ga) + (a.tapa[qa + cols] ?? 1) * ga;
@@ -66,7 +66,7 @@ function dibuja() {
   ctx.fill();
 }
 /* Su propio ritmo. No corre con la pestaña escondida, con un proyecto abierto, con alto contraste ni con movimiento reducido: ahí queda quieta */
-const parada = () => document.hidden || raiz.dataset.motion === 'reduce' || raiz.dataset.contrast === 'high' || puesto[2] > .98;
+const parada = () => document.hidden || raiz.dataset.motion === 'reduce' || raiz.dataset.contrast === 'high' || puesto[3] > .98;
 const anda = () => { if (!id && !parada()) { antes = 0; id = requestAnimationFrame(gira); } };
 document.addEventListener('visibilitychange', () => tonos.fondo && anda());
 function gira(ahora) {
