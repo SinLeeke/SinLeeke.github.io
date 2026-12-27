@@ -99,7 +99,7 @@
   .rc-panel { bottom: calc(5.5rem + 8px); gap: 8px; }
 }
 @media (min-width: 768px) and (max-height: 500px) { /* como en celular: al reconocer, la ficha toma el lugar de la cámara */
-  .rc-panel { right: 8px; top: 4px; bottom: calc(3.5rem + 4px); width: min(23rem, 46vw); gap: 4px; padding-top: 4px; }
+  .rc-panel { right: calc(var(--der) - 8px); top: 4px; bottom: calc(3.5rem + 4px); width: min(23rem, 46vw); gap: 4px; padding-top: 4px; }
   .rc-mesa { grid-template: 1fr / 1fr; }
   .rc-camara, .rc-ficha { grid-area: 1 / 1; min-width: 0; transition: opacity .2s, visibility .2s; }
   .rc-panel:not([data-lista]) .rc-ficha, .rc-panel[data-lista] .rc-camara { opacity: 0; visibility: hidden; }

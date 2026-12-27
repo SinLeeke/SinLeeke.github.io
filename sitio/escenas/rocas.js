@@ -67,7 +67,7 @@ let letra = 16; const rem = () => letra, midaLetra = () => { letra = parseFloat(
 function mideAbierto() {
   if (!G) return; const cel = M.celular, z = rem(), p = ui?.panel?.offsetHeight ? ui.panel : null;
   if (cel) { const h = Math.max(150, p ? p.offsetTop : M.alto * .42); G.b = { x: 0, y: 0, w: M.ancho, h, r: 0, zx: 40, zy: 88, zw: M.ancho - 80, zh: h - 128 }; }
-  else { const lado = limita(M.ancho * .05, 1.25 * z, 5 * z) - 24, y = propiedad('--cab'), w = Math.max(200, (p ? p.offsetLeft : M.ancho - 30 * z) - 32 - lado), h = Math.max(120, M.alto - y - M.asoma() - 16); const q = Math.min(56, w * .13), v = M.alto <= 500 ? 56 : 0 /* acostado: al lado del botón Volver */, a = Math.min(56, h * .12); G.b = { x: lado, y, w, h, r: 30, zx: q + v, zy: a, zw: w - 2 * q - v, zh: h - a - Math.min(94, h * .24) }; } // abajo queda sitio para el logro
+  else { const lado = limita(M.ancho * .05, 1.25 * z, 5 * z) - 24, y = propiedad('--cab'), w = Math.max(200, (p ? p.offsetLeft : M.ancho - 30 * z) - 32 - lado), h = Math.max(120, M.alto - y - M.asoma() - 16); const q = Math.min(56, w * .13), volver = document.querySelector('#volver'), v = M.alto <= 500 ? volver.offsetLeft + volver.offsetWidth - lado + 34 : 0 /* acostado: al lado del botón Volver */, a = Math.min(56, h * .12); G.b = { x: lado, y, w, h, r: 30, zx: Math.max(q, v), zy: a, zw: v > q ? w - v - 40 : w - 2 * q, zh: h - a - Math.min(94, h * .24) }; } // abajo queda sitio para el logro
   if (ui) { const s = ui.ventana.style; s.setProperty('--rc-x', `${G.b.x}px`); s.setProperty('--rc-w', `${G.b.w}px`); }
 }
 /* Cuánto sube el motor el dibujo cuando la página pasó del inicio de la sección. Abierto, el visor va fijo a la ventana, así que se le suma de vuelta. */

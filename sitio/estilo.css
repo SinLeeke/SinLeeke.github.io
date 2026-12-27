@@ -4,14 +4,15 @@
   --fondo: #DCEAF1; --tinta: #14303B; --toque: #005BAA; /* el motor los cambia en cada escena: sitio/colores.js */
   --suave: color-mix(in srgb, var(--tinta) 78%, var(--fondo)); --raya: color-mix(in srgb, var(--tinta) 22%, var(--fondo)); --velo: color-mix(in srgb, var(--fondo) 82%, transparent);
   --t1: clamp(2.75rem, 1.6rem + 4.6vw, 6rem); --t2: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem); --t3: clamp(1.1875rem, 1.1rem + .4vw, 1.5rem); --t4: 1.0625rem; --t5: .9375rem;
-  --lado: clamp(1.25rem, 5vw, 5rem); --barra: 4.5rem; --pie: 4rem; --sale: cubic-bezier(.23, 1, .32, 1); --hoja: cubic-bezier(.32, .72, 0, 1); --li: 1.5;
+  --izq: max(16px, env(safe-area-inset-left, 0px)); --der: max(16px, env(safe-area-inset-right, 0px)); /* acostado, la cámara del teléfono tapa un costado */ --lado: max(clamp(1.25rem, 5vw, 5rem), var(--izq), var(--der)); --barra: 4.5rem; --pie: 4rem; --sale: cubic-bezier(.23, 1, .32, 1); --hoja: cubic-bezier(.32, .72, 0, 1); --li: 1.5;
   color-scheme: light; scroll-snap-type: y mandatory;
 }
-[data-theme=dark] { color-scheme: dark; } [data-size='1.25'] { font-size: 125%; } [data-size='1.5'] { font-size: 150%; } [data-spacing=loose] { --li: 1.85; }
+[data-theme=dark] { color-scheme: dark; --fondo: #0B1C25; --tinta: #CFE1EA; --toque: #6FB6F4; } /* los de VoyBus en oscuro, para que no parta en claro */ [data-size='1.25'] { font-size: 125%; } [data-size='1.5'] { font-size: 150%; } [data-spacing=loose] { --li: 1.85; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* al girar el teléfono la letra no crece sola */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--fondo); color: var(--tinta); font: 400 var(--t4)/var(--li) 'Hanken Grotesk', 'Hanken respaldo', system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 .js.abierto { overflow: hidden; } .abierto main { padding-right: var(--sb); } .abierto #barra, .abierto #lista { right: var(--sb); }
-ul { list-style: none; } button, select { font: inherit; color: inherit; background: none; border: 0; } button, a, select { touch-action: manipulation; } button:not([aria-disabled=true]) { cursor: pointer; } [hidden] { display: none !important; }
+ul { list-style: none; } button, select { font: inherit; color: inherit; background: none; border: 0; } button, a, select { touch-action: manipulation; } button, .boton, #menu a { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } button:not([aria-disabled=true]) { cursor: pointer; } [hidden] { display: none !important; }
 a { color: inherit; text-decoration: none; } [data-links=ul] a { text-decoration: underline; text-underline-offset: .2em; }
 h1, h2, h3 { font-weight: 600; text-wrap: balance; } p { text-wrap: pretty; }
 h1, .t1 { font-size: var(--t1); line-height: 1; letter-spacing: -.035em; } h2 { font-size: var(--t2); line-height: 1.15; letter-spacing: -.02em; } .t3 { font-size: var(--t3); line-height: calc(var(--li) - .1); letter-spacing: -.01em; } .t5, .estado { font-size: var(--t5); color: var(--suave); }
@@ -148,12 +149,12 @@ main { position: relative; z-index: 1; }
 @media (min-width: 768px) and (max-height: 500px) { /* acostado: sin el menú mientras el proyecto está abierto; la figura a un lado y los controles al otro */
   .js.abierto { --cab: 1px !important; } .js.abierto main { --cab: var(--barra); } .abierto #barra { visibility: hidden; } /* la portada de atrás conserva su alto: si cambia, el dibujo queda corrido */
   #hoja { margin-top: -3.5rem; padding-top: 16px; }
-  #volver { left: 16px; top: 8px; }
-  .vb-lineas { left: 128px; right: calc(var(--lado) + min(18rem, 296px) + 16px); top: 0; gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding: 8px 8px; scrollbar-width: none; } .vb-lineas button { flex: none; } .vb-lineas button { min-width: 44px; }
+  #volver { left: var(--izq); top: 8px; }
+  .vb-lineas { left: calc(var(--izq) + 112px); right: calc(var(--lado) + min(18rem, 296px) + 16px); top: 0; gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding: 8px 8px; scrollbar-width: none; } .vb-lineas button { flex: none; } .vb-lineas button { min-width: 44px; }
   .vb-tel { top: 8px; } #ventana .tel { width: min(18rem, 296px); height: calc(100svh - 3.5rem - 16px); } #ventana .tel h3, #ventana .tel-yo, #ventana .tel li > small, #ventana .tel li:nth-child(n+2) { display: none; } #ventana .tel li:not(.vacio) { grid-template-columns: auto 1fr; } #ventana .tel li > em { justify-self: start; } #ventana .tel-barra { padding-block: 4px; }
-  .vb-pasajero { left: 16px; bottom: 4rem; width: calc(100% - min(18rem, 296px) - var(--lado) - 32px); max-height: calc(100svh - 4rem - 120px); overflow-y: auto; padding: 12px 16px; } .vb-fila { margin: 8px 0; }
-  .vb-zoom { left: 16px; right: auto; top: 60px; bottom: auto; display: flex; } .vb-zoom button { min-width: 44px; min-height: 44px; }
-  .vb-seguir { left: 16px; right: auto; top: 112px; bottom: auto; min-height: 44px; }
+  .vb-pasajero { left: var(--izq); bottom: 4rem; width: calc(100% - min(18rem, 296px) - var(--lado) - var(--izq) - 16px); max-height: calc(100svh - 4rem - 120px); overflow-y: auto; padding: 12px 16px; } .vb-fila { margin: 8px 0; }
+  .vb-zoom { left: var(--izq); right: auto; top: 60px; bottom: auto; display: flex; } .vb-zoom button { min-width: 44px; min-height: 44px; }
+  .vb-seguir { left: var(--izq); right: auto; top: 112px; bottom: auto; min-height: 44px; }
   #contacto { align-items: start; } #contacto .marco { align-self: start; width: min(100%, 100svh - var(--barra) - 24px); }
 }
 @media (max-width: 379px) {

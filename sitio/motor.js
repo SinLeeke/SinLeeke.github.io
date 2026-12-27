@@ -96,7 +96,7 @@ function colores(i, f) {
   const b = s && f > 0 ? paleta(s.id, tema, alto) : a, kt = giraTinta(a, b, f), c = f > 0 && s ? a.map((v, j) => mezcla(v, b[j], j ? kt : suave(f))) : a, clave = c.join(), va = !M.abierta && f > 0 && f < 1 && s && !document.querySelector('[popover]:popover-open');
   if (M.color?.clave === clave && va === iba) return; iba = va; M.color = { fondo: c[0], tinta: c[1], toque: c[2], clave };
   document.body.style.background = c[0]; tine(va ? [...document.querySelectorAll('#barra, #menu, #lista'), M.secciones[i].el, s.el] : null, c);
-  $('meta[name=theme-color]').content = c[0]; M.alCambiar.forEach(g => g());
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = c[0]; }); M.alCambiar.forEach(g => g());
 }
 
 /* ---------- dibujo de puntos: un trazo por color y nivel de opacidad ---------- */
