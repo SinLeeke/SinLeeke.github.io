@@ -68,7 +68,7 @@ export function mide() {
     const e = M.escenas[s.id]; if (!e) continue; const r = s.marco.getBoundingClientRect(), t = s.el.getBoundingClientRect();
     e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; conColor(s.id, () => { e.mide?.(M); }); // con sus colores
   }
-  tejido = null; parejas.clear(); rumbos.clear(); M.u.fija(posicion()); M.pide();
+  tejido = null; parejas.clear(); rumbos.clear(); tejidos.clear(); M.u.fija(posicion()); M.pide();
 }
 /* En qué escena va el scroll: 0 la primera, 1 la segunda, y con decimales entre medio */
 function posicion() { const y = M.y = scrollY; /* se lee una vez por cuadro y antes de cambiar nada: después obliga a recalcular la página entera */ let u = 0; for (let j = 1; j < M.secciones.length; j++) u += tramo(M.secciones[j].tope - M.alto, M.secciones[j].tope, y); return u; }
@@ -88,11 +88,12 @@ function tine(l, c) {
   if (!l) { TONOS.forEach((v, j) => raiz.style.setProperty(v, c[j])); return; }
   for (const e of l) { TONOS.forEach((v, j) => e.style.setProperty(v, c[j])); if (!tenidos.has(e)) { tenidos.add(e); for (const v in MEZCLAS) e.style.setProperty(v, MEZCLAS[v]); e.style.color = 'var(--tinta)'; } }
 }
+let iba = null;
 function colores(i, f) {
   const alto = raiz.dataset.contrast === 'high', tema = M.tema(), a = paleta(M.secciones[i].id, tema, alto), s = M.secciones[i + 1];
-  const b = s && f > 0 ? paleta(s.id, tema, alto) : a, kt = giraTinta(a, b, f), c = f > 0 && s ? a.map((v, j) => mezcla(v, b[j], j ? kt : suave(f))) : a, clave = c.join();
-  if (M.color?.clave === clave) return; M.color = { fondo: c[0], tinta: c[1], toque: c[2], clave };
-  document.body.style.background = c[0]; tine(!M.abierta && f > 0 && f < 1 && !document.querySelector('[popover]:popover-open') ? [...document.querySelectorAll('#barra, #menu, #lista'), M.secciones[i].el, s.el] : null, c);
+  const b = s && f > 0 ? paleta(s.id, tema, alto) : a, kt = giraTinta(a, b, f), c = f > 0 && s ? a.map((v, j) => mezcla(v, b[j], j ? kt : suave(f))) : a, clave = c.join(), va = !M.abierta && f > 0 && f < 1 && s && !document.querySelector('[popover]:popover-open');
+  if (M.color?.clave === clave && va === iba) return; iba = va; M.color = { fondo: c[0], tinta: c[1], toque: c[2], clave };
+  document.body.style.background = c[0]; tine(va ? [...document.querySelectorAll('#barra, #menu, #lista'), M.secciones[i].el, s.el] : null, c);
   $('meta[name=theme-color]').content = c[0]; M.alCambiar.forEach(g => g());
 }
 
@@ -109,21 +110,23 @@ function pinta(x, y, r, a, c, n, dy = 0, alfa = 1, h) { // h: qué parte del rad
   ctx.globalAlpha = 1;
 }
 /* Lo que comparten dos escenas. Se empareja al empezar el tramo y solo se vuelve a medir si alguna de las dos sigue contando su historia. */
+const firma = (...l) => l.map(({ l, p, dy, fondo }) => [dy, fondo, ...l.map(o => [o.c, o.g, o.a, o.p.reduce((s, v, i) => s + v * (i % 7 + 1), 0)]), ...p.flatMap(o => [o.x, o.y, o.w, o.h, o.r, o.f, o.b, o.a])].join()).join('|'); // para saber si lo que hay en pantalla sigue siendo lo mismo
+const tejidos = new Map(), corta = s => s.alto <= M.alto + 8; // los ya armados; de una sección larga no, porque lo que se ve depende de hasta dónde se leyó
 let tejido = null, enCamino = [], movida = false; const parejas = new Map(); // quién va con quién no cambia mientras no cambie la medida: al volver a pasar no se busca de nuevo
 const comparte = e => e.lineas && e.piezas, dyFin = s => -Math.max(0, Math.min(M.y, s.tope + s.alto - M.alto) - s.tope); // de una sección larga se sale desde su final
 const de = (s, dy) => conColor(s.id, ({ fondo }) => { const e = M.escenas[s.id]; return { l: e.lineas(), p: e.piezas(), dy, fondo, alto: M.altoLienzo }; });
 const alSalir = (s, g) => { const e = M.escenas[s.id]; e.saliendo = true; try { return g(e); } finally { e.saliendo = false; } }; // como queda la escena al terminar de leer su sección
 const sueltos = (s, e) => conColor(s.id, () => { const b = { x: new Float32Array(e.n), y: new Float32Array(e.n), r: new Float32Array(e.n), a: new Float32Array(e.n), c: new Uint8Array(e.n), h: new Float32Array(e.n) }; e.puntos(b, e.contada); return b; });
 function teje(a, b, vivas) {
-  const clave = `${a.id} ${b.id}`; if (tejido?.clave === clave && !vivas && !movida) return tejido; movida = vivas;
-  const x = de(a, a.dy), y = de(b, b.dy);
-  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y, parejas.get(clave)); tejido.clave = clave; const ea = M.escenas[a.id], eb = M.escenas[b.id]; rumbo(ea, eb, ea.b, eb.b, a.dy, true); } parejas.set(clave, { l: tejido.parejas, na: tejido.na, nb: tejido.nb }); return tejido;
+  const clave = `${a.id} ${b.id}`; if (tejido?.clave === clave && !vivas && !movida) return tejido; movida = vivas; const ea = M.escenas[a.id], eb = M.escenas[b.id];
+  const x = de(a, a.dy), y = de(b, b.dy), hecho = tejidos.get(clave); if (!vivas && tejido?.clave !== clave && hecho?.firma === firma(x, y)) { tejido = hecho; rumbo(ea, eb, ea.b, eb.b, a.dy, true); return tejido; }
+  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y, parejas.get(clave)); tejido.clave = clave; rumbo(ea, eb, ea.b, eb.b, a.dy, true); } parejas.set(clave, { l: tejido.parejas, na: tejido.na, nb: tejido.nb }); if (vivas || !corta(a) || !corta(b)) tejidos.delete(clave); else { tejido.firma = firma(x, y); tejidos.set(clave, tejido); } return tejido;
 }
 /* Buscar las parejas es lo único que pesa. Se hace en los ratos libres, de a un tramo, para que al bajar ya estén. */
 let libre0 = 0;
 function adelanta() {
   if (libre0 || quieto() || M.abierta) return; const falta = M.secciones.findIndex((s, j) => { const q = M.secciones[j + 1]; return q && [s, q].every(v => M.escenas[v.id] && comparte(M.escenas[v.id])) && !parejas.has(`${s.id} ${q.id}`); }); if (falta < 0) return;
-  libre0 = 1; (window.requestIdleCallback || setTimeout)(() => { libre0 = 0; const a = M.secciones[falta], b = M.secciones[falta + 1]; if (!b || tejido || M.abierta) return; const clave = `${a.id} ${b.id}`, t = alSalir(a, () => new Tejido(de(a, dyFin(a)), de(b, dyFin(b)))); parejas.set(clave, { l: t.parejas, na: t.na, nb: t.nb }); alSalir(a, e => rumbo(e, M.escenas[b.id], sueltos(a, e), sueltos(b, M.escenas[b.id]), dyFin(a))); adelanta(); }, { timeout: 3000 });
+  libre0 = 1; (window.requestIdleCallback || setTimeout)(() => { libre0 = 0; const a = M.secciones[falta], b = M.secciones[falta + 1]; if (!b || tejido || M.abierta) return; const clave = `${a.id} ${b.id}`, [x, y] = alSalir(a, () => [de(a, dyFin(a)), de(b, dyFin(b))]), t = new Tejido(x, y); parejas.set(clave, { l: t.parejas, na: t.na, nb: t.nb }); alSalir(a, e => rumbo(e, M.escenas[b.id], sueltos(a, e), sueltos(b, M.escenas[b.id]), dyFin(a))); if (corta(a) && corta(b)) { t.clave = clave; t.firma = firma(x, y); tejidos.set(clave, t); } adelanta(); }, { timeout: 3000 });
 }
 /* Lleva un elemento de la página a donde va su pieza. casa: dónde está en su sección, en reposo; sin caja, vuelve a su lugar */
 export function lleva(el, casa, caja, tope, op = 1) {
@@ -156,7 +159,7 @@ function cuadro(ahora) {
   let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); } vivo = vivas || vivo;
   const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
   for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
-  if (vivas && !pb) for (const c of parejas.keys()) if (c.split(' ').includes(pa[0].id)) { parejas.delete(c); rumbos.delete(c); } // la historia cambió lo que hay: se vuelven a buscar cuando descanse
+  if (vivas && !pb) for (const c of parejas.keys()) if (c.split(' ').includes(pa[0].id)) { parejas.delete(c); rumbos.delete(c); tejidos.delete(c); } // la historia cambió lo que hay: se vuelven a buscar cuando descanse
   // en camino, lo que va dentro de las piezas se va en el primer cuarto y llega en el último
   const capa = (nombre, p) => { const e = p[0].escena, a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); } };
   if (va) { const pal = [paleta(pa[0].id, M.tema(), raiz.dataset.contrast === 'high'), paleta(pb[0].id, M.tema(), raiz.dataset.contrast === 'high')]; va.mueve(f, giraTinta(...pal, f)); pa.cajas = va.cajasA; pb.cajas = va.cajasB; for (const p of pares) { const e = p[0].escena; e.campo?.(ctx, 1 - p[1]); e.sigue?.(1 - p[1], p.cajas, p[0].tope); } }

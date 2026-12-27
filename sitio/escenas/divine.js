@@ -184,12 +184,13 @@ const escena = {
   entre(c, q, cajas) {
     if (!G || cortina.v < .001) return; const a = 1 - suave(tramo(.04, .42, q)), B = boca(), o = cajas[0], P = plano(); tonos(); if (a <= 0 || o.w < 1) return;
     c.beginPath(); c.rect(o.x, o.y, o.w, o.h); c.clip(); c.translate(o.x, o.y); c.scale(o.w / B.w, o.h / B.h); c.translate(-B.x, -B.y);
-    if (luz.v === 1) { c.globalAlpha = a; c.drawImage(this.tablado(), P.x + EX * P.s, P.y + P.arriba * P.s, EW * P.s, (EY - P.arriba) * P.s); } else this.suelo(c, a, P, 0); this.alumbra(c, a, P, 0, 1 - tramo(0, .2, q));
+    this.tablas(c, a, P); this.alumbra(c, a, P, 0, 1 - tramo(0, .2, q));
   },
-  /* El escenario con la luz prendida, dibujado una vez */
-  tablado() {
-    const k = K > 0 ? G.b : G.a, D = M.dpr || 1, clave = `${K > 0} ${tonos().clave}`; if (tarima?.clave === clave) return tarima;
-    const e = document.createElement('canvas'), g = e.getContext('2d'), q = k.s * D, v = luz.v; e.width = Math.round(EW * q); e.height = Math.round((EY - k.arriba) * q); luz.v = 1; this.suelo(g, 1, { s: q, x: -EX * q, y: -k.arriba * q, arriba: k.arriba }, 0, D); luz.v = v; e.clave = clave; return tarima = e;
+  /* El escenario a oscuras y con la luz prendida, dibujados una vez: prenderla es mostrar el segundo sobre el primero */
+  tablas(c, a, P) { const pone = (v, op) => { c.globalAlpha = a * op; c.drawImage(this.tablado(v), P.x + EX * P.s, P.y + P.arriba * P.s, EW * P.s, (EY - P.arriba) * P.s); }; if (luz.v < 1) pone(0, 1); if (luz.v > 0) pone(1, luz.v); },
+  tablado(prende) {
+    const k = K > 0 ? G.b : G.a, D = M.dpr || 1, clave = `${K > 0} ${tonos().clave}`; if (tarima?.clave !== clave) tarima = { clave }; if (tarima[prende]) return tarima[prende];
+    const e = document.createElement('canvas'), g = e.getContext('2d'), q = k.s * D, v = luz.v; e.width = Math.round(EW * q); e.height = Math.round((EY - k.arriba) * q); luz.v = prende; this.suelo(g, 1, { s: q, x: -EX * q, y: -k.arriba * q, arriba: k.arriba }, 0, D); luz.v = v; return tarima[prende] = e;
   },
   bandas: () => M.celular ? [[0, 1], [1, .75], [3, .25]] : [[0, 1], [1, 5 / 6], [2, .5], [3, 1 / 6]], // de cada pliegue, de la sombra a la luz: el tono y qué parte del ancho toma, al centro
   tela(c, a, e) {
@@ -221,9 +222,7 @@ const escena = {
       pinta(T.muro, [[[-40, SALA.piso, 0], [40, SALA.piso, 0], [40, 30, 0], [-40, 30, 0]]], aire); pinta(mezcla(T.sala, NEGRO, T.h ? 0 : .5), [[[-A, 0, 0], [A, 0, 0], [A, H, 0], [-A, H, 0]]], aire); // la pared y el hueco de la boca
       const m = M.celular ? 42 : 84; for (let w = 0; w < 3; w++) pinta(T.fondoTela[w], Array.from({ length: m }, (_, i) => i).filter(i => [0, 1, 2, 2, 1, 0][i % 6] === w).map(i => { const x = -A + i * 2 * A / m, y = x + 2 * A / m; return [[x, 0, F], [y, 0, F], [y, H, F], [x, H, F]]; }), aire);
     }
-    if (e <= 0 && luz.v === 1) { // en el plano y con la luz prendida no cambia: se dibuja una vez
-      c.globalAlpha = a; c.drawImage(this.tablado(), P.x + EX * P.s, P.y + P.arriba * P.s, EW * P.s, (EY - P.arriba) * P.s);
-    } else this.suelo(c, a, P, f);
+    if (e <= 0) this.tablas(c, a, P); else this.suelo(c, a, P, f);
     if (e > 0) {
       if (!T.h) { for (let i = 1; i < 7; i++) pinta(mezcla(T.tinta, T.toque, .3), [[[-.1 * i, H, -1.4], [.1 * i, H, -1.4], [.78 * i, 0, F * .48], [-.78 * i, 0, F * .48]]], aire * .035 * luz.v); }
       const W = [0, 1, 2, 3, 2, 1], m = M.celular ? 3 : 5, V = M.celular ? 48 : 96; for (let w = 0; w < 4; w++) pinta(T.tela[w], [-1, 1].flatMap(s => Array.from({ length: m * 6 }, (_, i) => i).filter(i => W[i % 6] === w).map(i => { const x = s * (A - i * 2.1 / (m * 6)), y = s * (A - (i + 1.05) * 2.1 / (m * 6)); return [[x, 0, -.5], [y, 0, -.5], [y, H, -.5], [x, H, -.5]]; })), aire); // las cortinas a los lados

@@ -201,9 +201,11 @@ export class Tejido {
   /* La tela crece desde cada línea hasta juntarse con la de al lado, y al irse se recoge en ella. tela: { w: ancho del pliegue, t: [[qué parte del ancho, color], ...] de la sombra a la luz, liso: un solo tono para cuando es muy angosta } */
   pintaTelas(c) {
     if (!this.telas.length) return; c.lineCap = 'butt'; c.lineJoin = 'bevel'; c.globalAlpha = 1;
-    for (const [lado, k] of [['t0', 1], ['t1', 0]]) { const l = this.telas.filter(h => h[lado]); for (let v = 0; v < (l[0]?.[lado].t.length || 0); v++) for (const h of l) { const { w, t, liso } = h[lado], e = k ? 1 - h.e : h.e, solo = liso && e < .93, g = w * t[v][0] * e ** 1.5; if (g < .4 || (solo && v)) continue; c.strokeStyle = solo ? liso : t[v][1]; c.lineWidth = g; this.traza(c, h); c.stroke(); } }
+    for (const [lado, k] of [['t0', 1], ['t1', 0]]) { const l = this.telas.filter(h => h[lado]); for (let v = 0; v < (l[0]?.[lado].t.length || 0); v++) for (const h of l) { const { w, t, liso } = h[lado], e = k ? 1 - h.e : h.e, solo = liso && e < .93, g = w * t[v][0] * e ** 1.5; if (g < .4 || (solo && v) || (!v && g < fino(h.g0, h.g1, h.e) + .2)) continue; /* todavía cabe bajo su propia línea */ c.strokeStyle = solo ? liso : t[v][1]; c.lineWidth = g; this.traza(c, h); c.stroke(); } }
   }
-  traza(c, { n, X, Y }) { c.beginPath(); c.moveTo(X[0], Y[0]); for (let i = 1; i < n; i++) c.lineTo(X[i], Y[i]); }
+  traza(c, { n, X, Y, e }) { // lejos de su lugar la línea ya es lisa: los vértices muy juntos no se notan y son lo que más cuesta
+    const m = 5 * limita(4 * e * (1 - e) - .3); let x = X[0], y = Y[0]; c.beginPath(); c.moveTo(x, y); for (let i = 1; i < n; i++) if (i === n - 1 || Math.abs(X[i] - x) + Math.abs(Y[i] - y) >= m) c.lineTo(x = X[i], y = Y[i]);
+  }
   pintaLineas(c, arriba = false) {
     const { f, q } = this; c.lineCap = c.lineJoin = 'round';
     for (const h of f < .5 ? this.ida : this.llega) {
