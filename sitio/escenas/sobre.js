@@ -1,9 +1,11 @@
 /* Sobre mí: cada punto es una semana desde que entré a la universidad. Dan una vuelta por año alrededor de la foto y al bajar se ordenan en un calendario. */
+import { Tejido, pintaLinea } from '../viaje.js';
+import { mezcla } from '../colores.js';
 import { M, limita, mete, tramo, suave, sale, quieto } from '../motor.js';
 const DIA = 864e5, PARTE = Date.UTC(2022, 2, 7), HOY = Math.max(Date.UTC(2026, 11, 28), Date.now()), TOPE = Date.UTC(2027, 11, 31); // la primera semana de clases de 2022 y hoy
 const AYUDA = [[Date.UTC(2024, 7, 1), Date.UTC(2025, 0, 31)], [Date.UTC(2026, 8, 1), Date.UTC(2026, 11, 31)]]; // las dos ayudantías
 const SEMANAS = []; for (let d = PARTE; d <= Math.min(HOY, TOPE); d += 7 * DIA) { const f = new Date(d), a = f.getUTCFullYear(); SEMANAS.push({ a: a - 2022, s: Math.min(51, Math.floor((d - Date.UTC(a, 0, 1)) / DIA / 7)), ayuda: AYUDA.some(([p, q]) => d + 6 * DIA >= p && d <= q) }); }
-const n = SEMANAS.length, ANOS = SEMANAS.at(-1).a + 1; let tl = 0, corre = false, foto, G = null;
+const n = SEMANAS.length, ANOS = SEMANAS.at(-1).a + 1; let tl = 0, corre = false, foto, G = null, llega = 1, marco = null;
 /* Un punto en el borde de un cuadrado de lado 2, partiendo arriba a la izquierda y girando como un reloj */
 const borde = k => { const p = (k % 1) * 4, q = p % 1 * 2 - 1; return p < 1 ? [q, -1] : p < 2 ? [1, q] : p < 3 ? [-q, 1] : [-1, -q]; };
 const baja = () => G?.cal ? suave(tramo(G.desde, G.hasta, scrollY)) : 0; // 0 con la foto, 1 en el calendario
@@ -12,10 +14,11 @@ export default {
   mide() {
     const m = this.marco, s = document.querySelector('#sobre'), t = s.getBoundingClientRect(), c = s.querySelector('.sb-calendario').getBoundingClientRect(); foto = document.querySelector('#foto'); const f = foto.getBoundingClientRect(), l = f.width, paso = Math.max(8, Math.min((Math.min(m.w, m.h + 40) - l) / 2 / (ANOS + .6), 26));
     G = { x: f.left + l / 2, y: f.top - t.top + l / 2, l, paso, r: limita(paso * .2, 2, 4.2), cal: { x: c.left + 56, y: c.top - t.top, col: (c.width - 56) / 52, fil: c.height / ANOS }, desde: s.offsetTop + Math.max(40, c.top - t.top - innerHeight * 1.02), hasta: s.offsetTop + c.top - t.top + c.height - innerHeight * .72 };
-    G.rc = Math.min(G.cal.col, G.cal.fil) * .32; this.tapa();
+    G.rc = Math.min(G.cal.col, G.cal.fil) * .32; marco = null; this.tapa();
+    const fin = s.offsetHeight - M.alto; G.filas = [...s.querySelectorAll('.sb-sabe :is(dl > div, h3)')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.bottom - t.top - .5, r.right]; }).filter(([, y]) => y > fin + 64 && y < fin + M.alto); // las rayas de la tabla que quedan a la vista al terminar de leer
   },
   arranca() { tl = 0; corre = true; }, final() { tl = 9; corre = false; this.tapa(); },
-  tapa() { if (foto) { const k = !this.contada && !corre ? 0 : sale(tramo(1.1, 1.9, tl)); foto.style.opacity = k; } }, // la foto aparece cuando el marco ya está armado, sin nada encima
+  tapa() { if (foto) { const k = !this.contada && !corre ? 0 : sale(tramo(1.1, 1.9, tl)); foto.style.opacity = k * llega; } }, // la foto aparece cuando el marco ya está armado, sin nada encima
   avanza(dt) { if (corre) { tl += dt; this.tapa(); if (tl > 2.2) { corre = false; tl = 9; } } return corre; },
   puntos(b, fin) {
     const q = fin ? 9 : tl, k = quieto() ? Math.round(baja()) : baja(), { x, y, l, paso, r, cal, rc } = G;
@@ -24,7 +27,19 @@ export default {
       const tarda = (w.s / 52) * .35, j = suave(limita((k - tarda) / .65)); b.x[i] = mete(x + bx * v, cal.x + (w.s + .5) * cal.col, j); b.y[i] = mete(y + by * v, cal.y + (w.a + .5) * cal.fil, j); b.r[i] = mete(r, rc, j) * e * (w.ayuda ? 1.3 : 1); b.a[i] = w.ayuda ? 1 : .72; b.c[i] = w.ayuda ? 1 : 0;
     }
   },
-  encima(c, a) { // el año de cada fila
+  /* El marco de la foto y sus cuatro esquinas; al bajar se estiran y son las rayas del calendario */
+  cuadro() { const { x, y, l, paso } = G, v = l / 2 + Math.max(5, paso * .34), q = l * .11, { fondo, tinta, toque } = M.color; return [{ p: [x - v, y - v, x + v, y - v, x + v, y + v, x - v, y + v, x - v, y - v], g: 1, c: mezcla(fondo, tinta, .4), a: 1 }, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ p: [x + i * v, y + j * (v - q), x + i * v, y + j * v, x + i * (v - q), y + j * v], g: 3, c: toque, a: 1 }))]; },
+  rayas() { const { x, y, col, fil } = G.cal, c = mezcla(M.color.fondo, M.color.tinta, .22); return [{ p: [x - 10, y, x - 10, y + fil * ANOS], g: 1, c, a: 1 }, ...Array.from({ length: ANOS - 1 }, (_, i) => ({ p: [x, y + (i + 1) * fil, x + 52 * col, y + (i + 1) * fil], g: 1, c, a: 1 }))]; },
+  lineas() { return baja() < .5 ? this.cuadro() : G.filas.length ? G.filas.map(([a, y, b]) => ({ p: [a, y, b, y], g: 1, c: mezcla(M.color.fondo, M.color.tinta, .22), a: 1 })) : this.rayas(); },
+  piezas() { const l = baja() < .5 || !G.filas.length ? [[G.x - G.l / 2, G.y - G.l / 2, G.x + G.l / 2], [0, G.y + G.l / 2, 0]] : G.filas, x = l[0][0], w = Math.max(...l.map(q => q[2])) - x, y = l[0][1], h = Math.max(...l.map(q => q[1])) - y; return [{ id: 'marco', x, y, w, h: Math.max(h, 1), r: 0, f: null, b: null, a: 1 }]; },
+  /* La foto espera quieta en su lugar y aparece cuando el marco ya está armado: ni se deforma ni se tapa */
+  sigue(q, cajas, tope) { const s = document.querySelector('#sobre'); s.classList.toggle('viaja', !!cajas); const entra = cajas && scrollY < tope; llega = entra ? tramo(.76, .98, 1 - q) : 1; foto.style.transform = entra ? `translateY(${(scrollY - tope).toFixed(1)}px)` : ''; this.tapa(); },
+  debajo(c, a, viaja) {
+    if (viaja) return; const j = quieto() ? Math.round(baja()) : baja(); if (!j || j === 1) { (j ? this.rayas() : this.cuadro()).forEach(l => pintaLinea(c, l, a)); return; }
+    const clave = M.color.clave; if (marco?.clave !== clave) { marco = new Tejido({ l: this.cuadro(), p: [], dy: 0 }, { l: this.rayas(), p: [], dy: 0 }); marco.clave = clave; } marco.mueve(j, j); marco.pintaLineas(c);
+  },
+  encima(c, a, viaja) { // el año de cada fila
+    if (viaja) return;
     const k = tramo(.8, 1, baja()); if (!k) return; c.globalAlpha = a * k; c.fillStyle = M.color.tinta; c.font = '600 15px "Hanken Grotesk", sans-serif'; c.textBaseline = 'middle'; for (let i = 0; i < ANOS; i++) c.fillText(2022 + i, G.cal.x - 56, G.cal.y + (i + .5) * G.cal.fil + 1);
   },
 };

@@ -1,5 +1,6 @@
 /* Velo: cada columna es una frecuencia y cada punto son 1,5 dB del ecualizador. Con una canción cargada, las columnas muestran lo que suena. */
 import { M, Resorte, quieto, limita, mete, tramo, suave } from '../motor.js';
+import { pintaLinea, punteo } from '../viaje.js';
 import { BANDAS, TOPE, AJUSTES } from '../datos/velo.js';
 import { Sonido, respuesta } from './velo-sonido.js';
 import { ACEPTA } from './velo-archivo.js';
@@ -72,6 +73,8 @@ function caja(k = S.k) {
   return { x: mete(p.x, a.x, k), y: mete(p.y, a.y, k), w: mete(p.w, a.w, k), h: mete(p.h, a.h, k) };
 }
 const posPerilla = (i, c = caja(), v = perillas[i].v) => [c.x + (i + .5) / 10 * c.w, c.y + (.5 - v / (2 * TOPE)) * c.h];
+
+const radio = () => mete(M.celular ? 6.5 : 8, M.celular ? 8 : 9.5, S.k);
 
 function ubicaInputs() {
   if (!ui || S.k < .4) return;
@@ -178,8 +181,8 @@ sonido.alTerminar = () => {
   sincronizaUI(); M.pide();
 };
 
-/* Curva cúbica monótona por las 10 perillas: nunca inventa rebotes falsos cuando varias bandas vecinas valen lo mismo */
-function trazaCurva(c, pts, xIzq, xDer) {
+/* Curva cúbica monótona por las 10 perillas: nunca inventa rebotes falsos cuando varias bandas vecinas valen lo mismo. Devuelve sus puntos en px. */
+function curva(pts, xIzq, xDer) {
   const m = pts.length, dx = [], sec = [], tg = new Float32Array(m);
   for (let i = 0; i < m - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0] || 1; sec[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
   tg[0] = sec[0]; tg[m - 1] = sec[m - 2];
@@ -189,12 +192,12 @@ function trazaCurva(c, pts, xIzq, xDer) {
     const a = tg[i] / sec[i], b = tg[i + 1] / sec[i], h = Math.hypot(a, b);
     if (h > 3) { const s = 3 / h; tg[i] = s * a * sec[i]; tg[i + 1] = s * b * sec[i]; }
   }
-  c.beginPath(); c.moveTo(xIzq, pts[0][1]); c.lineTo(pts[0][0], pts[0][1]);
+  const p = [xIzq, pts[0][1], pts[0][0], pts[0][1]];
   for (let i = 0; i < m - 1; i++) {
     const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], d = dx[i] / 3;
-    c.bezierCurveTo(x0 + d, y0 + tg[i] * d, x1 - d, y1 - tg[i + 1] * d, x1, y1);
+    for (let q = 1; q <= 16; q++) { const e = q / 16, z = 1 - e; p.push(x0 + (x1 - x0) * e, z * z * z * y0 + 3 * z * z * e * (y0 + tg[i] * d) + 3 * z * e * e * (y1 - tg[i + 1] * d) + e * e * e * y1); }
   }
-  c.lineTo(xDer, pts[m - 1][1]);
+  p.push(xDer, pts[m - 1][1]); return p;
 }
 
 /* ---------- arrastre directo de perillas en portada y proyecto abierto ---------- */
@@ -386,13 +389,19 @@ const escena = {
       }
     }
   },
-  encima(c, a) {
+  /* Los materiales que comparte: la curva, la línea de 0 dB, las 10 perillas y el campo donde están las columnas */
+  lineas() {
+    const cj = caja(), y = Math.round(cj.y + cj.h / 2) + .5, { fondo, tinta, toque } = M.color, pts = Array.from({ length: 10 }, (_, i) => posPerilla(i, cj)), r = radio();
+    return [{ p: [cj.x, y, cj.x + cj.w, y], g: 1, c: tinta, a: .3, s: 1 }, { p: curva(pts, cj.x, cj.x + cj.w), g: mete(2.25, 2.75, S.k), c: toque, a: 1, h: mete(5, 6, S.k), ch: fondo, s: 1 },
+      ...pts.map(([x, py]) => ({ p: punteo(x, py), g: 2 * r - 2.75, c: toque, a: 1, h: 2 * r + 2.75, ch: fondo, s: 1 }))];
+  },
+  piezas() { return [{ id: 'campo', ...caja(), r: 0, f: null, b: null, a: 1 }]; },
+  encima(c, a, viaja) {
     if (!G) return;
     const cj = caja(), yMid = Math.round(cj.y + cj.h / 2) + .5, { fondo, tinta, toque } = M.color;
     /* Línea fina de 0 dB */
     c.save();
-    c.strokeStyle = tinta; c.globalAlpha = a * .3; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(cj.x, yMid); c.lineTo(cj.x + cj.w, yMid); c.stroke();
+    const lineas = viaja ? [] : this.lineas(); if (!viaja) pintaLinea(c, lineas[0], a);
 
     if (S.k > .55 && !M.celular && cj.x > 52) {
       const opEsc = tramo(.55, 1, S.k) * .68;
@@ -403,12 +412,9 @@ const escena = {
 
     /* Curva continua del ecualizador y las 10 perillas con su frecuencia */
     const pts = Array.from({ length: 10 }, (_, i) => posPerilla(i, cj));
-    c.lineJoin = c.lineCap = 'round';
-    trazaCurva(c, pts, cj.x, cj.x + cj.w);
-    c.globalAlpha = a * .78; c.strokeStyle = fondo; c.lineWidth = mete(5, 6, S.k); c.stroke();
-    c.globalAlpha = a; c.strokeStyle = toque; c.lineWidth = mete(2.25, 2.75, S.k); c.stroke();
+    if (!viaja) pintaLinea(c, lineas[1], a);
 
-    const rBase = mete(M.celular ? 6.5 : 8, M.celular ? 8 : 9.5, S.k), pxTxt = M.celular ? 11 : 13;
+    const rBase = radio(), pxTxt = M.celular ? 11 : 13;
     for (let i = 0; i < 10; i++) {
       const [kx, ky] = pts[i], act = i === S.arrastra || i === S.foco, hov = i === S.sobre;
       const r = rBase * (act ? 1.26 : hov ? 1.14 : 1);
@@ -417,8 +423,7 @@ const escena = {
         c.beginPath(); c.arc(kx, ky, r + 5, 0, 6.2832); c.stroke();
         c.strokeStyle = toque; c.lineWidth = 2.5; c.stroke();
       }
-      c.globalAlpha = a; c.fillStyle = toque; c.strokeStyle = fondo; c.lineWidth = 2.75;
-      c.beginPath(); c.arc(kx, ky, r, 0, 6.2832); c.fill(); c.stroke();
+      if (!viaja) { c.globalAlpha = a; c.fillStyle = toque; c.strokeStyle = fondo; c.lineWidth = 2.75; c.beginPath(); c.arc(kx, ky, r, 0, 6.2832); c.fill(); c.stroke(); }
       if (act) {
         c.fillStyle = fondo; c.beginPath(); c.arc(kx, ky, r * .36, 0, 6.2832); c.fill();
       }

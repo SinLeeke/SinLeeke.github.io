@@ -47,6 +47,7 @@ main { position: relative; z-index: 1; }
 .dos { display: grid; grid-template-columns: minmax(20rem, 5fr) 7fr; align-items: end; gap: 24px 64px; padding: calc(var(--cab, var(--barra)) + 16px) var(--lado) calc(var(--pie) + 16px); } .dos > .texto { margin: 0; padding: 0; width: auto; max-width: 37rem; } .dos > .marco { order: 2; align-self: stretch; } .dos.vuelta { grid-template-columns: 7fr minmax(20rem, 5fr); } .dos.vuelta > .marco { order: 0; }
 /* el texto arriba y la figura a todo el ancho desde el borde de abajo */
 .alta > .texto { order: -1; padding: calc(var(--cab, var(--barra)) + 24px) 0 0; } .alta > .marco { margin: 24px 0 var(--pie); }
+#voybus { overflow: clip visible; } /* en camino, el teléfono sigue a su pieza aunque la sección ya se vaya */
 #voybus .marco { margin: calc(var(--cab, var(--barra)) + 8px) 0 2rem; } #voybus:not(.sin-tel) .texto { width: min(37rem, 100% - 2 * var(--lado) - 20.5rem); } .sin-tel .vb-casa { display: none; }
 .vb-casa { position: absolute; right: var(--lado); bottom: 0; height: 22rem; overflow: hidden; cursor: pointer; }
 
@@ -76,7 +77,7 @@ main { position: relative; z-index: 1; }
 /* ---------- sobre mí: la foto con su marco de semanas, el camino y lo que uso ---------- */
 #sobre { display: block; } #sobre .sb-yo { min-height: 100svh; align-items: center; } #sobre .marco { display: grid; place-items: center; min-height: 0; aspect-ratio: 1; width: min(100%, 40rem, 100svh - var(--cab, var(--barra)) - var(--pie) - 32px); justify-self: center; align-self: center; }
 .js #foto { opacity: 0; } #foto { display: block; width: 62%; max-width: 400px; height: auto; border-radius: 0; } .sb-yo .texto > p:not(.t3, .estado) { max-width: 34rem; }
-.sb-parte { padding: 96px var(--lado) 0; } .sb-parte:last-child { padding-bottom: calc(var(--pie) + 96px); } .sb-calendario { height: 12rem; margin: 40px 0 48px; }
+.sb-parte { padding: 96px var(--lado) 0; } .sb-parte:last-child { padding-bottom: calc(var(--pie) + 96px); } .sb-calendario { height: 12rem; margin: 40px 0 48px; } #sobre.viaja .sb-sabe :is(dl > div, h3) { border-color: transparent; } /* en camino, esas rayas las dibuja el lienzo */
 .sb-camino { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; } .sb-camino li { padding-top: 16px; border-top: 1px solid var(--raya); } .sb-camino li + li { border-top: 2px solid var(--toque); } .sb-camino h3 { font-size: var(--t3); line-height: 1.25; margin: 8px 0; }
 .sb-sabe { columns: 2; column-gap: 64px; margin-top: 40px; } .sb-sabe section { break-inside: avoid; padding-bottom: 48px; } .sb-sabe h3 { font-size: var(--t5); color: var(--suave); padding-bottom: 8px; border-bottom: 1px solid var(--raya); } .sb-sabe section > p { margin-top: 12px; }
 .sb-sabe dl > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; min-height: 48px; border-bottom: 1px solid var(--raya); } .sb-sabe dt { font-weight: 600; } .sb-sabe dd { display: flex; flex-wrap: wrap; justify-content: flex-end; margin: 0 -12px 0 auto; } .sb-sabe dd > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; } .sb-sabe dd > * + * { background: linear-gradient(var(--raya), var(--raya)) 0 50% / 1px 16px no-repeat; } .sb-sabe dd a { color: var(--toque); font-weight: 600; } .sb-sabe dd span { color: var(--suave); }

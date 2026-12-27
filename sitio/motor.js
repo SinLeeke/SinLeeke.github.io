@@ -1,6 +1,7 @@
 /* El motor común: un solo conjunto de puntos que pasa de una escena a otra. No sabe nada de cada proyecto.
    El contrato de una escena está en .orquestar/escenas.md. */
-import { paleta, mezcla } from './colores.js';
+import { paleta, mezcla, luz } from './colores.js';
+import { Tejido } from './viaje.js';
 
 const raiz = document.documentElement, $ = s => document.querySelector(s);
 export const quieto = () => raiz.dataset.motion === 'reduce';
@@ -56,38 +57,58 @@ export function mide() {
   M.secciones = [...document.querySelectorAll('section[data-escena]')].map(el => ({ el, id: el.dataset.escena, tope: el.offsetTop, alto: el.offsetHeight, texto: [...el.querySelectorAll('[data-texto]')], marco: el.querySelector('.marco') }));
   for (const s of M.secciones) { // el rectángulo de la figura lo decide el CSS, con la sección puesta en su lugar
     const e = M.escenas[s.id]; if (!e) continue; const r = s.marco.getBoundingClientRect(), t = s.el.getBoundingClientRect();
-    e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; e.mide?.(M); e.puntos(e.b, true); ordena(e);
+    e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; conColor(s.id, () => { e.mide?.(M); e.puntos(e.b, true); }); ordena(e);
   }
-  M.u.fija(posicion()); M.pide();
+  tejido = null; M.u.fija(posicion()); M.pide();
 }
 /* En qué escena va el scroll: 0 la primera, 1 la segunda, y con decimales entre medio */
 function posicion() { const y = scrollY; let u = 0; for (let j = 1; j < M.secciones.length; j++) u += tramo(M.secciones[j].tope - M.alto, M.secciones[j].tope, y); return u; }
 
 /* ---------- color ---------- */
+/* Si la tinta pasa de oscura a clara, cruza rápido y cuando el fondo ya está del lado oscuro: así a mitad de camino se sigue viendo */
+const claro = l => luz(l[0]) > luz(l[1]);
+const giraTinta = (a, b, f) => claro(a) === claro(b) ? suave(f) : suave(claro(a) ? tramo(.54, .68, f) : tramo(.32, .46, f));
+const suColor = id => { const [fondo, tinta, toque] = paleta(id, M.tema(), raiz.dataset.contrast === 'high'); return { fondo, tinta, toque, clave: [fondo, tinta, toque].join() }; };
+/* Hace algo con los colores propios de una escena, aunque en pantalla se estén mezclando */
+export const conColor = (id, g) => { const antes = M.color; M.color = suColor(id); try { return g(M.color); } finally { M.color = antes; } };
 function colores(i, f) {
   const alto = raiz.dataset.contrast === 'high', tema = M.tema(), a = paleta(M.secciones[i].id, tema, alto), s = M.secciones[i + 1];
-  const c = f > 0 && s ? a.map((v, j) => mezcla(v, paleta(s.id, tema, alto)[j], suave(f))) : a, clave = c.join();
+  const b = s && f > 0 ? paleta(s.id, tema, alto) : a, kt = giraTinta(a, b, f), c = f > 0 && s ? a.map((v, j) => mezcla(v, b[j], j ? kt : suave(f))) : a, clave = c.join();
   if (M.color?.clave === clave) return; M.color = { fondo: c[0], tinta: c[1], toque: c[2], clave };
   raiz.style.setProperty('--fondo', c[0]); raiz.style.setProperty('--tinta', c[1]); raiz.style.setProperty('--toque', c[2]);
   $('meta[name=theme-color]').content = c[0]; M.alCambiar.forEach(g => g());
 }
 
 /* ---------- dibujo de puntos: un trazo por color y nivel de opacidad ---------- */
+const TINTAS = ['tinta', 'toque', 'fondo']; // el color de un punto: 0, 1 o 2
 const X = new Float32Array(N), Y = new Float32Array(N), R = new Float32Array(N), A = new Float32Array(N), C = new Uint8Array(N), nivel = new Uint8Array(N);
 function pinta(x, y, r, a, c, n, dy = 0, alfa = 1) {
-  const hay = new Set(); for (let i = 0; i < n; i++) { const v = r[i] < .15 ? 0 : Math.round(limita(a[i] * alfa) * 16); nivel[i] = v ? v * 2 + c[i] : 0; if (v) hay.add(nivel[i]); }
+  const hay = new Set(); for (let i = 0; i < n; i++) { const v = r[i] < .15 ? 0 : Math.round(limita(a[i] * alfa) * 16); nivel[i] = v ? v * 3 + c[i] : 0; if (v) hay.add(nivel[i]); }
   for (const q of hay) {
-    ctx.globalAlpha = (q >> 1) / 16; ctx.fillStyle = q & 1 ? M.color.toque : M.color.tinta; ctx.beginPath();
+    ctx.globalAlpha = (q / 3 | 0) / 16; ctx.fillStyle = M.color[TINTAS[q % 3]]; ctx.beginPath();
     for (let i = 0; i < n; i++) if (nivel[i] === q) { ctx.moveTo(x[i] + r[i], y[i] + dy); ctx.arc(x[i], y[i] + dy, r[i], 0, 6.2832); }
     ctx.fill();
   }
   ctx.globalAlpha = 1;
 }
+/* Lo que comparten dos escenas. Se empareja al empezar el tramo y solo se vuelve a medir si alguna de las dos sigue contando su historia. */
+let tejido = null, enCamino = [], movida = false;
+const comparte = e => e.lineas && e.piezas, dyFin = s => -Math.max(0, Math.min(scrollY, s.tope + s.alto - M.alto) - s.tope); // de una sección larga se sale desde su final
+function teje(a, b, vivas) {
+  const clave = `${a.id} ${b.id}`; if (tejido?.clave === clave && !vivas && !movida) return tejido; movida = vivas;
+  const de = (s, dy) => conColor(s.id, ({ fondo }) => { const e = s.escena; return { l: e.lineas(), p: e.piezas(), dy, fondo }; }), x = de(a, a.dy), y = de(b, b.dy);
+  if (tejido?.clave === clave) tejido.teje(x, y); else { tejido = new Tejido(x, y); tejido.clave = clave; } return tejido;
+}
+/* Lleva un elemento de la página a donde va su pieza. casa: dónde está en su sección, en reposo; sin caja, vuelve a su lugar */
+export function lleva(el, casa, caja, tope, op = 1) {
+  if (!caja) { el.style.transform = el.style.pointerEvents = el.style.opacity = ''; return; }
+  const s = caja.w / casa.w; el.style.transformOrigin = '0 0'; el.style.transform = `translate(${(caja.x - casa.x).toFixed(2)}px,${(caja.y - casa.y - tope + scrollY).toFixed(2)}px)${Math.abs(s - 1) > 1e-4 ? ` scale(${s.toFixed(4)})` : ''}`; el.style.opacity = op.toFixed(3); el.style.pointerEvents = op > .6 ? '' : 'none';
+}
 function viaje(ea, eb, f, da, db) {
   const oa = orden.get(ea.id), ob = orden.get(eb.id), a = ea.b, b = eb.b;
   for (let q = 0; q < N; q++) {
     const i = oa[q * ea.n / N | 0], j = ob[q * eb.n / N | 0], tarda = ((q * 7919) % 97) / 97 * .22, e = suave(limita((f - tarda) / .78)); // no parten todos juntos
-    X[q] = mete(a.x[i], b.x[j], e); Y[q] = mete(a.y[i] + da, b.y[j] + db, e); R[q] = mete(a.r[i], b.r[j], e); A[q] = mete(a.a[i], b.a[j], e); C[q] = e < .5 ? a.c[i] : b.c[j];
+    X[q] = mete(a.x[i], b.x[j], e); Y[q] = mete(limita(a.y[i] + da, -24, M.altoLienzo + 24), b.y[j] + db, e); /* si estaba fuera de la pantalla, entra desde el borde */ R[q] = mete(a.r[i], b.r[j], e); A[q] = mete(a.a[i], b.a[j], e); C[q] = e < .5 ? a.c[i] : b.c[j];
   }
   pinta(X, Y, R, A, C, N);
 }
@@ -107,16 +128,19 @@ function cuadro(ahora) {
 
   const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > .001);
   ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.clearRect(0, 0, M.ancho, M.altoLienzo);
-  for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = -Math.max(0, scrollY - p[0].tope); if (!e) continue; vivo = e.avanza(dt, k) || vivo; e.puntos(e.b); }
-  const capa = (nombre, p) => { const e = p[0].escena, a = pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a); ctx.restore(); } };
-  pares.forEach(p => capa('debajo', p));
-  const [pa, pb] = pares;
+  let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, scrollY - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); } vivo = vivas || vivo;
+  const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
+  for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
+  // en camino, lo que va dentro de las piezas se va en el primer cuarto y llega en el último
+  const capa = (nombre, p) => { const e = p[0].escena, a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); } };
+  if (va) { const pal = [paleta(pa[0].id, M.tema(), raiz.dataset.contrast === 'high'), paleta(pb[0].id, M.tema(), raiz.dataset.contrast === 'high')]; va.mueve(f, giraTinta(...pal, f)); pa.cajas = va.cajasA; pb.cajas = va.cajasB; for (const p of pares) { const e = p[0].escena; e.campo?.(ctx, 1 - p[1]); e.sigue?.(1 - p[1], p.cajas, p[0].tope); } }
+  pares.forEach(p => capa('debajo', p)); if (va) { va.pintaPiezas(ctx, false); va.pintaLineas(ctx); }
   if (pb && pa[0].escena && pb[0].escena) { if (quieto()) for (const p of pares) { const e = p[0].escena; pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, tramo(.5, 1, p[1])); } else viaje(pa[0].escena, pb[0].escena, f, pa.dy, pb.dy); }
   else for (const p of pares) { const e = p[0].escena; if (e) pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, p[1]); }
-  pares.forEach(p => capa('encima', p));
+  if (va) { va.pintaLineas(ctx, true); va.pintaPiezas(ctx, true); } pares.forEach(p => capa('encima', p));
 
   // los textos siguen al dedo: se van y llegan con el scroll real, no con el resorte
-  M.secciones.forEach((s, j) => { const a = String(suave(tramo(.62, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { e.style.opacity = a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
+  M.secciones.forEach((s, j) => { const a = String(suave(tramo(.62, 1, 1 - Math.abs(M.u.meta - j))).toFixed(3)); if (s.op !== a) { s.op = a; s.texto.forEach(e => { if (e.dataset.pieza !== undefined && !quieto()) return; e.style.opacity = a; e.style.pointerEvents = a > .5 ? '' : 'none'; }); } });
   proyecto(k);
   if (vivo) cuadroId = requestAnimationFrame(cuadro);
 }

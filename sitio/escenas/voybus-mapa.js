@@ -1,6 +1,6 @@
 /* El mapa bajo las líneas: la costa y las calles de Antofagasta (OpenStreetMap) en los mismos metros que los paraderos.
    El mar es el fondo de la página, la tierra es una lámina encima y las calles son cortes que dejan ver el fondo. */
-import { M, tramo, mete, quieto } from '../motor.js';
+import { M, tramo, mete, quieto, suave, conColor } from '../motor.js';
 import { mezcla } from '../colores.js';
 
 const LADO = 2000; // las calles van en cuadras de 2 km, para dibujar solo las que se ven
@@ -22,6 +22,18 @@ export async function trae() {
   traza(tierra, c); tierra.lineTo(60000, c[c.length - 1]); tierra.lineTo(60000, c[1]); tierra.closePath(); // la costa va de norte a sur; el resto se cierra por el desierto
   D.islas.forEach(p => traza(tierra, p, true)); D.parques.forEach(p => traza(parques, p, true)); D.muelles.forEach(p => traza(muelles, p));
   T = { tierra, parques, muelles, chicas: cuadras(D.chicas), grandes: cuadras(D.grandes) }; desde = performance.now(); copias.casa = copias.cerca = null; M.pide();
+}
+/* De una pantalla a la otra no se redibuja: se mueve la copia ya hecha. La tierra se corre hacia el mar hasta taparlo y su color se va al del fondo que llega. */
+export function corre(c, q, V, id) {
+  if (!T) return; const W = M.ancho, H = M.altoLienzo;
+  conColor(id, () => { const vista = vistaDe(), nueva = claveDe(V, vista); if (copias.casa?.clave !== nueva) copia('casa', nueva, vista, V, W, H); });
+  const e = suave(tramo(0, .8, q)), ent = v => Math.round(v * M.dpr) / M.dpr, dx = V.giro ? 0 : ent(-W * .75 * e), dy = V.giro ? ent(H * .75 * e) : 0, a = 1 - suave(tramo(.3, .9, q)); if (a <= 0) return;
+  c.save(); c.globalAlpha = a; c.drawImage(copias.casa.e, dx, dy, W, H); c.fillStyle = copias.casa.tierra; if (dy) c.fillRect(0, 0, W, dy); if (dx) c.fillRect(W + dx, 0, -dx, H); c.restore();
+}
+const vistaDe = () => [M.ancho, M.altoLienzo, M.dpr, M.color.clave, document.documentElement.dataset.contrast].join(), claveDe = (V, vista) => [V.s, V.cx, V.cy, V.ox, V.oy, V.giro, vista].join();
+function copia(sitio, clave, vista, V, W, H) {
+  const q = copias[sitio] ||= { e: document.createElement('canvas') }, w = Math.round(W * M.dpr), h = Math.round(H * M.dpr); if (q.e.width !== w || q.e.height !== h) { q.e.width = w; q.e.height = h; }
+  const g = q.e.getContext('2d'); g.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); g.clearRect(0, 0, W, H); dibuja(g, V, W, H, 1); return Object.assign(q, { clave, vista, V: { ...V }, tierra: tonos().tierra });
 }
 export const tonos = () => { const { fondo, tinta } = M.color, alto = document.documentElement.dataset.contrast === 'high', claro = M.tema() === 'claro';
   return alto ? { tierra: mezcla(fondo, tinta, .08), calle: fondo, avenida: fondo, parque: mezcla(fondo, tinta, .14) }
@@ -47,11 +59,8 @@ function pega(c, q, V, W, H, alfa) {
   if (dx > 1 || dy > 1 || dx + W * r < W - 1 || dy + H * r < H - 1) return false; c.save(); c.globalAlpha = alfa; c.drawImage(q.e, dx, dy, W * r, H * r); c.restore(); return true;
 }
 export function mapa(c, a, V, enCasa) {
-  if (!T) return false; const e = quieto() ? 1 : tramo(0, 600, performance.now() - desde), W = M.ancho, H = M.altoLienzo, vista = [W, H, M.dpr, M.color.clave, document.documentElement.dataset.contrast].join(), nueva = [V.s, V.cx, V.cy, V.ox, V.oy, V.giro, vista].join(), sitio = enCasa ? 'casa' : 'cerca';
-  let q = copias[sitio]; if (q?.clave !== nueva && nueva === anterior) {
-    q ||= copias[sitio] = { e: document.createElement('canvas') }; const w = Math.round(W * M.dpr), h = Math.round(H * M.dpr); if (q.e.width !== w || q.e.height !== h) { q.e.width = w; q.e.height = h; }
-    const g = q.e.getContext('2d'); g.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); g.clearRect(0, 0, W, H); dibuja(g, V, W, H, 1); Object.assign(q, { clave: nueva, vista, V: { ...V } });
-  }
+  if (!T) return false; const e = quieto() ? 1 : tramo(0, 600, performance.now() - desde), W = M.ancho, H = M.altoLienzo, vista = vistaDe(), nueva = claveDe(V, vista), sitio = enCasa ? 'casa' : 'cerca';
+  let q = copias[sitio]; if (q?.clave !== nueva && nueva === anterior) q = copia(sitio, nueva, vista, V, W, H);
   anterior = nueva; const casa = copias.casa; if (q?.clave === nueva) pega(c, q, V, W, H, a * e); else if (!(casa?.vista === vista && pega(c, casa, V, W, H, a * e))) dibuja(c, V, W, H, a * e);
   return e < 1 || q?.clave !== nueva;
 }

@@ -1,10 +1,10 @@
 /* VoyBus: cada punto es un paradero real de Antofagasta. Aparecen, se dibujan las 13 líneas y la 102 se detiene donde pediste la parada. Al abrirlo eliges cualquiera de las 13. */
 import D from '../datos/voybus.js';
-import { M, Resorte, quieto, limita, mete, tramo, suave, sale } from '../motor.js';
+import { M, Resorte, quieto, limita, mete, tramo, suave, sale, lleva } from '../motor.js';
 import { visible, sobre } from '../colores.js';
 import { t, idioma } from '../textos.js';
 import { hojaDe } from '../hoja.js';
-import { mapa, trae, tonos } from './voybus-mapa.js';
+import { mapa, corre, trae, tonos } from './voybus-mapa.js';
 
 const n = D.xy.length / 2, NOMBRE = D.nombres.split('|');
 const wx = i => D.xy[2 * i], wy = i => D.xy[2 * i + 1];
@@ -27,7 +27,7 @@ const Y0 = -15989, corto = s => s.replace('Juan José Latorre', 'Latorre').repla
 const S = { tl: 0, corre: false, s: 0, v: 0, para: 0, pide: [], casa: false, linea: -1, dice: null, anillo: 0, donde: -1, num: 0, prox: -1, tprox: 0, hasta: -1, llega: 1 };
 const cam = { ls: new Resorte(Math.log(.4), .4), x: new Resorte(0, .55), y: new Resorte(0, .55), sigue: true }, V = { s: 1, cx: 0, cy: 0, ox: 0, oy: 0, giro: true };
 let ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; // la ruta que manda se dibuja al final, encima de las otras
-let casa = null, ui = null, k = 0, colorClave = '', col = [], colTxt = [];
+let casa = null, tel = null, ui = null, k = 0, colorClave = '', col = [], colTxt = [];
 
 const px = (x, y) => V.giro ? [V.ox + (y - V.cy) * V.s, V.oy - (x - V.cx) * V.s] : [V.ox + (x - V.cx) * V.s, V.oy + (y - V.cy) * V.s];
 const mundo = (a, b, c = V) => c.giro ? [c.cx - (b - c.oy) / c.s, c.cy + (a - c.ox) / c.s] : [c.cx + (a - c.ox) / c.s, c.cy + (b - c.oy) / c.s];
@@ -94,6 +94,13 @@ function rotula(c, txt, peso, color, halo = '', px = 15) {
 }
 document.fonts.addEventListener('loadingdone', () => { LETRAS.clear(); ANCHOS.clear(); M.pide(); });
 
+/* Los colores de las 13 líneas, sobre la tierra de ese momento */
+const tine = () => { if (colorClave !== M.color.fondo) { colorClave = M.color.fondo; col = D.lineas.map(l => visible(l[1], tonos().tierra)); } };
+const hasta = (r, m) => { const p = []; for (let j = 0; j < r.v.length; j++) { const [x, y, s] = r.v[j]; if (s > m && j) { const [ax, ay, a] = r.v[j - 1], q = (m - a) / (s - a || 1); p.push(...px(mete(ax, x, q), mete(ay, y, q))); break; } p.push(...px(x, y)); } if (p.length < 4) p.push(p[0], p[1]); return p; }; // el recorrido dibujado hasta el metro m, en px
+/* Cuánto se ve de cada recorrido: lo mismo para dibujarlo y para entregarlo a la pantalla siguiente */
+const asoma = r => suave(tramo(1 + r.l * .07, 2.1 + r.l * .07, S.tl));
+const trazoDe = r => ({ g: mete(M.celular ? 1.4 : 2, M.celular ? 3 : 3.5, k) * mete(1, 1.8, r.gordo || 0), a: mete(.16, r === A.ruta ? 1 : mete(1, mete(.66, .85, k), suave(tramo(3, 3.5, S.tl))), r.luz ?? 1) });
+const placa = () => { const [x, y] = px(...en(S.s)), e = S.tl > 3.1 ? sale(tramo(3.1, 3.5, S.tl)) * mete(.4, 1, sale(S.llega)) : 0, w = mete(M.celular ? 40 : 48, 64, k) * e, h = mete(M.celular ? 22 : 26, 34, k) * e; return { x, y, w, h, e }; };
 const escena = {
   id: 'voybus', n, contada: false, nombre: () => t('voybus.nombre'),
   acomoda() { // el teléfono de la portada se muestra solo si cabe sin tapar el texto
@@ -106,6 +113,8 @@ const escena = {
     casa = cel ? { giro: false, s: (m.h - 40) / 9800, cx: 900, cy: -3300, ox: m.x + m.w * .7, oy: m.y + (m.h - 40) / 2 } : { giro: true, s: Math.min(m.w / 15800, m.h / 4700), cx: 250, cy: -2700, ox: m.x + m.w / 2, oy: m.y + m.h / 2 };
     if (!cam.lista) { cam.ls.fija(Math.log(cel ? .27 : .4)); cam.lista = true; } colorClave = ''; k = limita(M.k.v); camara();
     if (S.dice) dice(...S.dice); telefono(); pasajero(); proxima(); if (ui) ui.H = null;
+    const c = document.querySelector('#voybus .vb-casa'), q = c.firstElementChild, t = c.parentElement.getBoundingClientRect(), v = c.style.transform; c.style.transform = ''; const r = q.getBoundingClientRect(), z = getComputedStyle(q); c.style.transform = v;
+    tel = r.width ? { x: r.left, y: r.top - t.top, w: r.width, h: r.height, r: parseFloat(z.borderRadius), g: parseFloat(z.paddingLeft), b: z.getPropertyValue('--caja').trim().toLowerCase(), f: z.getPropertyValue('--papel').trim().toLowerCase() } : null; // el teléfono de la portada, para que el lienzo pueda tomar su lugar
   },
   arranca() { // de cero, y si se corta a la mitad parte desde lo que se ve
     cambia(0); Object.assign(S, { llega: 1, tl: S.tl > 3 ? 2.7 : 0, corre: true, s: 0, v: 0, para: 0, pide: [], casa: true, hasta: -1, linea: -1, anillo: 0 }); this.contada = true; telefono(); dice(S.tl ? 'voybus.e.parte' : 'voybus.e.paraderos', S.tl ? { j: 0 } : null);
@@ -139,25 +148,38 @@ const escena = {
       b.r[i] = r0 * a * (suya ? 1.15 : 1) * (pedidas.has(i) ? 1.9 : 1) * (i === S.donde ? 1.6 : 1); b.a[i] = suya ? 1 : mete(1, sel ? .4 : .72, foco); b.c[i] = pedidas.has(i) || i === S.donde ? 1 : 0;
     }
   },
-  debajo(c, a) { // el mapa y encima las líneas, cada una en su color oficial
-    if (colorClave !== M.color.fondo) { colorClave = M.color.fondo; col = D.lineas.map(l => visible(l[1], tonos().tierra)); }
+  /* Los materiales que pasan a la pantalla siguiente: los recorridos, el teléfono y la micro */
+  lineas() {
+    tine(); const l = ORDEN.filter(r => asoma(r) > 0).map(r => ({ p: hasta(r, r.L * asoma(r)), c: col[r.l], ...trazoDe(r) })), foco = suave(tramo(3, 3.5, S.tl));
+    if (foco > 0) l.push({ p: hasta(A.ruta, Math.max(1, S.s)), g: mete(M.celular ? 3 : 4.5, 8, k), c: tono(), a: foco });
+    return l.length ? l : ORDEN.map(r => ({ p: hasta(r, r.L), c: col[r.l], g: M.celular ? 1.4 : 2, a: 0 })); // si se baja antes de que se dibujen, salen de sus calles
+  },
+  piezas() {
+    tine(); const q = placa(), micro = { id: 'micro', x: q.x - q.w / 2, y: q.y - q.h / 2, w: q.w, h: q.h, r: q.h / 2.6, f: tono(), b: null, a: q.e, s: 1 };
+    return tel ? [{ id: 'telefono', ...tel, a: 1, s: 1 }, micro] : [micro];
+  },
+  /* La tierra también es material: se corre hasta tapar el mar y va tomando el color de la pantalla siguiente */
+  campo(c, q) { S.mapa = false; nuevas = 0; corre(c, q, V, this.id); },
+  sigue(q, cajas, tope) { const c = document.querySelector('#voybus .vb-casa'); if (!cajas) lleva(c); else if (tel) lleva(c, tel, cajas[0], tope, 1 - tramo(.02, .24, q)); },
+  debajo(c, a, viaja) { // el mapa y encima las líneas, cada una en su color oficial
+    if (viaja) return; tine();
     S.mapa = mapa(c, a, V, k < .0005);
     const foco = suave(tramo(3, 3.5, S.tl)), g = V.giro, s = V.s; c.save();
     if (g) c.transform(0, -s, s, 0, V.ox - V.cy * s, V.oy + V.cx * s); else c.transform(s, 0, 0, s, V.ox - V.cx * s, V.oy - V.cy * s);
-    c.lineJoin = c.lineCap = 'round'; const ancho = mete(M.celular ? 1.4 : 2, M.celular ? 3 : 3.5, k);
+    c.lineJoin = c.lineCap = 'round';
     for (const r of ORDEN) {
-      const q = suave(tramo(1 + r.l * .07, 2.1 + r.l * .07, S.tl)); if (q <= 0) continue; const es = r === A.ruta;
-      c.strokeStyle = col[r.l]; c.lineWidth = ancho * mete(1, 1.8, r.gordo || 0) / s; c.globalAlpha = a * mete(.16, es ? 1 : mete(1, mete(.66, .85, k), foco), r.luz ?? 1); c.setLineDash(q < 1 ? [r.L * q, r.L] : []); c.stroke(r.trazo);
+      const q = asoma(r), z = trazoDe(r); if (q <= 0) continue;
+      c.strokeStyle = col[r.l]; c.lineWidth = z.g / s; c.globalAlpha = a * z.a; c.setLineDash(q < 1 ? [r.L * q, r.L] : []); c.stroke(r.trazo);
     }
     if (foco > 0) { c.strokeStyle = tono(); c.globalAlpha = a * foco; c.lineWidth = mete(M.celular ? 3 : 4.5, 8, k) / s; c.setLineDash([Math.max(1, S.s), A.ruta.L * 2]); c.stroke(A.ruta.trazo); } // lo que ya recorrió
     c.restore();
   },
-  encima(c, a) {
-    nuevas = 0;
+  encima(c, a, viaja) {
+    nuevas = 0; if (viaja) tine();
     const cajas = [], choca = q => cajas.some(o => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]), W = M.ancho, H = M.altoLienzo, { fondo, tinta, toque } = M.color;
     c.lineJoin = 'round';
     const halo = tonos().tierra, pega = (txt, x, y, peso, color, op = 1, giro = 0) => { c.save(); c.translate(x, y); c.rotate(giro); c.globalAlpha = a * op; rotula(c, txt, peso, color, halo); c.restore(); };
-    const [mx, my] = px(...en(S.s)), hay = S.tl > 3.1, e = sale(tramo(3.1, 3.5, S.tl)) * mete(.4, 1, sale(S.llega)), mw = mete(M.celular ? 40 : 48, 64, k) * e, mh = mete(M.celular ? 22 : 26, 34, k) * e;
+    const { x: mx, y: my, w: mw, h: mh, e } = placa(), hay = S.tl > 3.1;
     if (hay) cajas.push([mx - mw / 2 - 6, my - mh / 2 - 6, mx + mw / 2 + 6, my + mh / 2 + 6]);
     // el nombre de la parada pedida, o de la que estás apuntando
     const rot = i => { const [x, y] = px(wx(i), wy(i)), txt = k > .5 ? NOMBRE[i] : corto(NOMBRE[i]); const w = largo(txt) + 24, al = V.giro ? 0 : 1, lx = limita(x - al * (w / 2 + mw / 2 + 8), w / 2 + 8, W - w / 2 - 8), cy = y + (al && lx + w / 2 < x - mw / 2 ? 0 : mh / 2 + 26); cajas.push([lx - w / 2 - 4, cy - 18, lx + w / 2 + 4, cy + 18]); // siempre hacia el mar, donde no tapa nada
@@ -170,7 +192,7 @@ const escena = {
       cajas.push(q); (v || ya.set(txt, []).get(txt)).push([sx, sy]); pega(txt, sx + ox, sy + oy, 500, tinta, calles * .86, g); } }
     rotulos.forEach(g => g());
     if (S.anillo > 0 && !quieto()) { c.globalAlpha = a * S.anillo; c.strokeStyle = tono(); c.lineWidth = 2; c.beginPath(); c.arc(mx, my, mw / 2 + (1 - S.anillo) * 34, 0, 6.2832); c.stroke(); c.globalAlpha = a; }
-    if (hay) { c.globalAlpha = a * e; c.fillStyle = tono(); c.strokeStyle = fondo; c.lineWidth = 3; c.beginPath(); c.roundRect(mx - mw / 2, my - mh / 2, mw, mh, mh / 2.6); c.stroke(); c.fill(); c.save(); c.translate(mx, my + 1); const z = mete(15, 17, k) * e / 17; c.scale(z, z); rotula(c, A.cod, 700, A.l ? sobre(tono()) : fondo, '', 17); c.restore(); }
+    if (hay) { c.globalAlpha = a * e; c.fillStyle = tono(); c.strokeStyle = fondo; c.lineWidth = 3; c.beginPath(); c.roundRect(mx - mw / 2, my - mh / 2, mw, mh, mh / 2.6); if (!viaja) { c.stroke(); c.fill(); } const o = viaja && viaja.at(-1); c.save(); c.translate(o ? o.x + o.w / 2 : mx, (o ? o.y + o.h / 2 : my) + 1); const z = mete(15, 17, k) * e / 17; c.scale(z, z); rotula(c, A.cod, 700, A.l ? sobre(tono()) : fondo, '', 17); c.restore(); }
   },
   /* tocar un paradero de la línea elegida pide la parada */
   cerca(x, y, r = 24) { let mejor = -1, d = r; A.ids.forEach((i, j) => { const [a, b] = px(wx(i), wy(i)), e = Math.hypot(a - x, b - y); if (e < d) { d = e; mejor = j; } }); return mejor; },
@@ -229,7 +251,7 @@ escena.alAbrir = () => { S.donde = -1; if (S.tl > 3.4) apunta(); if (M.k.v < .02
 escena.alCerrar = () => { S.linea = -1; S.donde = -1; const c = document.querySelector('#voybus .vb-casa'); if (c) c.style.visibility = ''; };
 /* El teléfono del conductor es el mismo en la portada y en el proyecto: viaja de un lugar al otro con la misma k */
 escena.abre = q => {
-  if (!ui) return; const c = document.querySelector('#voybus .vb-casa'); if (M.celular || getComputedStyle(c).display === 'none') { c.style.visibility = ''; ui.tel.style.transform = ''; ui.tel.style.opacity = tramo(.5, 1, q); return; }
+  if (!ui) return; const c = document.querySelector('#voybus .vb-casa'); if (c.style.transform) lleva(c); if (M.celular || getComputedStyle(c).display === 'none') { c.style.visibility = ''; ui.tel.style.transform = ''; ui.tel.style.opacity = tramo(.5, 1, q); return; }
   if (!ui.H) { ui.tel.style.transform = ''; const h = c.getBoundingClientRect(), o = ui.tel.getBoundingClientRect(); ui.H = [h.left - o.left, h.top - o.top]; }
   c.style.visibility = 'hidden'; ui.tel.style.opacity = 1; ui.tel.style.transform = q < 1 ? `translate(${(ui.H[0] * (1 - q)).toFixed(1)}px,${(ui.H[1] * (1 - q)).toFixed(1)}px)` : '';
 };
