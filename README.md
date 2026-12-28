@@ -4,5 +4,8 @@ Portafolio de Juan José Gómez Vergara, estudiante de Ingeniería en Computaci�
 
 En línea: https://sinleeke.github.io
 
-Página estática: `index.html` con GSAP, Lenis y three.js desde CDN. Las fotos de rocas son de Wikimedia Commons
-(créditos al pie de la página). Clawd, el de la tarjeta de foreman, es la mascota de Claude Code, de Anthropic.
+Un solo conjunto de puntos se reordena al bajar y forma cada proyecto: 746 paraderos de Antofagasta, 447 butacas de un teatro, 628 peleas, las frecuencias de una canción y las muestras de una foto.
+
+Es una página estática sin paso de compilación: `index.html` y `sitio/` (módulos de JavaScript, canvas 2D y CSS, sin dependencias). Los textos están en `sitio/textos.js`, los colores en `sitio/colores.js` y cada proyecto en `sitio/escenas/`.
+
+Créditos: mapa de Antofagasta, © OpenStreetMap. Fotos de rocas de James St. John (CC BY 2.0), Shannon Heinle (CC0) y Jstuby (CC0), vía Wikimedia Commons. Letras Hanken Grotesk, Barlow, Figtree y Sora, con licencia OFL.

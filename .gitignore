@@ -1,3 +1,12 @@
 .impeccable/
 .taste-skill/
 .claude/
+.orquestar/logs/
+.orquestar/medicion/
+propuestas/*/capturas/
+node_modules/
+.orquestar/ola/
+pruebas/capturas/
+
+nube/.wrangler/
+nube/.dev.vars*

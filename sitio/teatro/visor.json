@@ -1,0 +1,434 @@
+{
+ "carpetas": {
+  "pc": "tex_pc",
+  "movil": "tex_movil"
+ },
+ "instanciada": "butaca",
+ "mira": {
+  "centro": [
+   0,
+   2.8,
+   1.5
+  ],
+  "asoma": {
+   "bajo": 0.68,
+   "lejos": 1.6,
+   "margen": 3
+  }
+ },
+ "tono": {
+  "archivo": "tono.png",
+  "minEV": -12,
+  "maxEV": 6
+ },
+ "exposicion": 0.2,
+ "vineta": 0.12,
+ "grano": 2,
+ "resplandor": {
+  "umbral": 1.1,
+  "fuerza": 0.12
+ },
+ "luces": [
+  {
+   "prefijo": "LuzFoco_",
+   "angulo": 50,
+   "borde": 0.72,
+   "hacia": {
+    "x": 0.55,
+    "y": 3.6,
+    "z": 0
+   },
+   "niebla": 0.08,
+   "largo": 6.2
+  },
+  {
+   "prefijo": "LuzCandileja_",
+   "angulo": 105,
+   "borde": 0.85,
+   "hacia": {
+    "x": 0.85,
+    "dy": 2.8,
+    "z": 0.25
+   }
+  },
+  {
+   "prefijo": "LuzSala_",
+   "brillo": 0.6
+  }
+ ],
+ "porOmision": {
+  "tipo": "liso",
+  "color": [
+   0.1,
+   0.07,
+   0.05
+  ],
+  "uv": [
+   1,
+   1
+  ],
+  "relieve": 0.5,
+  "rugosidad": 0.6,
+  "f0": 0.04,
+  "brillo": 0.6,
+  "luz": 1,
+  "variacion": 0.1
+ },
+ "materiales": {
+  "tablas": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "previo": [
+    0.2,
+    0.09,
+    0.03
+   ],
+   "col": "tablas_col",
+   "nr": "tablas_nr",
+   "uv": [
+    3.8,
+    2.8
+   ],
+   "girado": true,
+   "relieve": 0.85,
+   "rugosidad": 0,
+   "brillo": 0.5,
+   "variacion": 0.14
+  },
+  "madera": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "previo": [
+    0.03,
+    0.012,
+    0.007
+   ],
+   "col": "madera_col",
+   "nr": "madera_nr",
+   "uv": [
+    1,
+    1
+   ],
+   "relieve": 0.55,
+   "rugosidad": 0,
+   "brillo": 0.9,
+   "variacion": 0.18,
+   "luz": 1.25
+  },
+  "telon": {
+   "tipo": "tela",
+   "color": [
+    0.11,
+    0.011,
+    0.016
+   ],
+   "borde": [
+    0.35,
+    0.036,
+    0.046
+   ],
+   "nr": "velvet_nr",
+   "uv": [
+    2,
+    2
+   ],
+   "relieve": 0.45,
+   "rugosidad": 0,
+   "brillo": 0.12,
+   "velo": [
+    0.62,
+    0.09,
+    0.1
+   ],
+   "variacion": 0.08,
+   "relleno": {
+    "luz": [
+     1.5,
+     1.15,
+     0.85
+    ],
+    "centro": [
+     0,
+     0.2,
+     3.2
+    ],
+    "radio": [
+     6.6,
+     3,
+     3.6
+    ]
+   }
+  },
+  "butaca_tela": {
+   "tipo": "tela",
+   "color": [
+    0.12,
+    0.012,
+    0.018
+   ],
+   "borde": [
+    0.36,
+    0.04,
+    0.05
+   ],
+   "nr": "velvet_nr",
+   "uv": [
+    1.6,
+    1.6
+   ],
+   "relieve": 0.45,
+   "rugosidad": 0,
+   "brillo": 0.15,
+   "velo": [
+    0.62,
+    0.095,
+    0.11
+   ],
+   "variacion": 0.14
+  },
+  "foro": {
+   "tipo": "tela",
+   "color": [
+    0.055,
+    0.014,
+    0.017
+   ],
+   "borde": [
+    0.16,
+    0.038,
+    0.042
+   ],
+   "nr": "velvet_nr",
+   "uv": [
+    1.3,
+    1.3
+   ],
+   "relieve": 0.45,
+   "rugosidad": 0,
+   "brillo": 0.05,
+   "velo": [
+    0.3,
+    0.07,
+    0.07
+   ],
+   "variacion": 0.08,
+   "relleno": {
+    "luz": [
+     0.62,
+     0.44,
+     0.33
+    ],
+    "centro": [
+     0,
+     7.5,
+     1.6
+    ],
+    "radio": [
+     5.2,
+     2.5,
+     3.6
+    ]
+   }
+  },
+  "patas": {
+   "tipo": "tela",
+   "color": [
+    0.008,
+    0.008,
+    0.01
+   ],
+   "borde": [
+    0.024,
+    0.023,
+    0.026
+   ],
+   "nr": "velvet_nr",
+   "uv": [
+    1.6,
+    1.6
+   ],
+   "relieve": 0.45,
+   "rugosidad": 0,
+   "brillo": 0.04,
+   "velo": [
+    0.05,
+    0.048,
+    0.052
+   ],
+   "variacion": 0.05,
+   "relleno": {
+    "luz": [
+     0.7,
+     0.6,
+     0.5
+    ],
+    "centro": [
+     0,
+     3,
+     2
+    ],
+    "radio": [
+     7,
+     5,
+     4
+    ]
+   }
+  },
+  "alfombra": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "previo": [
+    0.04,
+    0.008,
+    0.008
+   ],
+   "col": "alfombra_col",
+   "nr": "alfombra_nr",
+   "uv": [
+    1.5,
+    1.5
+   ],
+   "relieve": 0.7,
+   "rugosidad": 0,
+   "brillo": 0.08,
+   "velo": [
+    0.45,
+    0.42,
+    0.4
+   ],
+   "variacion": 0.04
+  },
+  "oro": {
+   "tipo": "metal",
+   "color": [
+    0.7,
+    0.46,
+    0.15
+   ],
+   "nr": "metal_nr",
+   "uv": [
+    2.3,
+    2.3
+   ],
+   "relieve": 0.2,
+   "rugosidad": 0,
+   "brillo": 0.45,
+   "entorno": 0.45,
+   "variacion": 0.1
+  },
+  "bronce": {
+   "tipo": "metal",
+   "color": [
+    0.65,
+    0.46,
+    0.2
+   ],
+   "nr": "metal_nr",
+   "uv": [
+    2,
+    2
+   ],
+   "relieve": 0.2,
+   "rugosidad": 0.28,
+   "brillo": 0.8,
+   "entorno": 0.6,
+   "variacion": 0.2
+  },
+  "damasco": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "previo": [
+    0.05,
+    0.008,
+    0.009
+   ],
+   "col": "damasco_col",
+   "nr": "damasco_nr",
+   "uv": [
+    2.7,
+    2.7
+   ],
+   "relieve": 0.5,
+   "rugosidad": 0,
+   "brillo": 0.2,
+   "velo": [
+    0.12,
+    0.05,
+    0.045
+   ],
+   "variacion": 0.1,
+   "luz": 1.8
+  },
+  "yeso": {
+   "color": [
+    0.11,
+    0.052,
+    0.038
+   ],
+   "uv": [
+    1,
+    1
+   ],
+   "relieve": 0,
+   "rugosidad": 0.75,
+   "brillo": 0.2,
+   "variacion": 0.16,
+   "luz": 1.6
+  },
+  "metal_negro": {
+   "tipo": "metal",
+   "color": [
+    0.032,
+    0.032,
+    0.035
+   ],
+   "uv": [
+    2,
+    2
+   ],
+   "relieve": 0,
+   "rugosidad": 0.42,
+   "brillo": 0.6,
+   "entorno": 0.5
+  },
+  "aplique_luz": {
+   "tipo": "emisor",
+   "color": [
+    1.0,
+    0.74,
+    0.4
+   ],
+   "fuerza": 14
+  },
+  "foco_lente": {
+   "tipo": "emisor",
+   "color": [
+    1.0,
+    0.88,
+    0.68
+   ],
+   "fuerza": 30
+  },
+  "candileja_luz": {
+   "tipo": "emisor",
+   "color": [
+    1.0,
+    0.72,
+    0.36
+   ],
+   "fuerza": 16
+  }
+ }
+}

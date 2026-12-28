@@ -1,0 +1,8 @@
+/* La paleta del pincel: 12 colores y el gris, cada uno en 7 tonos, de claro a oscuro. Se calcula en OKLCH, así los tonos de una misma fila se ven igual de claros. */
+const TONOS = [.94, .86, .77, .67, .56, .44, .31], GRISES = [1, .87, .73, .59, .45, .31, .15];
+const COLOR = { rojo: 27, naranja: 50, ambar: 75, amarillo: 102, lima: 126, verde: 150, turquesa: 188, celeste: 228, azul: 262, violeta: 296, magenta: 330, rosado: 2 };
+const lineal = (L, C, H) => { const a = C * Math.cos(H * Math.PI / 180), b = C * Math.sin(H * Math.PI / 180), l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3; return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]; };
+const cabe = c => c.every(v => v > -.0005 && v < 1.0005), hex = c => '#' + c.map(v => Math.round(255 * Math.min(1, Math.max(0, v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055))).toString(16).padStart(2, '0')).join('');
+const vivo = (L, H) => { let a = 0, b = .32; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (cabe(lineal(L, m, H))) a = m; else b = m; } return hex(lineal(L, a * .96, H)); }; // el más vivo que una pantalla común puede mostrar
+export const PALETA = [...Object.entries(COLOR).map(([nombre, h]) => ({ nombre, tonos: TONOS.map(l => vivo(l, h)) })), { nombre: 'gris', tonos: GRISES.map(l => hex(lineal(l, 0, 0))) }];
+export const PAPEL = '#ffffff', FINO = 2, GORDO = 44; // la hoja es blanca en los dos temas: el dibujo se ve igual para todos
