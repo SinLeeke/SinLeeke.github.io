@@ -8,7 +8,24 @@
   color-scheme: light; scroll-snap-type: y mandatory;
 }
 [data-theme=dark] { color-scheme: dark; --fondo: #06263A; --tinta: #DDEEF7; --toque: #C8F477; } /* los de VoyBus en oscuro, para que no parta en claro */ html[data-size='1.25'] { font-size: 125%; } html[data-size='1.5'] { font-size: 150%; } /* solo la raíz: los botones de tamaño también llevan data-size */ [data-spacing=loose] { --li: 1.85; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* al girar el teléfono la letra no crece sola */
+html { background: var(--fondo); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* al girar el teléfono la letra no crece sola; el fondo en html tiñe el canal de la barra lateral en Windows */
+/* Barras de desplazamiento discretas que siguen los colores de cada pantalla */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--tinta) var(--sb-a, 26%), transparent); border: 2px solid transparent; background-clip: content-box; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--tinta) 48%, transparent); border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:active { background: var(--toque); border: 2px solid transparent; background-clip: content-box; }
+[data-contrast=high] ::-webkit-scrollbar-thumb { background: var(--tinta); }
+html::-webkit-scrollbar-track, #proyecto::-webkit-scrollbar-track { background: var(--fondo); }
+html.cargando { --sb-a: 0%; }
+.capturas ul::-webkit-scrollbar, .vi-lista::-webkit-scrollbar { height: 6px; }
+.capturas ul::-webkit-scrollbar-track, .vi-lista::-webkit-scrollbar-track { margin-inline: var(--lado); }
+.capturas ul::-webkit-scrollbar-thumb, .vi-lista::-webkit-scrollbar-thumb { border-width: 1px; }
+@supports not selector(::-webkit-scrollbar) {
+  html, #proyecto, .hojita, .capturas ul, .vi-lista, .uf-panel, .vb-pasajero, .ve-panel, .vb-lineas { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--tinta) 32%, transparent) transparent; }
+  [data-contrast=high] :is(html, #proyecto, .hojita, .capturas ul, .vi-lista, .uf-panel, .vb-pasajero, .ve-panel, .vb-lineas) { scrollbar-color: var(--tinta) var(--fondo); }
+}
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--fondo); color: var(--tinta); font: 400 var(--t4)/var(--li) 'Hanken Grotesk', 'Hanken respaldo', system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 .js.abierto { overflow: hidden; } .abierto main { padding-right: var(--sb); } .abierto #barra, .abierto #lista { right: var(--sb); }
@@ -63,6 +80,7 @@ main { position: relative; z-index: 1; }
 [data-theme=dark] .tel { --papel: #0D191F; --t: #F2F5EF; --gris: #B0BDC3; --accion: #C8F477; --en: #0D191F; --borde: #778A95; --sup: #21323C; --filo: #2B3C46; --espera: #F0C58A; --espera-f: #45351E; --bien: #A6E8C7; --bien-f: #1C3A33; --caja: #3A4C57; }
 [data-contrast=high] .tel { --papel: #FFFFFF; --t: #07141A; --gris: #27383E; --accion: #0B2A8F; --borde: #2E3D42; --filo: #5A6B70; --caja: #07141A; } [data-contrast=high][data-theme=dark] .tel { --papel: #050B0E; --t: #FFFFFF; --gris: #D4E0E6; --accion: #D6FF8A; --en: #050B0E; --borde: #A5B9C4; --filo: #617885; --caja: #617885; }
 .tel { width: 18.5rem; height: 36rem; padding: 8px; border-radius: 44px; background: var(--caja); color: var(--t); font: 400 .9375rem/1.4 Barlow, 'Hanken respaldo', sans-serif; } .tel-pantalla { height: 100%; padding-bottom: 16px; border-radius: 36px; background: var(--papel); overflow: hidden auto; scrollbar-width: none; }
+.tel-pantalla::-webkit-scrollbar { display: none; }
 .tel-barra { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 16px 16px 12px 20px; border-bottom: 1px solid var(--filo); background: var(--papel); } .tel-logo { width: 22px; height: 24px; fill: var(--accion); } .tel-barra b { font-size: 1.3125rem; font-weight: 700; font-style: italic; letter-spacing: -.06em; line-height: 1; } .tel-lugar { margin-left: auto; font-weight: 600; font-size: .8125rem; color: var(--gris); } .tel-yo { width: 32px; height: 32px; margin-left: 4px; fill: var(--papel); } .tel-yo circle { fill: var(--t); }
 .tel h3 { margin: 16px 16px 0; font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: 0; }
 .tel ul { display: grid; gap: 8px; margin: 12px 16px 0; min-height: 5.75rem; align-content: start; } .tel li { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 12px; border: 1px solid var(--filo); border-radius: 12px; transition: transform .4s var(--sale), opacity .3s; } .tel li > i { font-style: normal; font-weight: 600; } .tel li > em { font-style: normal; font-weight: 600; font-size: .8125rem; line-height: 1.5; padding: 0 8px; border-radius: 6px; background: var(--sup); color: var(--t); } .tel li > b { grid-column: 1 / 3; font-weight: 400; font-size: 1rem; line-height: 1.3; } .tel small { font-size: .8125rem; color: var(--gris); } .tel li > small { grid-column: 1 / 3; }
@@ -118,7 +136,7 @@ main { position: relative; z-index: 1; }
 @media (min-width: 768px) { .pasa-bajo #lista { background: var(--velo); backdrop-filter: blur(20px) saturate(1.4); } } /* el texto que pasa por debajo no se lee encima de la lista */
 @media (min-width: 768px) and (min-height: 501px) { /* letra grande: el panel del pasajero deja libres el acercar y el teléfono del conductor. Acostado tiene su propio ancho */
   html:is([data-size='1.25'], [data-size='1.5']) .vb-pasajero { width: min(36rem, 100% - 2 * var(--lado) - 25rem); max-height: calc(100svh - 9.5rem - var(--cab, var(--barra)) - 88px); overflow-y: auto; } html:is([data-size='1.25'], [data-size='1.5']) :is(.vb-cabeza, .vb-fila) { flex-wrap: wrap; } html:is([data-size='1.25'], [data-size='1.5']) .vb-fila > select { flex: 1 0 100%; }
-  html:is([data-size='1.25'], [data-size='1.5']) .vb-lineas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 6px 8px 8px; margin: -6px 0 0 -8px; } html:is([data-size='1.25'], [data-size='1.5']) .vb-lineas button { flex: none; } } /* las líneas en una sola fila que se desliza, para que el panel no las tape */
+  html:is([data-size='1.25'], [data-size='1.5']) .vb-lineas { flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px 8px; margin: -6px 0 0 -8px; } html:is([data-size='1.25'], [data-size='1.5']) .vb-lineas button { flex: none; } } /* las líneas en una sola fila que se desliza, para que el panel no las tape */
 
 /* ---------- pantallas medianas y celular ---------- */
 @media (max-width: 1360px) { #menu { gap: 0; } } @media (max-width: 1180px) { .quien p { display: none; } }
@@ -130,7 +148,8 @@ main { position: relative; z-index: 1; }
   #lista { display: none; } #ajustes .par + .fila { border-top: 1px solid var(--raya); }
   #voybus .texto, #voybus:not(.sin-tel) .texto { margin: 0; width: 100%; padding: 56px var(--lado) calc(var(--pie) + 16px); background: linear-gradient(transparent, var(--fondo) 64px); }
   #barra::before { content: ''; position: absolute; inset: 0 0 -24px; z-index: -1; background: linear-gradient(var(--fondo) calc(100% - 24px), transparent); pointer-events: none; } [data-size='1.25'] #barra, [data-size='1.5'] #barra { position: absolute; } /* con letra grande el nombre se va con la página y no le quita pantalla */ .abierto #barra::before { display: none; } .texto > * + * { margin-top: 12px; } .texto > .acciones { margin-top: 16px; } .boton, .enlace { min-height: 48px; }
-  #voybus .marco { margin: calc(var(--cab, 5rem) - 8px) 0 -4rem; min-height: 20rem; } .vb-casa { left: var(--lado); right: auto; bottom: auto; top: calc(var(--cab, 5rem) + 16px); height: auto; overflow: visible; } .vb-casa .tel { width: 11rem; height: auto; padding: 5px; border-radius: 30px; } .vb-casa .tel-pantalla { border-radius: 25px; padding-bottom: 12px; } .vb-casa .tel-barra { padding: 12px 12px 8px 14px; } .vb-casa .tel-logo { width: 18px; height: 20px; } .vb-casa .tel-barra b { font-size: 1.125rem; } .vb-casa .tel-yo { width: 24px; height: 24px; margin-left: auto; } .tel-lugar, .tel .vacio span { display: none; } .vb-casa .tel h3 { margin: 12px 12px 0; font-size: 1.0625rem; } .vb-casa .tel ul { margin: 8px 12px 0; min-height: 8.25rem; } .vb-casa .tel li { padding: 10px; } .vb-casa .tel li > b { font-size: .9375rem; } .vb-casa .tel li:nth-child(n+2), .vb-casa .tel-servicio { display: none; }
+  #voybus .marco { margin: calc(var(--cab, 5rem) - 8px) 0 -4rem; min-height: 20rem; } .vb-casa { left: var(--lado); right: auto; bottom: auto; top: calc(var(--cab, 5rem) + 16px); height: auto; overflow: visible; } .vb-casa .tel { width: 11rem; height: auto; padding: 5px; border-radius: 30px; } .vb-casa .tel-pantalla { border-radius: 25px; padding-bottom: 12px; } .vb-casa .tel-pantalla::-webkit-scrollbar { display: none; }
+.tel-barra { padding: 12px 12px 8px 14px; } .vb-casa .tel-logo { width: 18px; height: 20px; } .vb-casa .tel-barra b { font-size: 1.125rem; } .vb-casa .tel-yo { width: 24px; height: 24px; margin-left: auto; } .tel-lugar, .tel .vacio span { display: none; } .vb-casa .tel h3 { margin: 12px 12px 0; font-size: 1.0625rem; } .vb-casa .tel ul { margin: 8px 12px 0; min-height: 8.25rem; } .vb-casa .tel li { padding: 10px; } .vb-casa .tel li > b { font-size: .9375rem; } .vb-casa .tel li:nth-child(n+2), .vb-casa .tel-servicio { display: none; }
   .dos, .dos.vuelta { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: calc(var(--cab, 5rem) + 8px) var(--lado) calc(var(--pie) + 16px); } .dos > .marco { order: -1; flex: 1; min-height: 18rem; } .dos > .texto { max-width: none; }
   .alta > .texto { order: 0; margin: 0 var(--lado); padding: 0 0 calc(var(--pie) + 16px); width: auto; } .alta > .marco { margin: calc(var(--cab, 5rem) + 8px) 0 16px; min-height: 18rem; }
   .capturas.anchas li { width: 84vw; }
@@ -143,14 +162,19 @@ main { position: relative; z-index: 1; }
   @starting-style { .hojita:popover-open { transform: translateY(100%); opacity: 1; } .hojita:popover-open::backdrop { opacity: 0; } }
   .asa { display: block; height: 32px; margin: 0 -20px; touch-action: none; position: relative; } .asa::after { content: ''; position: absolute; left: calc(50% - 20px); top: 12px; width: 40px; height: 5px; border-radius: 3px; background: var(--raya); }
   .abierto .quien p { visibility: hidden; } .abierto #barra .quien { opacity: 0; pointer-events: none; } .abierto #barra { background: none; backdrop-filter: none; }
-  #volver { left: 8px; top: 8px; } .vb-lineas { left: 0; right: 0; top: 60px; flex-wrap: nowrap; overflow-x: auto; padding: 4px 16px 8px; scrollbar-width: none; } .vb-lineas button { flex: none; }
+  #volver { left: 8px; top: 8px; } .vb-lineas { left: 0; right: 0; top: 60px; flex-wrap: nowrap; overflow-x: auto; padding: 4px 16px 8px; scrollbar-width: none; } .vb-lineas::-webkit-scrollbar { display: none; } .vb-lineas button { flex: none; }
   #hoja { margin-top: calc(-4rem - var(--pie)); padding-top: 24px; padding-bottom: calc(var(--pie) + 48px); border-radius: 24px 24px 0 0; } #hoja header, .cuerpo section { grid-template-columns: 1fr; } #hoja header .t5 { grid-column: 1; } .cuerpo { margin-top: 40px; } .cuerpo section { padding: 32px 0; } .capturas { padding-top: 32px; } .capturas ul { gap: 16px; } .capturas li { width: 15rem; }
-  .vb-pasajero { left: 0; bottom: calc(var(--pie) + 3rem); width: 100%; padding: 16px var(--lado) 32px; border-radius: 0; box-shadow: none; } .vb-tel { left: 8px; right: 8px; bottom: calc(var(--pie) + 3rem + var(--vb-form, 12.25rem)); top: auto; } .vb-pasajero [data-estado] { display: block; min-height: 2lh; } #ventana .tel { width: 100%; height: auto; padding: 4px; border-radius: 24px; } #ventana .tel-pantalla { border-radius: 20px; padding-bottom: 8px; } #ventana .tel-barra { padding: 8px 12px; } #ventana .tel-lugar { display: block; } #ventana .tel-yo, #ventana .tel h3, #ventana .tel-servicio, #ventana .tel li:nth-child(n+2), #ventana .tel li > small { display: none; } #ventana .tel ul { margin: 8px 8px 0; min-height: 0; } #ventana .tel li:not(.vacio) { grid-template-columns: auto 1fr auto; gap: 4px 8px; padding: 8px 12px; } #ventana .tel li > em { justify-self: start; } #ventana .tel li > b { grid-area: 2 / 1 / 3 / 3; } #ventana .tel li button { grid-area: 1 / 3 / 3; width: auto; margin: 0; }
+  .vb-pasajero { left: 0; bottom: calc(var(--pie) + 3rem); width: 100%; padding: 16px var(--lado) 32px; border-radius: 0; box-shadow: none; } .vb-tel { left: 8px; right: 8px; bottom: calc(var(--pie) + 3rem + var(--vb-form, 12.25rem)); top: auto; } .vb-pasajero [data-estado] { display: block; min-height: 2lh; } #ventana .tel { width: 100%; height: auto; padding: 4px; border-radius: 24px; } #ventana .tel-pantalla { border-radius: 20px; padding-bottom: 8px; } #ventana .tel-pantalla::-webkit-scrollbar { display: none; }
+.tel-barra { padding: 8px 12px; } #ventana .tel-lugar { display: block; } #ventana .tel-yo, #ventana .tel h3, #ventana .tel-servicio, #ventana .tel li:nth-child(n+2), #ventana .tel li > small { display: none; } #ventana .tel ul { margin: 8px 8px 0; min-height: 0; } #ventana .tel li:not(.vacio) { grid-template-columns: auto 1fr auto; gap: 4px 8px; padding: 8px 12px; } #ventana .tel li > em { justify-self: start; } #ventana .tel li > b { grid-area: 2 / 1 / 3 / 3; } #ventana .tel li button { grid-area: 1 / 3 / 3; width: auto; margin: 0; }
   .vb-zoom { right: 8px; bottom: auto; top: 128px; } .vb-seguir { left: 8px; right: auto; top: 128px; bottom: auto; }
 }
 @media (max-height: 760px) and (min-width: 768px) { :root { --t1: clamp(2.75rem, 1.6rem + 3vw, 4.5rem); } #voybus .marco { margin-bottom: 1rem; } .vb-casa { height: 18rem; } }
 @media (max-height: 560px) { #lista { display: none; } :root { --pie: 1rem; } } @media (max-height: 560px) and (max-width: 767px) { :root { --pie: calc(4rem + env(safe-area-inset-bottom)); } }
-.cambia, .cambia * { transition: background-color .3s, color .3s !important; }
+.cambia, .cambia * { transition: background-color .38s, color .38s, border-color .38s, fill .38s, stroke .38s !important; }
+html.tema-viaja::view-transition-old(root), html.tema-viaja::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.tema-viaja::view-transition-old(root) { z-index: 1; }
+html.tema-viaja::view-transition-new(root) { z-index: 2; animation: tema-ola .5s var(--hoja) both; }
+@keyframes tema-ola { from { clip-path: circle(0px at var(--tx, 50%) var(--ty, 50%)); } to { clip-path: circle(var(--tr, 150vmax) at var(--tx, 50%) var(--ty, 50%)); } }
 [data-motion=reduce] *, [data-motion=reduce] *::before, [data-motion=reduce] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } [data-motion=reduce] .hojita { transform: none; }
 @media (prefers-reduced-transparency: reduce) { :root { --velo: var(--fondo); } }
 @media print { #puntos, #menu, #lista { display: none; } }
@@ -159,15 +183,17 @@ main { position: relative; z-index: 1; }
 @media (min-width: 768px) and (max-height: 660px) { /* la hoja asoma menos, para que los paneles quepan enteros */
   #hoja { margin-top: -5.5rem; padding-top: 24px; }
   .vb-pasajero { bottom: 6.5rem; padding: 16px 24px; } .vb-zoom, .vb-seguir { bottom: 7rem; }
-  #ventana .tel { height: min(34rem, 100svh - var(--cab, var(--barra)) - 5.5rem - 16px); } #ventana .tel h3 { margin-top: 8px; font-size: 1.125rem; } #ventana .tel ul { margin-top: 8px; min-height: 0; } #ventana .tel li { padding: 8px 12px; } #ventana .tel-barra { padding-block: 8px; } #ventana .tel-servicio { margin-top: 8px; padding: 8px 12px; } #ventana .tel-servicio > [data-actual] { min-height: 0; } #ventana .tel-boton { min-height: 44px; margin-top: 4px; } #ventana .tel-pantalla { padding-bottom: 8px; }
+  #ventana .tel { height: min(34rem, 100svh - var(--cab, var(--barra)) - 5.5rem - 16px); } #ventana .tel h3 { margin-top: 8px; font-size: 1.125rem; } #ventana .tel ul { margin-top: 8px; min-height: 0; } #ventana .tel li { padding: 8px 12px; } #ventana .tel-pantalla::-webkit-scrollbar { display: none; }
+.tel-barra { padding-block: 8px; } #ventana .tel-servicio { margin-top: 8px; padding: 8px 12px; } #ventana .tel-servicio > [data-actual] { min-height: 0; } #ventana .tel-boton { min-height: 44px; margin-top: 4px; } #ventana .tel-pantalla { padding-bottom: 8px; }
   #contacto { gap: 32px; padding-block: calc(var(--barra) + 8px) calc(var(--pie) + 8px); } #contacto h2.t1 { font-size: var(--t2); } #contacto .texto > * + * { margin-top: 8px; } #contacto .texto > .cierre { margin-top: 16px; gap: 16px; } #contacto .filas { margin-top: 4px; } #contacto .filas a { min-height: 44px; }
 }
 @media (min-width: 768px) and (max-height: 500px) { /* acostado: sin el menú mientras el proyecto está abierto; la figura a un lado y los controles al otro */
   .js.abierto { --cab: 1px !important; } .js.abierto main { --cab: var(--barra); } .abierto #barra { visibility: hidden; } /* la portada de atrás conserva su alto: si cambia, el dibujo queda corrido */
   #hoja { margin-top: -3.5rem; padding-top: 16px; }
   #volver { left: var(--izq); top: 8px; }
-  .vb-lineas { left: calc(var(--izq) + 112px); right: calc(var(--lado) + min(18rem, 296px) + 16px); top: 0; gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding: 8px 8px; scrollbar-width: none; } .vb-lineas button { flex: none; } .vb-lineas button { min-width: 44px; }
-  .vb-tel { top: 8px; } #ventana .tel { width: min(18rem, 296px); height: calc(100svh - 3.5rem - 16px); } #ventana .tel h3, #ventana .tel-yo, #ventana .tel li > small, #ventana .tel li:nth-child(n+2) { display: none; } #ventana .tel li:not(.vacio) { grid-template-columns: auto 1fr; } #ventana .tel li > em { justify-self: start; } #ventana .tel-barra { padding-block: 4px; }
+  .vb-lineas { left: calc(var(--izq) + 112px); right: calc(var(--lado) + min(18rem, 296px) + 16px); top: 0; gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding: 8px 8px; scrollbar-width: none; } .vb-lineas::-webkit-scrollbar { display: none; } .vb-lineas button { flex: none; } .vb-lineas button { min-width: 44px; }
+  .vb-tel { top: 8px; } #ventana .tel { width: min(18rem, 296px); height: calc(100svh - 3.5rem - 16px); } #ventana .tel h3, #ventana .tel-yo, #ventana .tel li > small, #ventana .tel li:nth-child(n+2) { display: none; } #ventana .tel li:not(.vacio) { grid-template-columns: auto 1fr; } #ventana .tel li > em { justify-self: start; } #ventana .tel-pantalla::-webkit-scrollbar { display: none; }
+.tel-barra { padding-block: 4px; }
   .vb-pasajero { left: var(--izq); bottom: 4rem; width: calc(100% - min(18rem, 296px) - var(--lado) - var(--izq) - 16px); max-height: calc(100svh - 4rem - 120px); overflow-y: auto; padding: 12px 16px; } .vb-fila { margin: 8px 0; }
   .vb-zoom { left: var(--izq); right: auto; top: 60px; bottom: auto; display: flex; } .vb-zoom button { min-width: 44px; min-height: 44px; }
   .vb-seguir { left: var(--izq); right: auto; top: 112px; bottom: auto; min-height: 44px; }
@@ -199,3 +225,18 @@ html.intro.intro-sale #barra { transition: opacity .4s var(--sale) .1s; }
 html.intro.intro-sale #lista { transition: opacity .4s var(--sale) .14s; }
 html.intro.intro-corta #voybus :is(.texto, .vb-casa) { transition: opacity .22s var(--sale), transform .24s var(--sale); }
 html.intro.intro-corta :is(#barra, #lista) { transition: opacity .2s var(--sale); }
+/* ---------- pantalla de carga inicial y en direcciones directas ---------- */
+#carga { display: none; }
+html.cargando #carga { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--fondo); color: var(--tinta); overflow: hidden; }
+html.cargando.carga-viva #carga { background: transparent; }
+html.cargando.carga-sale #carga { pointer-events: none; }
+#carga-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cg-capa { position: relative; z-index: 1; display: grid; justify-items: center; align-items: center; width: 100%; height: 100%; padding: 24px var(--lado); pointer-events: none; }
+.cg-num { font-size: clamp(3rem, 2.2rem + 3.2vw, 4.75rem); font-weight: 600; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; transition: opacity .22s var(--sale), transform .24s var(--sale); }
+.cg-pie { position: absolute; left: var(--lado); right: var(--lado); bottom: max(32px, calc(env(safe-area-inset-bottom) + 24px)); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 16px; text-align: center; transition: opacity .22s var(--sale), transform .24s var(--sale); }
+.cg-nombre { font-size: var(--t4); font-weight: 600; letter-spacing: -.01em; }
+.cg-estado { padding-left: 16px; border-left: 1px solid var(--raya); font-size: var(--t5); color: var(--suave); }
+@media (max-width: 520px) { .cg-pie { flex-direction: column; align-items: center; gap: 4px; } .cg-estado { padding-left: 0; border-left: 0; } }
+html.cargando.carga-sale .cg-num { opacity: 0; transform: scale(.86); }
+html.cargando.carga-sale .cg-pie { opacity: 0; transform: translateY(12px); }
+[data-motion=reduce] #carga { display: none !important; }

@@ -90,7 +90,7 @@ const largo = (txt, peso = 600) => { const k = peso + txt; let w = ANCHOS.get(k)
 let nuevas = 0; // de a dos por cuadro: como van apareciendo de a poco, no se nota
 function rotula(c, txt, peso, color, halo = '', px = 15) {
   const k = [txt, peso, color, halo, px].join('|'); let q = LETRAS.get(k);
-  if (!q) { if (halo && ++nuevas > 2) return; if (LETRAS.size > 160) LETRAS.clear(); const e = document.createElement('canvas'), w = Math.ceil(largo(txt, peso) * px / 15) + 12, h = Math.ceil(px * 1.7); e.width = w * 2; e.height = h * 2; const g = e.getContext('2d'); g.scale(2, 2); g.font = letra(peso, px); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (halo) { g.lineWidth = 5; g.strokeStyle = halo; g.strokeText(txt, w / 2, h / 2); } g.fillStyle = color; g.fillText(txt, w / 2, h / 2); LETRAS.set(k, q = { e, w, h }); }
+  if (!q) { if (halo && !M.repintando && ++nuevas > 2) return; if (LETRAS.size > 160) LETRAS.clear(); const e = document.createElement('canvas'), w = Math.ceil(largo(txt, peso) * px / 15) + 12, h = Math.ceil(px * 1.7); e.width = w * 2; e.height = h * 2; const g = e.getContext('2d'); g.scale(2, 2); g.font = letra(peso, px); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (halo) { g.lineWidth = 5; g.strokeStyle = halo; g.strokeText(txt, w / 2, h / 2); } g.fillStyle = color; g.fillText(txt, w / 2, h / 2); LETRAS.set(k, q = { e, w, h }); }
   c.drawImage(q.e, -q.w / 2, -q.h / 2, q.w, q.h);
 }
 document.fonts.addEventListener('loadingdone', () => { LETRAS.clear(); ANCHOS.clear(); M.pide(); });

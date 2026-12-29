@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hRv+DQtAhALbHRsgwAUCzcf2Hj4JOOs+l+F50osX/Lg=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://cielo.sinleeke.workers.dev; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-g8SEAUnHzhhF8Y9QafdpLTaDBEFtbfkwAPIVZwt0ZwM=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://cielo.sinleeke.workers.dev; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Juan José Gómez Vergara · Portafolio</title>
 <meta name="description" content="Estudiante de Ingeniería en Computación. Aquí puedes ver y probar mis proyectos.">
@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="sitio/escenas/visitas.css">
 <link rel="modulepreload" href="sitio/sitio.js">
 <link rel="modulepreload" href="sitio/motor.js">
+<link rel="modulepreload" href="sitio/carga.js">
 <link rel="modulepreload" href="sitio/intro.js">
 <link rel="modulepreload" href="sitio/trama.js">
 <link rel="modulepreload" href="sitio/idioma.js">
@@ -40,21 +41,35 @@
 <link rel="modulepreload" href="sitio/escenas/voybus.js">
 <link rel="modulepreload" href="sitio/datos/voybus.js">
 <script>
-/* Antes de pintar: tema, idioma y accesibilidad guardados */
+/* Antes de pintar: tema, idioma, colores de la dirección y accesibilidad guardados */
 (function(){var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('jj-prefs')||'{}')}catch(e){}
 d.dataset.theme=s.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 d.dataset.contrast=s.contrast||(matchMedia('(prefers-contrast: more)').matches?'high':'normal');
 d.dataset.links=s.links||'normal';d.dataset.spacing=s.spacing||'normal';d.dataset.size=s.size||1;
 d.dataset.motion=s.motion||(matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'normal');
 var l=s.lang||((navigator.language||'es').slice(0,2)==='en'?'en':'es');d.dataset.lang=l;d.lang=l;d.classList.add('js');
-/* Intro solo la primera vez por visita, sin # ni movimiento reducido ni volver con atrás; si el JS tarda, se suelta sola */
+/* Colores de la sección a la que apunta la dirección (#divine, #abrir-divine, etc.) para que la pantalla de carga parta en su tono */
+var dest=location.hash.replace(/^#(abrir-)?/,''),osc=d.dataset.theme==='dark',pal=d.dataset.contrast==='high'?(osc?['#000000','#FFFFFF','#8CCBFF']:['#FFFFFF','#000000','#003E8A']):({voybus:osc?['#06263A','#DDEEF7','#C8F477']:['#B9E0F5','#0B2A3A','#123FC4'],divine:osc?['#2E0206','#FFF1E0','#FFD21F']:['#8B0000','#FFF6E9','#FFD21F'],ufc:osc?['#15100D','#F6EEDF','#FF4351']:['#F2E8D5','#141210','#C40A26'],velo:osc?['#041838','#F1F6FF','#4FF08E']:['#0B4FB3','#F4F8FF','#8DFFB4'],rocas:osc?['#27170A','#FBEFDD','#5FE3B0']:['#E9CFA6','#241609','#00674A'],algo:osc?['#00362A','#EAF8F1','#FFC94D']:['#00674A','#FFFFFF','#FFC94D'],sobre:osc?['#141B47','#E6EAFF','#FF9E66']:['#CBD6FF','#141C45','#A32E00'],visitas:osc?['#372300','#FFF3CB','#FFCF33']:['#FFD84F','#231B00','#4B22B0'],contacto:osc?['#053322','#DFF8E9','#FF93B5']:['#B5F0CB','#05301F','#A3114C']})[dest];
+if(pal){d.style.setProperty('--fondo',pal[0]);d.style.setProperty('--tinta',pal[1]);d.style.setProperty('--toque',pal[2]);d.style.backgroundColor=pal[0]}
+/* Pantalla de carga al entrar (también en direcciones directas) e intro de puntos la primera vez; con movimiento reducido o volver atrás se salta */
 var vista=0,nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;try{vista=sessionStorage.getItem('jj-intro')==='1'}catch(e){}
-if(!vista&&d.dataset.motion!=='reduce'&&location.hash.length<=1&&nav!=='back_forward'){d.classList.add('intro');window.__introFin=setTimeout(function(){d.classList.remove('intro')},1500)}
+if(d.dataset.motion!=='reduce'&&nav!=='back_forward'){d.classList.add('cargando');window.__cargaFin=setTimeout(function(){d.classList.remove('cargando','carga-viva','carga-sale')},6500)}
+if(!vista&&d.dataset.motion!=='reduce'&&location.hash.length<=1&&nav!=='back_forward'){d.classList.add('intro');window.__introFin=setTimeout(function(){d.classList.remove('intro')},7000)}
 /* Los cortes de ancho crecen con la letra: con A++ un 1024 se arma como celular, igual que con el zoom. Los de alto no: achican textos. Acostado no se escala, ya está ajustado aparte. El max-width se calcula desde el píxel siguiente, para que no quede un ancho que no entra ni en max ni en min */
 (window.cortes=function(){var k=innerHeight>500?(+d.dataset.size||1):1;[].forEach.call(document.styleSheets,function(h){try{[].forEach.call(h.cssRules,function(r){if(!r.media)return;var o=r.corte||(r.corte=r.media.mediaText),n=k==1?o:o.replace(/(max-|min-)(width: )([\d.]+)px/g,function(_,m,a,v){return m+a+(m=='max-'?(+v+1)*k-.02:v*k)+'px'});if(r.media.mediaText!==n)r.media.mediaText=n})}catch(e){}});return k})()})()
 </script>
 </head>
 <body>
+<div id="carga" role="status" aria-live="polite" data-t-aria="carga.pagina" aria-label="Cargando el portafolio">
+  <canvas id="carga-lienzo" aria-hidden="true"></canvas>
+  <div class="cg-capa">
+    <p class="cg-num" aria-hidden="true">00</p>
+    <div class="cg-pie">
+      <p class="cg-nombre">Juan José Gómez Vergara</p>
+      <p class="cg-estado"><span data-t="carga.pagina">Cargando el portafolio</span></p>
+    </div>
+  </div>
+</div>
 <a class="salta" href="#contenido" data-t="saltar">Saltar al contenido</a>
 <canvas id="trama" aria-hidden="true"></canvas>
 <canvas id="puntos" aria-hidden="true"></canvas>

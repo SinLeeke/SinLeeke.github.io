@@ -32,7 +32,7 @@ const vista = new Resorte(0, .85), mira = new Resorte(0, .4), ojo = [0, 1, 2].ma
 const zum = new Resorte(1, .5), zx = new Resorte(0, .5), zy = new Resorte(0, .5); // el plano de cerca, para elegir con el dedo: cuánto se acerca y qué punto del plano queda al centro
 const sale1 = new Float32Array(n), vendida = new Uint8Array(n), apaga = new Float32Array(n), brilla = new Float32Array(n), crece = new Float32Array(n); // por butaca: si ya apareció, si se vendió, cuánto se apagó, el destello y cuánto crece
 const caja = { x: new Float32Array(n), y: new Float32Array(n), w: new Float32Array(n), h: new Float32Array(n), r: new Float32Array(n) };
-let G = null, ui = null, K = 0, C = null, haz = null, tira = null, tarima = null, telon = null;
+let G = null, ui = null, K = 0, C = null, haz = null, tira = null, tarima = null, telon = null, dejaCarga = null;
 const BUENA = BUTACAS.reduce((m, b, i) => VENDIDAS.has(i) || b.lado ? m : m < 0 || Math.abs(b.p[0]) + Math.abs(b.p[2] - 11) * .5 < Math.abs(BUTACAS[m].p[0]) + Math.abs(BUTACAS[m].p[2] - 11) * .5 ? i : m, -1); // la mejor que queda libre: a esa butaca llega la micro
 const libre = i => !vendida[i], enVista = () => vista.v * suave(tramo(0, .9, K));
 
@@ -71,7 +71,9 @@ function mideAbierto() {
   G.h = { x: izq / 2, y: (y0 + abajo) / 2, w: izq, h: abajo - y0 }; if (ui) { ui.plano.style.width = `${izq}px`; ui.plano.style.height = `${abajo}px`; } acomoda();
   G.v = { x: izq / 2, y: cel ? abajo / 2 : (cab + abajo) / 2, h: bajo ? abajo : M.altoLienzo, bajo, F: (cel ? abajo : abajo - cab) / 2 / Math.tan(30 * RAD) }; // 60° de campo en el espacio libre
   const pieV = bajo ? abajo : (document.querySelector('#ventana')?.clientHeight || M.alto) - M.asoma(); // la sala en 3D se centra en lo que no tapan el menú, el panel ni la hoja
-  sala3d.centra(izq / 2, (cab + pieV) / 2, izq, Math.max(160, pieV - cab));
+  const cx3d = izq / 2, cy3d = (cab + pieV) / 2;
+  sala3d.centra(cx3d, cy3d, izq, Math.max(160, pieV - cab));
+  if (ui?.carga) { ui.carga.style.setProperty('--dv-cx', `${cx3d.toFixed(1)}px`); ui.carga.style.setProperty('--dv-cy', `${cy3d.toFixed(1)}px`); }
 }
 /* El plano de cerca. En pantallas táctiles las butacas quedan a unos 8 px una de otra: al tocar la sala se acerca hasta que cada una se puede tocar sola */
 const PASO = 19, TACTIL = matchMedia('(pointer: coarse)'), deCerca = () => Math.max(1, 36 / (PASO * G.b.s)), masCerca = () => Math.max(1, 60 / (PASO * G.b.s)); // PASO: lo que separa dos butacas en el plano
@@ -112,9 +114,17 @@ function vacia() { [sale1, vendida, apaga, brilla, crece].forEach(v => v.fill(0)
 /* La sala en 3D: se pide recién al querer mirar desde la butaca */
 function pide3d() {
   const v = document.querySelector('#ventana-dentro'); if (!v || M.abierta !== 'divine') return;
-  sala3d.pide({ donde: v, etiqueta: t('divine.demo.ver'), butacas: BUTACAS, sala: SALA, butaca: () => S.sel, quieto, teclas: document.querySelector('#ventana'), avisa: () => M.pide() }); mideAbierto();
+  sala3d.pide({ donde: v, etiqueta: t('divine.demo.ver'), butacas: BUTACAS, sala: SALA, butaca: () => S.sel, quieto, teclas: document.querySelector('#ventana'), avisa: () => { actualizaCarga3d(); M.pide(); } }); mideAbierto(); actualizaCarga3d();
 }
-const pon3d = () => sala3d.muestra(llega.v * suave(tramo(.26, .88, enVista())));
+function actualizaCarga3d(p = sala3d.progreso()) {
+  if (!ui?.carga) return;
+  const muestra = M.abierta === 'divine' && S.vista && !sala3d.lista();
+  ui.carga.hidden = !muestra;
+  if (!muestra) return;
+  ui.carga.style.setProperty('--dv-p', limita(p).toFixed(4));
+  ui.cargaPct.textContent = `${Math.round(limita(p) * 100)} %`;
+}
+const pon3d = () => { sala3d.muestra(llega.v * suave(tramo(.26, .88, enVista()))); if (ui?.carga && ui.carga.hidden !== !(M.abierta === 'divine' && S.vista && !sala3d.lista())) actualizaCarga3d(); };
 function elige(i) { if (vendida[i]) { S.habla = true; di('ocupada', i); return; } S.sel = i; S.habla = true; di('elige', i); sienta(); panel(); M.pide(); }
 function sienta() { // la cámara va a la butaca elegida; si todavía se ve el plano, ya está ahí
   if (S.sel < 0) return; const p = BUTACAS[S.sel].p, a = [p[0], p[1] + SALA.ojos, p[2]]; ojo.forEach((r, j) => { r.meta = a[j]; if (vista.v < .02 || quieto()) r.fija(a[j]); });
@@ -431,16 +441,17 @@ export default escena;
 /* ---------- el proyecto abierto ---------- */
 const flecha = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d < 0 ? 'M10 3 5 8l5 5' : 'm6 3 5 5-5 5'}"/></svg>`;
 escena.monta = ({ ventana, hoja }) => {
-  ventana.innerHTML = `<div class="dv-plano" hidden><button type="button" class="dv-lejos" data-dv="lejos" data-control data-t-aria="divine.demo.plano" inert><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/></svg></button></div><div class="dv-panel" data-control data-solido>
+  ventana.innerHTML = `<div class="dv-carga" hidden aria-live="polite"><span class="dv-carga-txt" data-t="divine.demo.cargando"></span><b class="dv-carga-pct">0 %</b><i><i></i></i></div><div class="dv-plano" hidden><button type="button" class="dv-lejos" data-dv="lejos" data-control data-t-aria="divine.demo.plano" inert><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/></svg></button></div><div class="dv-panel" data-control data-solido>
     <header><h3 data-t="divine.demo.obra"></h3><p class="t5" data-t="divine.demo.obraNota"></p></header>
     <div class="dv-butaca"><p class="dv-cual"></p><p class="dv-donde t5"></p><div class="dv-pasa"><button type="button" data-dv="antes" data-t-aria="divine.demo.antes">${flecha(-1)}</button><button type="button" data-dv="despues" data-t-aria="divine.demo.despues">${flecha(1)}</button></div></div>
     <div class="dv-datos"><label><span class="t5" data-t="divine.demo.zona"></span><select><option value="" disabled hidden data-t="divine.e.abre"></option>${ZONAS.map(([z]) => `<option value="${z}" data-t="divine.zonas.${z}"></option>`).join('')}</select></label><div><span class="t5" data-t="divine.demo.precio"></span><b class="dv-precio"></b></div></div>
     <div class="dv-botones"><button type="button" class="dv-ver"></button><button type="button" class="boton"></button></div>
     <div class="dv-pie"><ul class="dv-leyenda t5"><li data-t="divine.demo.libre"></li><li data-t="divine.demo.vendida"></li><li data-t="divine.demo.tuya"></li></ul><div class="dv-plazo" hidden><span class="t5" data-t="divine.demo.queda"></span><span class="dv-reloj" role="timer" aria-live="off"></span><i><i></i></i></div></div>
-    <p class="estado"><span data-estado="divine" aria-live="polite"></span> <span class="dv-nota" data-t="divine.simulada"></span></p></div>`;
+    <p class="estado"><span data-estado="divine" aria-live="polite"></span> <span class="dv-guia" data-t="divine.demo.guia" hidden></span> <span class="dv-nota" data-t="divine.simulada"></span></p></div>`;
   hoja.innerHTML = hojaDe('divine', { capturas: ['mapa', 'vista', 'cartelera', 'pago', 'entrada'], ancho: 1200, alto: 750 });
-  const $ = s => ventana.querySelector(s); ui = { plano: $('.dv-plano'), lejos: $('.dv-lejos'), nota: $('.dv-nota'), panel: $('.dv-panel'), cual: $('.dv-cual'), donde: $('.dv-donde'), zona: $('select'), precio: $('.dv-precio'), ver: $('.dv-ver'), toma: $('.dv-botones .boton'), leyenda: $('.dv-leyenda'), plazo: $('.dv-plazo'), reloj: $('.dv-reloj'), barra: $('.dv-plazo i i') };
+  const $ = s => ventana.querySelector(s); ui = { carga: $('.dv-carga'), cargaPct: $('.dv-carga-pct'), plano: $('.dv-plano'), lejos: $('.dv-lejos'), guia: $('.dv-guia'), nota: $('.dv-nota'), panel: $('.dv-panel'), cual: $('.dv-cual'), donde: $('.dv-donde'), zona: $('select'), precio: $('.dv-precio'), ver: $('.dv-ver'), toma: $('.dv-botones .boton'), leyenda: $('.dv-leyenda'), plazo: $('.dv-plazo'), reloj: $('.dv-reloj'), barra: $('.dv-plazo i i') };
   M.traduce(ventana); M.traduce(hoja); if (S.dicho) di(...S.dicho); panel();
+  dejaCarga?.(); dejaCarga = sala3d.escuchaCarga(p => actualizaCarga3d(p));
   $('[data-dv=antes]').onclick = () => pasa(-1); $('[data-dv=despues]').onclick = () => pasa(1); ui.zona.onchange = () => { const i = mejor(ui.zona.value); if (i >= 0) { elige(i); acerca(BUTACAS[i].x, BUTACAS[i].y); } };
   ui.ver.onclick = () => mirar(!S.vista); ui.toma.onclick = () => S.mia >= 0 && S.mia === S.sel ? suelta() : bloquea();
   ui.lejos.onclick = aleja; toque(ui.plano);
@@ -451,7 +462,8 @@ function panel() {
   pon(ui.cual, b ? t('divine.demo.butaca', { f: b.fila, n: b.num }) : t('divine.demo.elige')); ui.donde.replaceChildren(...(b ? [b.lado && t(b.lado < 0 ? 'divine.demo.izq' : 'divine.demo.der'), t('divine.demo.metros', { m: metros(b) })] : []).filter(Boolean).map((x, j) => Object.assign(document.createElement('span'), { textContent: j || !b.lado ? x : x[0].toUpperCase() + x.slice(1) })));
   ui.zona.value = b ? b.zona : ''; pon(ui.precio, b ? plata(precio(b)) : ''); ui.precio.parentElement.hidden = !b;
   ui.ver.dataset.dv = S.vista ? 'plano' : 'ver'; pon(ui.ver, t(`divine.demo.${S.vista ? 'plano' : 'ver'}`)); ui.toma.dataset.dv = mia ? 'soltar' : 'bloquear'; pon(ui.toma, t(`divine.demo.${mia ? 'soltar' : 'bloquear'}`));
-  ui.nota.dataset.t = S.vista ? 'divine.demo.recreada' : 'divine.simulada'; pon(ui.nota, t(ui.nota.dataset.t));
+  ui.guia.hidden = !S.vista; ui.nota.dataset.t = S.vista ? 'divine.demo.recreada' : 'divine.simulada'; pon(ui.nota, t(ui.nota.dataset.t));
+  actualizaCarga3d();
   ui.leyenda.hidden = S.mia >= 0; ui.plazo.hidden = S.mia < 0;
 }
 /* Mirar alrededor: la sala sigue al dedo uno a uno; pasado el borde se resiste y al soltar vuelve con el impulso que traía */
@@ -503,7 +515,7 @@ function toque(v) {
     if (lejos && (i >= 0 || y > P.y + EY * P.s)) acerca(...(i >= 0 ? [BUTACAS[i].x, BUTACAS[i].y] : [(x - P.x) / P.s, (y - P.y) / P.s]));
   };
 }
-escena.alAbrir = () => { S.sobre = -1; mideAbierto(); sienta(); if (S.vista) pide3d(); panel(); };
+escena.alAbrir = () => { S.sobre = -1; mideAbierto(); sienta(); sala3d.precarga().catch(() => {}); if (S.vista) pide3d(); panel(); };
 escena.alCerrar = () => { clearTimeout(S.reloj); acomoda(true); const algo = S.sel >= 0 || S.mia >= 0 || S.habla; S.sel = S.mia = S.sobre = -1; S.vista = false; vista.fija(0); mira.fija(0); llega.fija(0); sala3d.suelta(); S.habla = false; if (algo && S.fase === 'fin') di('fin'); panel(); M.pide(); };
 /* Para las pruebas */
 export const estadoDivine = () => ({ ...S, k: K, vista: vista.v, mira: mira.v / RAD, zum: zum.v, vendidas: S.cuenta, x: escena.b.x, y: escena.b.y });

@@ -1,10 +1,24 @@
-/* El visor dentro de La Divine: se baja al pedir la vista, va encima de la sala dibujada y se suelta al salir.
+/* El visor dentro de La Divine: se baja al pedir la vista (o se precarga al inicio), va encima de la sala dibujada y se suelta al salir.
    Si algo falla (sin WebGL2, sin red), no pasa nada: debajo sigue la sala dibujada. */
 const BASE = new URL('../../assets/teatro/', import.meta.url).href;
-let actual = null; // { lienzo, visor, lista, perdido }
+let actual = null, pct = 0, pidioPre = null; // { lienzo, visor, lista, perdido }
+const oyentes = new Set();
+const notifica = p => { if (p > pct) { pct = p; oyentes.forEach(f => f(pct)); } };
 
 export const lista = () => !!actual?.lista && !actual.perdido;
 export const visor = () => actual?.visor ?? null;
+export const progreso = () => pct;
+export function escuchaCarga(fn) { oyentes.add(fn); fn(pct); return () => oyentes.delete(fn); }
+
+export function precarga(onProgreso) {
+  if (onProgreso) oyentes.add(onProgreso);
+  if (pidioPre) { onProgreso?.(pct); return pidioPre; }
+  pidioPre = import('./visor.js').then(m => {
+    if (!m.puede()) return;
+    return m.precarga({ base: BASE, movil: matchMedia('(pointer: coarse)').matches, onProgreso: notifica });
+  }).catch(() => { pidioPre = null; });
+  return pidioPre;
+}
 
 export function pide({ donde, etiqueta, butacas, sala, butaca, quieto, teclas, avisa }) {
   if (actual?.lienzo.isConnected) { actual.lienzo.setAttribute('aria-label', etiqueta); return; }
@@ -15,11 +29,12 @@ export function pide({ donde, etiqueta, butacas, sala, butaca, quieto, teclas, a
   const falla = () => { if (actual === yo) suelta(); avisa(); };
   import('./visor.js').then(async m => {
     if (actual !== yo || !m.puede()) return falla();
+    m.precarga({ base: BASE, movil: matchMedia('(pointer: coarse)').matches, onProgreso: notifica }).catch(() => {});
     const v = await m.creaVisor({ lienzo, base: BASE, butacas, sala, teclas, quieto, movil: matchMedia('(pointer: coarse)').matches, alPerder: si => { yo.perdido = si; avisa(); }, alFallar: falla });
     if (actual !== yo) { v.destruye(); return; }
     yo.visor = v; if (yo.marco) v.centra(...yo.marco); if (butaca() >= 0) v.sienta(butaca(), { directo: true });
     await v.completo; if (actual !== yo) return;
-    yo.lista = true; v.sienta(butaca(), { directo: true }); avisa();
+    notifica(1); yo.lista = true; v.sienta(butaca(), { directo: true }); avisa();
   }).catch(falla);
 }
 export function sienta(i, directo) { if (actual?.visor && i >= 0 && actual.visor.butaca !== i) actual.visor.sienta(i, { directo }); }

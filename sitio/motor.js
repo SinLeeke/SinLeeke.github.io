@@ -36,14 +36,14 @@ function curvaSalto(x) { // cubic-bezier(.65, 0, .35, 1)
   return t * t * (3 - 2 * t);
 }
 export const M = {
-  ancho: 0, alto: 0, y: 0, celular: false, saltando: false, escenas: {}, secciones: [], abierta: null, activa: null,
+  ancho: 0, alto: 0, y: 0, celular: false, saltando: false, repintando: false, escenas: {}, secciones: [], abierta: null, activa: null,
   u: new Resorte(0, .68), k: new Resorte(0, .5), color: null, alCambiar: new Set(), alMedir: new Set(),
   asoma: () => -parseFloat(getComputedStyle($('#hoja')).marginTop) || 136, // cuánto asoma la hoja con un proyecto abierto; lo decide el CSS
   tema: () => raiz.dataset.theme === 'dark' ? 'oscuro' : 'claro',
   get pedido() { return !!cuadroId; }, // hay un cuadro del motor en camino
   pide() { if (dibujando) otro = true; /* una escena puede pedirlo mientras se dibuja: sin esto quedaban dos ciclos y todo se dibujaba dos veces */ else if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
 };
-let cualCorte = '', corte = 1, cuadroId = 0, antes = 0, reposo = 0, dibujando = false, otro = false, salto = null, saltoSeq = 0, tocando = false;
+let cualCorte = '', corte = 1, cuadroId = 0, antes = 0, reposo = 0, dibujando = false, otro = false, salto = null, saltoSeq = 0, tocando = false, temaAnim = null, saltoObsTema = false, introPendiente = null;
 
 /* ---------- escenas y secciones ---------- */
 export function registra(escena) {
@@ -112,10 +112,33 @@ function tine(l, c) {
 let iba = null; const filos = document.querySelectorAll('.filo'); // de ahí saca Safari el color de sus barras: sitio/estilo.css
 function colores(i, j, f, palA) {
   const alto = raiz.dataset.contrast === 'high', tema = M.tema(), a = palA || paleta(M.secciones[i].id, tema, alto), s = j >= 0 && j !== i ? M.secciones[j] : null;
-  const b = s && f > 0 ? paleta(s.id, tema, alto) : a, kt = giraTinta(a, b, f), c = f > 0 && s ? a.map((v, z) => mezcla(v, b[z], z ? kt : suave(f))) : a, clave = c.join(), va = !M.abierta && f > 0 && f < 1 && s && !document.querySelector('[popover]:popover-open');
+  const b = s && f > 0 ? paleta(s.id, tema, alto) : a, kt = giraTinta(a, b, f);
+  let c = f > 0 && s ? a.map((v, z) => mezcla(v, b[z], z ? kt : suave(f))) : a;
+  if (temaAnim) {
+    const q = temaAnim.p, ktt = giraTinta(temaAnim.de, c, q);
+    c = temaAnim.de.map((v, z) => mezcla(v, c[z], z ? ktt : suave(q)));
+  }
+  const clave = c.join(), va = !M.abierta && f > 0 && f < 1 && s && !document.querySelector('[popover]:popover-open');
   if (M.color?.clave === clave && va === iba) return; iba = va; M.color = { fondo: c[0], tinta: c[1], toque: c[2], clave };
-  document.body.style.background = c[0]; filos.forEach(e => { e.style.backgroundColor = c[0]; }); tine(va ? [...document.querySelectorAll('#barra, #menu, #lista'), M.secciones[i].el, s.el] : null, c);
+  document.body.style.background = c[0]; raiz.style.backgroundColor = c[0]; filos.forEach(e => { e.style.backgroundColor = c[0]; }); tine(va ? [...document.querySelectorAll('#barra, #menu, #lista'), M.secciones[i].el, s.el] : null, c);
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = c[0]; }); M.alCambiar.forEach(g => g());
+}
+/* Repinta todo síncronamente dentro de View Transitions para que el lienzo y el DOM entren juntos al nuevo tema */
+export function repintaTema() {
+  saltoObsTema = true; temaAnim = null; M.color = null; M.repintando = true;
+  try {
+    mide();
+    if (cuadroId) { cancelAnimationFrame(cuadroId); cuadroId = 0; }
+    const sigue = dibuja(performance.now());
+    if (sigue) cuadroId = requestAnimationFrame(cuadro);
+  } finally { M.repintando = false; }
+}
+/* Respaldo sin View Transitions: mezcla los colores del lienzo y de la raíz en 0,42 s */
+export function animaTema(desde) {
+  if (!desde || quieto()) { M.color = null; mide(); return; }
+  saltoObsTema = true;
+  temaAnim = { de: desde, t0: 0, p: 0, dura: .42 };
+  M.color = null; mide(); M.pide();
 }
 
 /* ---------- dibujo de puntos: un trazo por color y nivel de opacidad ---------- */
@@ -216,6 +239,10 @@ function cuadro(ahora) { dibujando = true; otro = false; let sigue = false; try 
 function dibuja(ahora) { // devuelve si hace falta otro cuadro
   cuadroId = 0; const dt = antes ? Math.min((ahora - antes) / 1000, .05) : 1 / 60; antes = ahora; let vivo = false;
   if (!M.secciones.length) return false;
+  if (temaAnim) {
+    if (quieto()) temaAnim = null;
+    else { if (!temaAnim.t0) temaAnim.t0 = ahora; temaAnim.p = limita((ahora - temaAnim.t0) / 1000 / temaAnim.dura); if (temaAnim.p >= 1) temaAnim = null; else vivo = true; }
+  }
   if (quieto()) M.k.fija(M.k.meta); else vivo = M.k.paso(dt, .0008) || vivo;
   const max = M.secciones.length - 1, k = limita(M.k.v);
 
@@ -299,7 +326,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   M.introMapa = intro.mapa();
   // la historia parte cuando la escena ya está en su lugar, y solo la primera vez
   if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; if (!salto) marcaLista(M.secciones[cerca].id); }
-  if (firme && act && !act.contada && !(intro.activa() && act.id === 'voybus')) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
+  if (firme && act && !act.contada && !raiz.classList.contains('cargando') && !(intro.activa() && act.id === 'voybus')) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
 
   const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > (Math.abs(M.u.meta - cerca) > 1e-6 ? 0 : .001)); // apenas se mueve la página ya es un viaje: si no, el primer cuadro sube con ella y el siguiente vuelve
   const corre = posa(pares.length === 1 && !salto && !M.abierta && !k); ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, corre * M.dpr); ctx.globalAlpha = 1; ctx.clearRect(0, -corre, M.ancho, M.altoLienzo); trama.pinta(i, i + 1, f, M.color.fondo, suColor, k);
@@ -417,9 +444,22 @@ portada.addEventListener('click', e => { if (!libre(e)) return; const s = M.secc
 portada.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const v = libre(e) && M.activa.sobre?.(e.clientX, e.clientY); portada.style.cursor = v ? 'pointer' : ''; });
 
 /* ---------- arranque ---------- */
-export function enciende() {
+function iniciaIntroAhora() {
   const conIntro = intro.inicia(M, puestos => { const vb = M.escenas.voybus; if (vb && !vb.contada && !quieto() && !M.abierta && M.u.meta < .02) { vb.contada = true; vb.arranca(puestos); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara('voybus'); }, { timeout: 2000 }); } });
-  if (conIntro && M.escenas.voybus) M.escenas.voybus.preparaIntro?.();
+  if (conIntro && M.escenas.voybus) { M.escenas.voybus.preparaIntro?.(); const vb = M.escenas.voybus; vb.puntos(vb.b, true); intro.mide(M, vb.b); }
+  return conIntro;
+}
+export function listaCarga() {
+  if (introPendiente) { const fn = introPendiente; introPendiente = null; fn(); }
+  M.pide();
+}
+export function enciende() {
+  if (raiz.classList.contains('cargando')) {
+    if (raiz.classList.contains('intro') && M.escenas.voybus) M.escenas.voybus.preparaIntro?.();
+    introPendiente = () => iniciaIntroAhora();
+  } else {
+    iniciaIntroAhora();
+  }
   mide(); let w = innerWidth, h = innerHeight, id = 0;
   addEventListener('scroll', M.pide, { passive: true });
   addEventListener('wheel', cortaSaltoPorUsuario, { passive: true });
@@ -428,6 +468,6 @@ export function enciende() {
   addEventListener('touchcancel', () => { tocando = false; M.pide(); }, { passive: true });
   addEventListener('resize', () => { if (M.celular && innerWidth === w && Math.abs(innerHeight - h) < 140) return; w = innerWidth; h = innerHeight; clearTimeout(id); id = setTimeout(mide, 60); }); // la barra del navegador del celular no cuenta
   document.fonts.load('600 15px "Hanken Grotesk"').then(M.pide); let largo = portada.offsetHeight; new ResizeObserver(() => { if (Math.abs(portada.offsetHeight - largo) > 1) { largo = portada.offsetHeight; mide(); } }).observe(portada); // al llegar la letra o cambiar un texto
-  new MutationObserver(l => { M.color = null; if (l.some(m => m.attributeName === 'data-motion') && quieto()) { intro.terminaYa(); if (salto) { const b = salto.b; finSalto(); scrollTo({ top: M.secciones[b].tope, behavior: 'instant' }); M.u.fija(b); } /* a medio salto se llega igual */ Object.values(M.escenas).forEach(e => { if (e.contada) e.final(); }); } requestAnimationFrame(mide); }).observe(raiz, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-motion', 'data-lang', 'data-spacing', 'data-size'] });
+  new MutationObserver(l => { if (saltoObsTema && l.every(m => m.attributeName === 'data-theme')) { saltoObsTema = false; return; } saltoObsTema = false; M.color = null; if (l.some(m => m.attributeName === 'data-motion') && quieto()) { intro.terminaYa(); if (salto) { const b = salto.b; finSalto(); scrollTo({ top: M.secciones[b].tope, behavior: 'instant' }); M.u.fija(b); } /* a medio salto se llega igual */ Object.values(M.escenas).forEach(e => { if (e.contada) e.final(); }); } requestAnimationFrame(mide); }).observe(raiz, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-motion', 'data-lang', 'data-spacing', 'data-size'] });
   const id0 = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id0 && M.escenas[id0]) { M.escenas[id0].contada = true; M.escenas[id0].final(); abrir(id0, { historia: false }); M.k.fija(1); }
 }

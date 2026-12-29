@@ -17,11 +17,15 @@ function cuadras(l) {
   } }
   return [...g.values()];
 }
-export async function trae() {
-  const D = (await import('../datos/mapa.js')).default, tierra = new Path2D(), parques = new Path2D(), muelles = new Path2D(), [c] = D.tierra;
-  traza(tierra, c); tierra.lineTo(60000, c[c.length - 1]); tierra.lineTo(60000, c[1]); tierra.closePath(); // la costa va de norte a sur; el resto se cierra por el desierto
-  D.islas.forEach(p => traza(tierra, p, true)); D.parques.forEach(p => traza(parques, p, true)); D.muelles.forEach(p => traza(muelles, p));
-  T = { tierra, parques, muelles, chicas: cuadras(D.chicas), grandes: cuadras(D.grandes) }; desde = performance.now(); copias.casa = copias.cerca = null; M.pide();
+let pidiendo = null;
+export function trae() {
+  if (T) return Promise.resolve();
+  return pidiendo ||= (async () => {
+    const D = (await import('../datos/mapa.js')).default, tierra = new Path2D(), parques = new Path2D(), muelles = new Path2D(), [c] = D.tierra;
+    traza(tierra, c); tierra.lineTo(60000, c[c.length - 1]); tierra.lineTo(60000, c[1]); tierra.closePath(); // la costa va de norte a sur; el resto se cierra por el desierto
+    D.islas.forEach(p => traza(tierra, p, true)); D.parques.forEach(p => traza(parques, p, true)); D.muelles.forEach(p => traza(muelles, p));
+    T = { tierra, parques, muelles, chicas: cuadras(D.chicas), grandes: cuadras(D.grandes) }; desde = performance.now(); copias.casa = copias.cerca = null; M.pide();
+  })().catch(e => { pidiendo = null; throw e; });
 }
 /* De una pantalla a la otra no se redibuja: se mueve la copia ya hecha. La tierra se corre hacia el mar hasta taparlo y su color se va al del fondo que llega. */
 export function corre(c, q, V, id) {

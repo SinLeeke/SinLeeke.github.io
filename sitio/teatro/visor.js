@@ -11,18 +11,71 @@ const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[
 const aBlender = p => [p[0], -p[2], p[1]];
 
 /* ---------- la descarga: una sola vez, aunque el visor se cierre y se abra ---------- */
-const BAJADOS = new Map();
-function baja(url, como) {
+const BAJADOS = new Map(), PROGRESO = new Map();
+function baja(url, como, onProgreso) {
+  if (onProgreso) {
+    let s = PROGRESO.get(url); if (!s) PROGRESO.set(url, s = new Set());
+    s.add(onProgreso);
+  }
+  const avisa = v => PROGRESO.get(url)?.forEach(f => f(v));
   let p = BAJADOS.get(url);
   if (!p) {
-    p = fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return como === 'json' ? r.json() : como === 'bin' ? r.arrayBuffer() : r.blob(); });
-    BAJADOS.set(url, p); p.catch(() => BAJADOS.delete(url)); // si falla, el próximo intento vuelve a pedir
+    p = fetch(url).then(async r => {
+      if (!r.ok) throw new Error(`${r.status} ${url}`);
+      if (como === 'bin' && r.body) {
+        const total = +r.headers.get('content-length') || 4769088, lector = r.body.getReader(), trozos = [];
+        let van = 0;
+        for (;;) {
+          const { done, value } = await lector.read();
+          if (done) break;
+          trozos.push(value); van += value.byteLength; avisa(limita(van / total, 0, .99));
+        }
+        const salida = new Uint8Array(van); let pos = 0;
+        for (const t of trozos) { salida.set(t, pos); pos += t.byteLength; }
+        avisa(1); return salida.buffer;
+      }
+      const res = como === 'json' ? await r.json() : como === 'bin' ? await r.arrayBuffer() : await r.blob();
+      avisa(1); return res;
+    });
+    BAJADOS.set(url, p); p.catch(() => { BAJADOS.delete(url); PROGRESO.delete(url); }); // si falla, el próximo intento vuelve a pedir
   }
   return p;
 }
 const imagen = url => baja(url, 'blob').then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
 
 export const puede = () => typeof WebGL2RenderingContext !== 'undefined' && typeof createImageBitmap === 'function';
+
+/* Precarga silenciosa del teatro en BAJADOS: reporta avance real (0..1) y nunca descarga dos veces */
+let precargando = null, avance = 0; const oyentes = new Set();
+const marcaAvance = v => { if (v > avance) { avance = limita(v, 0, 1); oyentes.forEach(f => f(avance)); } };
+export function estadoPrecarga() { return { listo: avance >= 1, p: avance }; }
+export function precarga({ base, movil = false, onProgreso } = {}) {
+  if (onProgreso) { oyentes.add(onProgreso); onProgreso(avance); }
+  if (precargando) return precargando;
+  const raiz = new URL(base, document.baseURI);
+  precargando = (async () => {
+    const [sala, look] = await Promise.all([baja(new URL('sala.json', raiz).href, 'json'), baja(new URL('visor.json', AQUI).href, 'json')]);
+    marcaAvance(.06);
+    const dir = new URL((sala.texturas?.[movil ? 'movil' : 'pc'] ?? look.carpetas[movil ? 'movil' : 'pc']) + '/', raiz);
+    const ids = Object.entries(sala.materiales).map(([nombre, v]) => ({ ...look.porOmision, ...look.materiales[nombre], ...(typeof v === 'object' ? v : {}) }));
+    const conLuz = Object.keys(sala.mallas).filter(k => sala.lmMax[k]);
+    const lista = Array.isArray(sala.instancias) ? sala.instancias : [sala.instancias];
+    const aoDe = lista.map(g => g.ao ?? `ao_${g.malla ?? look.instanciada}`);
+    const urlsTex = [
+      new URL(look.tono.archivo, AQUI).href,
+      ...conLuz.map(k => new URL(`lm_${k}.webp`, dir).href),
+      ...aoDe.map(n => new URL(`${n}.webp`, dir).href),
+      ...[...new Set(ids.flatMap(m => [m.col, m.nr]).filter(Boolean))].map(n => new URL(`${n}.webp`, dir).href),
+    ];
+    let binP = 0, texHechas = 0;
+    const actualiza = () => marcaAvance(.06 + .62 * binP + .32 * (texHechas / Math.max(1, urlsTex.length)));
+    const pBin = baja(new URL(sala.bin, raiz).href, 'bin', v => { binP = v; actualiza(); }).then(() => { binP = 1; actualiza(); });
+    const pTex = Promise.all(urlsTex.map(u => baja(u, 'blob').catch(() => null).finally(() => { texHechas++; actualiza(); })));
+    await Promise.all([pBin, pTex]);
+    marcaAvance(1);
+  })().catch(e => { precargando = null; throw e; });
+  return precargando;
+}
 
 /* ---------- manifiesto ---------- */
 async function lee(base, movil) {

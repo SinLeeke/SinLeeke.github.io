@@ -6,6 +6,10 @@
 .dv-sala:active { cursor: grabbing; }
 .dv-sala:focus-visible { outline: 2px solid var(--toque); outline-offset: -4px; }
 .dv-sala + .dv-velo { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cab, var(--barra)) + 16px); pointer-events: none; background: linear-gradient(var(--fondo) 0 30%, color-mix(in srgb, var(--fondo) 85%, transparent) 70%, transparent); }
+.dv-carga { position: absolute; left: var(--dv-cx, 50%); top: var(--dv-cy, 50%); transform: translate(-50%, -50%); z-index: 2; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 16px; min-width: min(16rem, calc(100% - 32px)); padding: 14px 20px; border-radius: 16px; background: color-mix(in srgb, var(--fondo) 92%, transparent); border: 1px solid var(--raya); color: var(--tinta); font-size: var(--t5); pointer-events: none; }
+.dv-carga-pct { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--toque); }
+.dv-carga > i { grid-column: 1 / 3; height: 2px; border-radius: 1px; background: var(--raya); overflow: hidden; }
+.dv-carga > i > i { display: block; width: 100%; height: 100%; background: var(--toque); transform-origin: 0 50%; transform: scaleX(var(--dv-p, 0)); transition: transform .18s var(--sale); }
 
 /* El plano en pantallas táctiles: recibe el dedo sobre la sala. De lejos deja bajar la página; de cerca el arrastre es suyo */
 .dv-plano { position: absolute; left: 0; top: 0; touch-action: pan-y; } .dv-plano.cerca { touch-action: none; }
@@ -20,6 +24,7 @@
   padding: 24px; border-radius: 24px; background: var(--fondo); box-shadow: 0 0 0 1px var(--raya);
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
 }
+.dv-panel::-webkit-scrollbar { display: none; }
 .dv-panel h3, .dv-cual, .dv-precio { font-family: Sora, 'Hanken Grotesk', 'Hanken respaldo', system-ui, sans-serif; }
 .dv-panel h3 { font-size: var(--t4); line-height: 1.4; letter-spacing: -.01em; }
 .dv-panel header { padding-bottom: 16px; border-bottom: 1px solid var(--raya); }

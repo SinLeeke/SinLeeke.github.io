@@ -1,8 +1,9 @@
 /* Une todo: ajustes guardados, menú, CV, contacto y las escenas. */
-import { M, registra, enciende, mide } from './motor.js';
+import { M, registra, enciende, mide, quieto, repintaTema, animaTema, listaCarga } from './motor.js';
 import { t, traduce, idioma } from './textos.js';
 import { dice, repite } from './hoja.js';
 import { cambia as mezclaTexto, reserva } from './idioma.js';
+import { iniciaCarga } from './carga.js';
 import voybus, { telHTML } from './escenas/voybus.js';
 import contacto from './escenas/contacto.js';
 
@@ -32,10 +33,42 @@ function pone() {
 }
 function habla(l) { raiz.dataset.lang = raiz.lang = l; document.title = t('titulo'); traduce(); repite(); pone(); }
 M.traduce = traduce; M.antesDeMedir = reserva;
+let transTema = null, finCambia = 0;
+function cambiaTema(boton) {
+  const nuevo = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
+  prefs.theme = nuevo; guarda();
+  if (quieto()) { raiz.dataset.theme = nuevo; pone(); return; }
+  if (typeof document.startViewTransition === 'function') {
+    transTema?.skipTransition?.();
+    const r = boton?.getBoundingClientRect?.();
+    const x = r && r.width ? r.left + r.width / 2 : innerWidth / 2;
+    const y = r && r.height ? r.top + r.height / 2 : 36;
+    const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    raiz.style.setProperty('--tx', `${x.toFixed(1)}px`);
+    raiz.style.setProperty('--ty', `${y.toFixed(1)}px`);
+    raiz.style.setProperty('--tr', `${Math.ceil(rad)}px`);
+    raiz.classList.remove('cambia');
+    raiz.classList.add('tema-viaja');
+    const vt = transTema = document.startViewTransition(() => {
+      raiz.dataset.theme = nuevo;
+      pone();
+      repintaTema();
+    });
+    vt.finished.finally(() => { if (transTema === vt) { transTema = null; raiz.classList.remove('tema-viaja'); } });
+    return;
+  }
+  const desde = M.color ? [M.color.fondo, M.color.tinta, M.color.toque] : null;
+  clearTimeout(finCambia);
+  raiz.classList.add('cambia');
+  raiz.dataset.theme = nuevo;
+  pone();
+  animaTema(desde);
+  finCambia = setTimeout(() => raiz.classList.remove('cambia'), 420);
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-idioma],[data-tema],[data-pref],button[data-size],#restablecer'); if (!b) return;
   if (b.dataset.idioma !== undefined) { prefs.lang = idioma() === 'en' ? 'es' : 'en'; mezclaTexto(() => habla(prefs.lang)); }
-  else if (b.dataset.tema !== undefined) { raiz.classList.add('cambia'); prefs.theme = raiz.dataset.theme = raiz.dataset.theme === 'dark' ? 'light' : 'dark'; setTimeout(() => raiz.classList.remove('cambia'), 320); }
+  else if (b.dataset.tema !== undefined) { cambiaTema(b); return; }
   else if (b.dataset.pref) { const k = b.dataset.pref, si = INTERRUPTOR[k][1]; prefs[k] = raiz.dataset[k] = raiz.dataset[k] === si ? 'normal' : si; }
   else if (b.dataset.size) prefs.size = raiz.dataset.size = +b.dataset.size;
   else { ['size', 'contrast', 'links', 'spacing', 'motion'].forEach(k => delete prefs[k]); raiz.dataset.size = 1; raiz.dataset.links = raiz.dataset.spacing = 'normal'; raiz.dataset.contrast = matchMedia('(prefers-contrast: more)').matches ? 'high' : 'normal'; raiz.dataset.motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'normal'; }
@@ -70,5 +103,8 @@ const suma = async ids => { const l = (await Promise.all(ids.map(trae))).filter(
 M.trae = id => id in LUEGO ? suma([id]).then(n => n && mide()) : null;
 Object.entries({ divine: 'e.cerrada', ufc: 'e.espera', velo: 'e.listo', rocas: 'e.enfoca', visitas: 'e.parte' }).forEach(([id, c]) => dice(id, c));
 habla(idioma()); [voybus, contacto].forEach(registra);
-const primera = location.hash.replace(/^#(abrir-)?/, ''); if (primera in LUEGO) await suma([primera]); enciende();
+const esAbrir = /^#abrir-/.test(location.hash), primera = location.hash.replace(/^#(abrir-)?/, '');
+const baseLista = (primera in LUEGO ? suma([primera]) : Promise.resolve()).then(() => enciende());
+iniciaCarga({ destino: primera, esAbrir, baseLista, alTerminar: listaCarga });
+await baseLista;
 const resto = () => (window.requestIdleCallback || setTimeout)(() => suma(Object.keys(LUEGO)).then(n => n && mide()), { timeout: 800 }); document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true });

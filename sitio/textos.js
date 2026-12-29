@@ -3,6 +3,7 @@ export const TEXTOS = {
   es: {
     titulo: 'Juan José Gómez Vergara · Portafolio',
     saltar: 'Saltar al contenido',
+    carga: { pagina: 'Cargando el portafolio', teatro: 'Preparando el teatro', proyecto: 'Abriendo {p}' },
     quien: 'Estudiante de Ingeniería en Computación',
     menu: { nombre: 'Menú', proyectos: 'Proyectos', sobre: 'Sobre mí', visitas: 'Visitas', cv: 'CV', contacto: 'Contacto', ajustes: 'Ajustes', idioma: 'English', idiomaVoz: 'Cambiar a inglés', oscuro: 'Pasar a oscuro', claro: 'Pasar a claro', acceso: 'Accesibilidad', escenas: 'Ir a' },
     cv: { titulo: 'Mi CV', desarrollo: 'Desarrollo', datos: 'Datos e IA', ver: 'Ver', bajar: 'Descargar', verVoz: 'Ver el CV de {cual} en otra pestaña', bajarVoz: 'Descargar el CV de {cual} en PDF' },
@@ -57,7 +58,7 @@ export const TEXTOS = {
       figura: 'Plano de la sala visto desde arriba: el escenario, 447 butacas en cinco zonas y las que ya se vendieron.',
       e: { cerrada: 'La cortina está cerrada.', abre: '447 butacas en 5 zonas.', vende: 'Van {n} butacas vendidas.', fin: 'Quedan {n} butacas. Toca una para elegirla.', elige: '{b}. {z}, {p}.', ocupada: 'La {b} ya está vendida.', bloquea: 'La {b} es tuya por 10 minutos.', suelta: 'La {b} quedó libre otra vez.', vence: 'Se acabó el tiempo y la {b} quedó libre.' },
       zonas: { vip: 'VIP Divine', platea: 'Platea', palco: 'Palcos', anfi: 'Anfiteatro', galeria: 'Galería' },
-      demo: { obra: 'La casa de Bernarda Alba', obraNota: 'Función de demostración', escenario: 'Escenario', butaca: 'Fila {f}, asiento {n}', izq: 'palco izquierdo', der: 'palco derecho', elige: 'Elige una butaca del plano', bloquear: 'Reservar', queda: 'Tiempo para pagar', soltar: 'Soltar la butaca', ver: 'Ver desde aquí', plano: 'Volver al plano', recreada: 'La vista es una recreación, no una foto del teatro.', metros: 'A {m} metros del escenario', libre: 'Libre', vendida: 'Vendida', tuya: 'La tuya', antes: 'Butaca anterior', despues: 'Butaca siguiente', zona: 'Zona', precio: 'Precio' },
+      demo: { obra: 'La casa de Bernarda Alba', obraNota: 'Función de demostración', escenario: 'Escenario', butaca: 'Fila {f}, asiento {n}', izq: 'palco izquierdo', der: 'palco derecho', elige: 'Elige una butaca del plano', bloquear: 'Reservar', queda: 'Tiempo para pagar', soltar: 'Soltar la butaca', ver: 'Ver desde aquí', plano: 'Volver al plano', cargando: 'Cargando la sala 3D', guia: 'Arrastra para mirar alrededor. Usa la rueda o dos dedos para acercar.', recreada: 'La vista es una recreación, no una foto del teatro.', metros: 'A {m} metros del escenario', libre: 'Libre', vendida: 'Vendida', tuya: 'La tuya', antes: 'Butaca anterior', despues: 'Butaca siguiente', zona: 'Zona', precio: 'Precio' },
       p: {
         contexto: 'La hicimos entre cuatro para el ramo de Ingeniería de Software de la UCN, en 2026.',
         problemaT: 'Qué problema resuelve', problema: 'Compras la entrada eligiendo tu butaca en el plano de la sala. Mientras pagas, nadie más la puede tomar. Si no alcanzas a pagar en 10 minutos, queda libre otra vez.',
@@ -148,6 +149,7 @@ export const TEXTOS = {
   en: {
     titulo: 'Juan José Gómez Vergara · Portfolio',
     saltar: 'Skip to content',
+    carga: { pagina: 'Loading portfolio', teatro: 'Preparing the theater', proyecto: 'Opening {p}' },
     quien: 'Computer Engineering student',
     menu: { nombre: 'Menu', proyectos: 'Projects', sobre: 'About me', visitas: 'Visitors', cv: 'CV', contacto: 'Contact', ajustes: 'Settings', idioma: 'Español', idiomaVoz: 'Switch to Spanish', oscuro: 'Switch to dark', claro: 'Switch to light', acceso: 'Accessibility', escenas: 'Go to' },
     cv: { titulo: 'My CV', desarrollo: 'Development', datos: 'Data and AI', ver: 'View', bajar: 'Download', verVoz: 'View the {cual} CV in a new tab', bajarVoz: 'Download the {cual} CV as a PDF' },
@@ -202,7 +204,7 @@ export const TEXTOS = {
       figura: 'Plan of the hall from above: the stage, 447 seats in five zones and the ones already sold.',
       e: { cerrada: 'The curtain is closed.', abre: '447 seats in 5 zones.', vende: '{n} seats sold so far.', fin: '{n} seats left. Tap one to choose it.', elige: '{b}. {z}, {p}.', ocupada: '{b} is already sold.', bloquea: '{b} is yours for 10 minutes.', suelta: '{b} is free again.', vence: 'Time ran out and {b} is free again.' },
       zonas: { vip: 'VIP Divine', platea: 'Stalls', palco: 'Boxes', anfi: 'Amphitheater', galeria: 'Gallery' },
-      demo: { obra: 'La casa de Bernarda Alba', obraNota: 'Demo show', escenario: 'Stage', butaca: 'Row {f}, seat {n}', izq: 'left box', der: 'right box', elige: 'Choose a seat on the plan', bloquear: 'Book it', queda: 'Time left to pay', soltar: 'Let the seat go', ver: 'See the view', plano: 'Back to the plan', recreada: 'The view is a recreation, not a photo of the theater.', metros: '{m} meters from the stage', libre: 'Free', vendida: 'Sold', tuya: 'Yours', antes: 'Previous seat', despues: 'Next seat', zona: 'Zone', precio: 'Price' },
+      demo: { obra: 'La casa de Bernarda Alba', obraNota: 'Demo show', escenario: 'Stage', butaca: 'Row {f}, seat {n}', izq: 'left box', der: 'right box', elige: 'Choose a seat on the plan', bloquear: 'Book it', queda: 'Time left to pay', soltar: 'Let the seat go', ver: 'See the view', plano: 'Back to the plan', cargando: 'Loading the 3D hall', guia: 'Drag to look around. Use the wheel or two fingers to zoom.', recreada: 'The view is a recreation, not a photo of the theater.', metros: '{m} meters from the stage', libre: 'Free', vendida: 'Sold', tuya: 'Yours', antes: 'Previous seat', despues: 'Next seat', zona: 'Zone', precio: 'Price' },
       p: {
         contexto: 'Four of us built it for the Software Engineering course at UCN, in 2026.',
         problemaT: 'What it solves', problema: 'You buy a ticket by picking your seat on the plan of the hall. While you pay, nobody else can take it. If you don\'t pay within 10 minutes, it\'s free again.',

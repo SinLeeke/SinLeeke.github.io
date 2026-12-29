@@ -9,7 +9,7 @@
   --papel: #FBF8EF; --lona: #E2DACB; --si: #1D6A35; --no: #B8102A; --en: #FFFFFF;
   --borde: color-mix(in srgb, var(--tinta) 56%, var(--fondo));
   position: absolute; right: var(--lado); top: calc((100svh - 8.5rem + var(--cab, var(--barra))) / 2); transform: translateY(-50%);
-  width: clamp(20rem, 40vw, 36rem); max-height: calc(100svh - 8.5rem - var(--cab, var(--barra)) - 24px); overflow: hidden auto; scrollbar-width: thin;
+  width: clamp(20rem, 40vw, 36rem); max-height: calc(100svh - 8.5rem - var(--cab, var(--barra)) - 24px); overflow: hidden auto;
   display: grid; gap: 16px;
 }
 [data-theme=dark] .uf-panel { --papel: #1B1917; --lona: #2B2824; --si: #62C27F; --no: #F2434F; --en: #0E0D0C; }
@@ -72,7 +72,7 @@
 }
 @media (min-width: 768px) and (max-width: 1199px) and (max-height: 860px) { .uf-evento p > [data-uf-numero], .uf-panel .estado > :last-child { display: none; } }
 @media (max-width: 767px) and (max-height: 760px), (max-width: 379px) { /* celular bajo o angosto: los controles en una fila que se desliza, para dejarle lugar a la jaula */
-  .uf-usa { display: flex; margin: 0 calc(-1 * var(--lado)); padding: 0 var(--lado); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .uf-usa > * { flex: none; } .uf-busca { width: 10.25rem; } .uf-minimo { width: 18rem; padding-left: 8px; }
+  .uf-usa { display: flex; margin: 0 calc(-1 * var(--lado)); padding: 0 var(--lado); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .uf-usa::-webkit-scrollbar { display: none; } .uf-usa > * { flex: none; } .uf-busca { width: 10.25rem; } .uf-minimo { width: 18rem; padding-left: 8px; }
   .uf-evento p { flex-wrap: nowrap; } .uf-evento b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } [data-uf-fecha] { flex: none; } .uf-evento [data-uf-fecha] { font-size: .875rem; }
   .uf-pelea { min-height: 10.5rem; } .uf-cara { padding: 4px 12px; min-height: 3.5rem; }
 }
