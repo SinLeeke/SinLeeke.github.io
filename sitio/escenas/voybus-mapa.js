@@ -7,14 +7,19 @@ const LADO = 2000; // las calles van en cuadras de 2 km, para dibujar solo las q
 let T = null, desde = 0, anterior = '';
 
 const traza = (t, p, cierra) => { t.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) t.lineTo(p[i], p[i + 1]); if (cierra) t.closePath(); };
-function cuadras(l) {
+async function cuadras(l) {
   const g = new Map();
-  for (const p of l) { let ultima = null; for (let i = 2; i < p.length; i += 2) {
-    const [ax, ay, bx, by] = [p[i - 2], p[i - 1], p[i], p[i + 1]], cx = Math.floor((ax + bx) / 2 / LADO), cy = Math.floor((ay + by) / 2 / LADO), k = `${cx},${cy}`;
-    let c = g.get(k); if (!c) g.set(k, c = { t: new Path2D(), x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
-    if (c !== ultima) c.t.moveTo(ax, ay); c.t.lineTo(bx, by); ultima = c;
-    c.x0 = Math.min(c.x0, ax, bx); c.x1 = Math.max(c.x1, ax, bx); c.y0 = Math.min(c.y0, ay, by); c.y1 = Math.max(c.y1, ay, by);
-  } }
+  let t = performance.now();
+  for (let n = 0; n < l.length; n++) {
+    const p = l[n]; let ultima = null;
+    for (let i = 2; i < p.length; i += 2) {
+      const [ax, ay, bx, by] = [p[i - 2], p[i - 1], p[i], p[i + 1]], cx = Math.floor((ax + bx) / 2 / LADO), cy = Math.floor((ay + by) / 2 / LADO), k = `${cx},${cy}`;
+      let c = g.get(k); if (!c) g.set(k, c = { t: new Path2D(), x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+      if (c !== ultima) c.t.moveTo(ax, ay); c.t.lineTo(bx, by); ultima = c;
+      c.x0 = Math.min(c.x0, ax, bx); c.x1 = Math.max(c.x1, ax, bx); c.y0 = Math.min(c.y0, ay, by); c.y1 = Math.max(c.y1, ay, by);
+    }
+    if ((n & 63) === 63 && performance.now() - t > 7) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); }
+  }
   return [...g.values()];
 }
 let pidiendo = null;
@@ -24,7 +29,8 @@ export function trae() {
     const D = (await import('../datos/mapa.js')).default, tierra = new Path2D(), parques = new Path2D(), muelles = new Path2D(), [c] = D.tierra;
     traza(tierra, c); tierra.lineTo(60000, c[c.length - 1]); tierra.lineTo(60000, c[1]); tierra.closePath(); // la costa va de norte a sur; el resto se cierra por el desierto
     D.islas.forEach(p => traza(tierra, p, true)); D.parques.forEach(p => traza(parques, p, true)); D.muelles.forEach(p => traza(muelles, p));
-    T = { tierra, parques, muelles, chicas: cuadras(D.chicas), grandes: cuadras(D.grandes) }; desde = performance.now(); copias.casa = copias.cerca = null; M.pide();
+    const chicas = await cuadras(D.chicas), grandes = await cuadras(D.grandes);
+    T = { tierra, parques, muelles, chicas, grandes }; desde = performance.now(); copias.casa = copias.cerca = null; M.pide();
   })().catch(e => { pidiendo = null; throw e; });
 }
 /* De una pantalla a la otra no se redibuja: se mueve la copia ya hecha. La tierra se corre hacia el mar hasta taparlo y su color se va al del fondo que llega. */

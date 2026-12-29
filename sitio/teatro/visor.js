@@ -24,11 +24,13 @@ function baja(url, como, onProgreso) {
       if (!r.ok) throw new Error(`${r.status} ${url}`);
       if (como === 'bin' && r.body) {
         const total = +r.headers.get('content-length') || 4769088, lector = r.body.getReader(), trozos = [];
-        let van = 0;
+        let van = 0, ult = 0;
         for (;;) {
           const { done, value } = await lector.read();
           if (done) break;
-          trozos.push(value); van += value.byteLength; avisa(limita(van / total, 0, .99));
+          trozos.push(value); van += value.byteLength;
+          const ahora = performance.now();
+          if (ahora - ult > 32) { ult = ahora; avisa(limita(van / total, 0, .99)); }
         }
         const salida = new Uint8Array(van); let pos = 0;
         for (const t of trozos) { salida.set(t, pos); pos += t.byteLength; }

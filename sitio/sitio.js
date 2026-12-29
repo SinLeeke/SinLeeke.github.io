@@ -105,6 +105,6 @@ Object.entries({ divine: 'e.cerrada', ufc: 'e.espera', velo: 'e.listo', rocas: '
 habla(idioma()); [voybus, contacto].forEach(registra);
 const esAbrir = /^#abrir-/.test(location.hash), primera = location.hash.replace(/^#(abrir-)?/, '');
 const baseLista = (primera in LUEGO ? suma([primera]) : Promise.resolve()).then(() => enciende());
-iniciaCarga({ destino: primera, esAbrir, baseLista, alTerminar: listaCarga });
+const resto = () => (window.requestIdleCallback || setTimeout)(() => suma(Object.keys(LUEGO)).then(n => n && mide()), { timeout: 900 });
+iniciaCarga({ destino: primera, esAbrir, baseLista, alTerminar: listaCarga, alCerrar: () => { document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true }); } });
 await baseLista;
-const resto = () => (window.requestIdleCallback || setTimeout)(() => suma(Object.keys(LUEGO)).then(n => n && mide()), { timeout: 800 }); document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true });
