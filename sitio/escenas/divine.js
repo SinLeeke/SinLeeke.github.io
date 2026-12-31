@@ -4,6 +4,7 @@ import { mezcla, paleta, COLORES, contraste } from '../colores.js';
 import { PLANO, SALA, ZONAS, BUTACAS, precio, metros } from '../datos/divine.js';
 import { hojaDe, dice } from '../hoja.js';
 import { t, idioma } from '../textos.js';
+import { mano, cerca as roza, golpe } from '../mano.js';
 import * as sala3d from '../teatro/vista.js';
 
 const n = BUTACAS.length, NEGRO = '#000000', LINEAS = 26, MITAD = LINEAS / 2, PLAZO = 600, RAD = Math.PI / 180, GIRO = 35 * RAD;
@@ -32,6 +33,9 @@ const vista = new Resorte(0, .85), mira = new Resorte(0, .4), ojo = [0, 1, 2].ma
 const zum = new Resorte(1, .5), zx = new Resorte(0, .5), zy = new Resorte(0, .5); // el plano de cerca, para elegir con el dedo: cuánto se acerca y qué punto del plano queda al centro
 const sale1 = new Float32Array(n), vendida = new Uint8Array(n), apaga = new Float32Array(n), brilla = new Float32Array(n), crece = new Float32Array(n); // por butaca: si ya apareció, si se vendió, cuánto se apagó, el destello y cuánto crece
 const caja = { x: new Float32Array(n), y: new Float32Array(n), w: new Float32Array(n), h: new Float32Array(n), r: new Float32Array(n) };
+/* El seguidor: el foco que en un teatro sigue al actor. Aquí sigue a la mano por la sala, y al elegir se queda un momento en esa butaca */
+const foco = new Resorte(0, .2), fx = new Resorte(0, .16), fy = new Resorte(0, .16), LUZ = { x: 0, y: 0, rx: 1, ry: 1, a: 0 }, QUEDA = .8; let queda = 0, manoAntes = 0;
+const hunde = new Float32Array(n), cae = new Float32Array(n), PESO = 2 * Math.PI / .3; let hundidas = 0; // el asiento que baja al elegirlo: cuánto y a qué velocidad
 let G = null, ui = null, K = 0, C = null, haz = null, tira = null, tarima = null, telon = null, dejaCarga = null;
 const BUENA = BUTACAS.reduce((m, b, i) => VENDIDAS.has(i) || b.lado ? m : m < 0 || Math.abs(b.p[0]) + Math.abs(b.p[2] - 11) * .5 < Math.abs(BUTACAS[m].p[0]) + Math.abs(BUTACAS[m].p[2] - 11) * .5 ? i : m, -1); // la mejor que queda libre: a esa butaca llega la micro
 const libre = i => !vendida[i], enVista = () => vista.v * suave(tramo(0, .9, K));
@@ -125,7 +129,8 @@ function actualizaCarga3d(p = sala3d.progreso()) {
   ui.cargaPct.textContent = `${Math.round(limita(p) * 100)} %`;
 }
 const pon3d = () => { sala3d.muestra(llega.v * suave(tramo(.26, .88, enVista()))); if (ui?.carga && ui.carga.hidden !== !(M.abierta === 'divine' && S.vista && !sala3d.lista())) actualizaCarga3d(); };
-function elige(i) { if (vendida[i]) { S.habla = true; di('ocupada', i); return; } S.sel = i; S.habla = true; di('elige', i); sienta(); panel(); M.pide(); }
+function elige(i) { if (vendida[i]) { S.habla = true; di('ocupada', i); return; } S.sel = i; S.habla = true; di('elige', i); asienta(i); sienta(); panel(); M.pide(); }
+function asienta(i) { if (quieto()) return; queda = QUEDA; cae[i] = PESO; hundidas = 1; } // baja con el peso y vuelve con un rebote corto
 function sienta() { // la cámara va a la butaca elegida; si todavía se ve el plano, ya está ahí
   if (S.sel < 0) return; const p = BUTACAS[S.sel].p, a = [p[0], p[1] + SALA.ojos, p[2]]; ojo.forEach((r, j) => { r.meta = a[j]; if (vista.v < .02 || quieto()) r.fija(a[j]); });
   sala3d.sienta(S.sel, vista.v < .3);
@@ -141,8 +146,22 @@ function corre() { // el reloj no gasta cuadros: se despierta una vez por segund
 }
 function mirar(si) { if (si && S.sel < 0) elige(mejor()); S.vista = si; vista.meta = si ? 1 : 0; if (si) pide3d(); if (si && vista.v < .02) mira.fija(0); else mira.meta = 0; if (quieto()) vista.fija(vista.meta); sienta(); panel(); alejable(); M.pide(); }
 
+/* Dónde alumbra el seguidor. Parte de lo que se ve: si la mano se va o vuelve a medio apagar, no salta */
+function sigueMano(dt) {
+  const q = quieto(), P = plano(), sube = mano.f > .004 && mano.f >= manoAntes - 1e-4, x = mano.x, y = mano.y + mano.dy, hay = !q && sube && cortina.v > .5 && enSala(x, y); manoAntes = mano.f; if (q) { foco.fija(0); queda = 0; return LUZ.a = 0, false; }
+  const r = Math.max(M.celular ? 60 : 56, 62 * P.s); LUZ.rx = r * 1.12; LUZ.ry = r * .92; let vivo = false;
+  if (queda > 0) { queda -= dt; vivo = true; const b = BUTACAS[S.sel]; if (!b || (hay && Math.hypot(x - P.x - b.x * P.s, y - P.y - b.y * P.s) > r * 1.6)) queda = 0; } // si la mano ya se fue a otro lado, no la hace esperar
+  const b = queda > 0 ? BUTACAS[S.sel] : null; if (b || hay) { const X = b ? P.x + b.x * P.s : x, Y = b ? P.y + b.y * P.s : y; if (foco.v < .02) { fx.fija(X); fy.fija(Y); } else { fx.meta = X; fy.meta = Y; } }
+  foco.meta = b || hay ? 1 : 0; foco.w = 2 * Math.PI / (foco.meta ? .2 : .55); for (const [v, fino] of [[foco, .004], [fx, .05], [fy, .05]]) if (v.paso(dt, fino)) vivo = true;
+  LUZ.x = fx.v; LUZ.y = fy.v; LUZ.a = foco.v * luz.v * mano.calma * (1 - tramo(0, .3, enVista())); return vivo;
+}
+const enSala = (x, y) => K > .5 ? x < G.h.x + G.h.w / 2 && y > G.h.y - G.h.h / 2 && y < G.h.y + G.h.h / 2 : escena.dentro(x, y) && x <= M.ancho; // no sobre el panel ni sobre el texto
+/* La tela: cuánto corre la mano cada pedazo de pliegue, en px. La empuja hacia donde va, y un apretón la mece hacia afuera desde ese lugar */
+const suelta1 = () => 1 - tramo(.75, .97, cortina.v), mecida = () => mano.calma > 0 && cortina.v < .97 && (mano.f > .004 || mano.ondas.length > 0);
+function mece(x, y) { const c = roza(x, y, 170), g = golpe(x, y, 90, 520); if (!c && !g) return 0; const lado = limita((x - mano.x) / 60, -1, 1); return limita(c * (limita(mano.vx / 90, -7, 7) + lado * 4 * mano.aprieta) + g * 8 * lado, -8, 8); }
+
 const escena = {
-  id: 'divine', n, contada: false, nombre: () => t('divine.nombre'),
+  id: 'divine', n, contada: false, reacciona: true, nombre: () => t('divine.nombre'),
   mide() {
     const m = this.marco, cel = M.celular, s = document.querySelector('#divine'), x = cel ? 0 : m.x - 32, fin = cel ? m.y + m.h + 8 : Math.max(M.alto, s.offsetHeight);
     const pliegue = cel ? 26 : 56, aire = cel ? 8 : 24; // lo que ocupa cada lado de la cortina recogida
@@ -167,19 +186,22 @@ const escena = {
       if (b > 3.4) { const van = Math.round(VENTAS.length * mete(tramo(3.4, 7.6, b), suave(tramo(3.4, 7.6, b)), .6)); while (S.van < van) vende(VENTAS[S.van++]); if ((S.tDice += dt) > .3 && S.cuenta && !S.habla) { S.tDice = 0; di('vende'); } }
       if (b > 8.2) { S.fase = 'fin'; if (!S.habla) di('fin'); }
     }
-    [cortina, cola, luz].forEach(r => va(r, .002)); llega.meta = sala3d.lista() ? 1 : 0; if (!sala3d.lista()) llega.fija(0); [vista, mira, llega, zum, ...ojo].forEach(r => va(r)); va(zx, .02); va(zy, .02); pon3d(); const tl = S.fase === 'corre' ? S.t : S.fase === 'fin' ? 99 : 0, ir = q ? 1 : 1 - Math.exp(-dt * 15);
+    [cortina, cola, luz].forEach(r => va(r, .002)); llega.meta = sala3d.lista() ? 1 : 0; if (!sala3d.lista()) llega.fija(0); [vista, mira, llega, zum, ...ojo].forEach(r => va(r)); va(zx, .02); va(zy, .02); if (sigueMano(dt)) vivo = true; pon3d(); const tl = S.fase === 'corre' ? S.t : S.fase === 'fin' ? 99 : 0, ir = q ? 1 : 1 - Math.exp(-dt * 15), roce = .5 / (M.celular ? 1.3 : .75);
+    if (hundidas) { hundidas = 0; const z = .5, wd = PESO * Math.sqrt(1 - z * z), e = Math.exp(-z * PESO * dt), co = Math.cos(wd * dt), se = Math.sin(wd * dt); for (let i = 0; i < n; i++) { const d = hunde[i], v = cae[i]; if (!d && !v) continue; if (q || (Math.abs(d) < .004 && Math.abs(v) < .004 * PESO)) { hunde[i] = cae[i] = 0; continue; } const b = (v + z * PESO * d) / wd; hunde[i] = e * (d * co + b * se); cae[i] = e * (v * co - (z * PESO * b + wd * d) * se); hundidas = 1; } if (hundidas) vivo = true; }
     for (let i = 0; i < n; i++) {
       if (sale1[i] < 1 && tl > 1.9 + BUTACAS[i].p[2] / FONDO * 1.1) { sale1[i] = q ? 1 : Math.min(1, sale1[i] + dt / .32); vivo = true; }
       if (brilla[i] > 0) { brilla[i] = Math.max(0, brilla[i] - dt); vivo = true; }
-      const m = i === S.sel ? 1 : i === S.mia ? .8 : brilla[i] > 0 ? .5 : i === S.sobre ? .45 : 0, o = vendida[i] && !brilla[i] ? 1 : 0;
+      const m = i === S.sel ? 1 : i === S.mia ? .8 : brilla[i] > 0 ? .5 : i === S.sobre ? vendida[i] ? 0 : roce : 0, o = vendida[i] && !brilla[i] ? 1 : 0;
       if (crece[i] !== m) { crece[i] = Math.abs(crece[i] - m) < .004 ? m : mete(crece[i], m, ir); vivo = true; } if (apaga[i] !== o) { apaga[i] = Math.abs(apaga[i] - o) < .004 ? o : mete(apaga[i], o, ir * .7); vivo = true; }
     }
     if (enVista() > 0) camara(); return vivo;
   },
   puntos(b, fin) {
-    const P = plano(fin ? 0 : K), e = fin ? 0 : enVista(), grande = mete(M.celular ? 1.3 : .75, .25, acercado());
+    const P = plano(fin ? 0 : K), e = fin ? 0 : enVista(), grande = mete(M.celular ? 1.3 : .75, .25, acercado()), L = fin ? 0 : LUZ.a, baja = 7 * P.s;
     for (let i = 0; i < n; i++) {
       const q = BUTACAS[i], o = fin ? +VENDIDAS.has(i) : apaga[i], r = 7 * P.s * (fin ? 1 : sale(sale1[i])) * mete(1, .62, o) * (1 + (fin ? 0 : crece[i]) * grande); b.x[i] = P.x + q.x * P.s; b.y[i] = P.y + q.y * P.s; b.r[i] = r; b.a[i] = mete(1, .5, o); b.c[i] = !fin && (i === S.sel || i === S.mia || brilla[i] > 0) ? 1 : 0;
+      if (hundidas && !fin) b.y[i] += hunde[i] * baja;
+      if (L > 0) { const u = (b.x[i] - LUZ.x) / LUZ.rx, v = (b.y[i] - LUZ.y) / LUZ.ry, en = 1 - tramo(.72, 1.08, u * u + v * v), c = 1 - limita(crece[i] * 2); b.r[i] *= 1 + .2 * L * en * c; if (!C.h) b.a[i] *= 1 - .2 * L * (1 - en) * c; }
       if (e <= 0) continue; // desde la butaca, cada punto se vuelve el respaldo de su asiento
       const [a, h, f] = desde(q.p[0], q.p[1] + .66, q.p[2]), g = Math.max(f, CERCA), z = G.v.F / g, ei = suave(limita(e * 1.3 - .3 * (q.p[2] / FONDO)));
       const x = limita(G.v.x + a * z, -3e3, M.ancho + 3e3), y = f < CERCA ? M.alto + .4 * z + 60 : limita(G.v.y - h * z + tramo(1, .55, f) ** 2 * M.alto, -3e3, M.alto + 3e3); // lo que queda atrás sale por abajo
@@ -189,10 +211,10 @@ const escena = {
 
   /* ---------- la cortina: 26 pliegues que se aprietan contra el borde que tira de ellos ---------- */
   pliegues() {
-    const B = boca(), e = enVista(), borde = mete(G.pliegue, M.celular ? 14 : 44, K), medio = B.w / 2, paso = medio / MITAD, min = borde / MITAD, fuera = (borde + 8) * Math.max(e, acercado()), r = []; // de cerca, la cortina deja libre el ancho
+    const B = boca(), e = enVista(), borde = mete(G.pliegue, M.celular ? 14 : 44, K), medio = B.w / 2, paso = medio / MITAD, min = borde / MITAD, fuera = (borde + 8) * Math.max(e, acercado()), r = [], mano1 = mecida() ? suelta1() : 0, J = mano1 > 0 ? 18 : 5; // con la mano encima, más puntos por pliegue: la tela se curva y no se quiebra // de cerca, la cortina deja libre el ancho
     for (const lado of [-1, 1]) for (let i = 0; i <= MITAD; i++) {
       const en = o => { const punta = mete(medio, borde, o), junto = punta - (MITAD - i) * min, suelto = i * paso, d = paso * 1.5, q = Math.max(0, d - Math.abs(junto - suelto)) / d; return mete(Math.min(junto, suelto) - q * q * d / 4, junto, tramo(.7, 1, o)) * (i ? 1 : 0) * (o > 0 ? 1 : 0) + (o > 0 ? 0 : suelto); }, arriba = en(cortina.v), abajo = en(cola.v), p = [];
-      for (let j = 0; j <= 5; j++) { const v = j / 5, x = Math.max(0, mete(arriba, abajo, v * v)) - fuera; p.push(lado < 0 ? B.x + x : B.x + B.w - x, B.y + B.h * v); } r.push(p);
+      for (let j = 0; j <= J; j++) { const v = j / J, x = Math.max(0, mete(arriba, abajo, v * v)) - fuera, X = lado < 0 ? B.x + x : B.x + B.w - x, Y = B.y + B.h * v; p.push(mano1 > 0 && i ? X + mece(X, Y) * mano1 * (.3 + .7 * v) : X, Y); } r.push(p);
     }
     return r;
   },
@@ -362,17 +384,20 @@ const escena = {
   /* Mientras el fondo no cambia (cortina quieta, luz fija) se copia de una imagen ya hecha: en la venta solo se mueven los puntos */
   debajo(c, a, viaja) {
     if (!G || viaja) return; const fijo = v => v === 0 || v === 1, B = G.boca, D = M.dpr || 1;
-    if (K > 0 || vista.v > 0 || !fijo(cortina.v) || cola.v !== cortina.v || !fijo(luz.v)) { this.fondo(c, a); return; }
+    if (K > 0 || vista.v > 0 || !fijo(cortina.v) || cola.v !== cortina.v || !fijo(luz.v) || (cortina.v < 1 && mecida())) { this.fondo(c, a); return; }
     const clave = [tonos().clave, cortina.v, luz.v, D].join(); if (telon?.clave !== clave) { const e = document.createElement('canvas'), g = e.getContext('2d', { alpha: false }), x = Math.floor(B.x * D); e.width = Math.ceil((B.x + B.w) * D) - x; e.height = Math.ceil(B.h * D); g.fillStyle = C.fondo; g.fillRect(0, 0, e.width, e.height); g.setTransform(D, 0, 0, D, -x, 0); this.fondo(g, 1); telon = { clave, e, x }; }
     c.globalAlpha = a; c.drawImage(telon.e, telon.x / D, 0, telon.e.width / D, telon.e.height / D);
+    if (LUZ.a > 0) { c.save(); c.beginPath(); c.rect(B.x + G.pliegue, B.y, B.w - 2 * G.pliegue, B.h); c.clip(); this.seguidor(c, a); c.restore(); }
   },
+  /* El círculo del seguidor en el piso: un tono parejo y de borde limpio */
+  seguidor(c, a) { if (LUZ.a <= 0 || C.h) return; c.globalAlpha = a * LUZ.a * .1; c.fillStyle = C.tinta; c.beginPath(); c.ellipse(LUZ.x, LUZ.y, LUZ.rx, LUZ.ry, 0, 0, 6.2832); c.fill(); },
   fondo(c, a) {
     const T = tonos(), B = boca(), P = plano(), e = enVista(), cerrada = cortina.v < .001;
     if (!cerrada) {
       c.fillStyle = T.sala; c.fillRect(B.x, B.y, B.w, B.h);
       c.save(); c.beginPath(); c.rect(B.x, B.y, B.w, B.h); c.clip();
       this.escenario(c, a, P, e);
-      if (e > 0) this.sala(c, a, e); else this.rotulos(c, a, P);
+      if (e > 0) this.sala(c, a, e); else this.rotulos(c, a, P); this.seguidor(c, a);
       c.restore();
     }
     if (e < 1) this.tela(c, a, e); c.globalAlpha = a;
