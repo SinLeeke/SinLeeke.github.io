@@ -4,6 +4,7 @@ import { paleta, mezcla, luz } from './colores.js';
 import { Tejido } from './viaje.js';
 import * as trama from './trama.js';
 import * as intro from './intro.js';
+import { mano, paso as pasoMano } from './mano.js';
 
 const raiz = document.documentElement, $ = s => document.querySelector(s);
 export const quieto = () => raiz.dataset.motion === 'reduce';
@@ -37,13 +38,16 @@ function curvaSalto(x) { // cubic-bezier(.65, 0, .35, 1)
 }
 export const M = {
   ancho: 0, alto: 0, y: 0, celular: false, saltando: false, repintando: false, escenas: {}, secciones: [], abierta: null, activa: null,
-  u: new Resorte(0, .68), k: new Resorte(0, .5), color: null, alCambiar: new Set(), alMedir: new Set(),
+  u: new Resorte(0, .68), k: new Resorte(0, .5), color: null, alCambiar: new Set(), alMedir: new Set(), alPasar: new Set(), // alPasar: en cada cuadro en que cambia por qué pantalla se va (1,5 es a medio camino entre la segunda y la tercera), también en un salto
   asoma: () => -parseFloat(getComputedStyle($('#hoja')).marginTop) || 136, // cuánto asoma la hoja con un proyecto abierto; lo decide el CSS
   tema: () => raiz.dataset.theme === 'dark' ? 'oscuro' : 'claro',
   get pedido() { return !!cuadroId; }, // hay un cuadro del motor en camino
   pide() { if (dibujando) otro = true; /* una escena puede pedirlo mientras se dibuja: sin esto quedaban dos ciclos y todo se dibujaba dos veces */ else if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
 };
 let cualCorte = '', corte = 1, cuadroId = 0, antes = 0, reposo = 0, dibujando = false, otro = false, salto = null, saltoSeq = 0, tocando = false, temaAnim = null, saltoObsTema = false, introPendiente = null;
+
+mano.alMover = () => { if (M.activa?.reacciona && mano.calma > 0) M.pide(); }; // la figura solo se vuelve a dibujar si esa escena responde a la mano; el fondo tiene su propio ritmo
+let pasoU = -1; const pasa = u => { if (Math.abs(u - pasoU) < 1e-4) return; pasoU = u; M.alPasar.forEach(g => g(u)); };
 
 /* ---------- escenas y secciones ---------- */
 export function registra(escena) {
@@ -238,7 +242,7 @@ function apura() {
 function cuadro(ahora) { dibujando = true; otro = false; let sigue = false; try { sigue = dibuja(ahora); } finally { dibujando = false; } if (sigue || otro) cuadroId = requestAnimationFrame(cuadro); }
 function dibuja(ahora) { // devuelve si hace falta otro cuadro
   cuadroId = 0; const dt = antes ? Math.min((ahora - antes) / 1000, .05) : 1 / 60; antes = ahora; let vivo = false;
-  if (!M.secciones.length) return false;
+  if (!M.secciones.length) return false; const conMano = pasoMano(ahora);
   if (temaAnim) {
     if (quieto()) temaAnim = null;
     else { if (!temaAnim.t0) temaAnim.t0 = ahora; temaAnim.p = limita((ahora - temaAnim.t0) / 1000 / temaAnim.dura); if (temaAnim.p >= 1) temaAnim = null; else vivo = true; }
@@ -260,7 +264,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
     }
     colores(iA, iB, f, salto.colorA);
     { const s = salto.saltado ? sDest : sOrig; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && !salto.saltado && M.y > s.tope + 8); raiz.classList.toggle('pasa-bajo', !M.abierta && s.alto > M.alto + 8); }
-    M.introMapa = intro.mapa(); posa(false);
+    M.introMapa = intro.mapa(); posa(false); mano.calma = 0; pasa(mete(iA, iB, f));
     const sa = salto.fantasma ? { id: salto.fantasma.id, el: sOrig.el, tope: sOrig.tope, alto: sOrig.alto, escena: salto.fantasma, fondo: salto.colorA[0], dy: 0 } : sOrig;
     const pares = [[sa, 1 - f], [sDest, f]].filter(p => p[0] && p[1] > .001);
     ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, M.ancho, M.altoLienzo);
@@ -323,7 +327,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   const cerca = Math.round(u), firme = !salto && Math.abs(M.u.meta - Math.round(M.u.meta)) < .02 && Math.abs(u - cerca) < .02, act = M.escenas[M.secciones[cerca].id];
   colores(i, i + 1, f); { const s = M.secciones[cerca]; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && M.y > s.tope + 8); raiz.classList.toggle('pasa-bajo', !M.abierta && s.alto > M.alto + 8); } // al leer una sección larga, el menú y la lista llevan fondo; donde el texto puede pasar bajo la lista, ella siempre
   if (intro.activa()) { if (M.u.meta > .02 || M.abierta) intro.corta(); vivo = intro.avanza(dt) || vivo; }
-  M.introMapa = intro.mapa();
+  M.introMapa = intro.mapa(); pasa(u); mano.calma = 1 - tramo(.01, .1, Math.abs(u - cerca)); mano.dy = Math.max(0, M.y - M.secciones[cerca].tope); if (conMano && act?.reacciona && mano.calma > 0) vivo = true;
   // la historia parte cuando la escena ya está en su lugar, y solo la primera vez
   if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; if (!salto) marcaLista(M.secciones[cerca].id); }
   if (firme && act && !act.contada && !raiz.classList.contains('cargando') && !(intro.activa() && act.id === 'voybus')) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }

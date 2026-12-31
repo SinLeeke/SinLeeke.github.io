@@ -65,6 +65,7 @@ No uses otras skills de estilo: traen otra dirección de arte y mezclan criterio
 | `index.html` | la estructura y los textos en español, para leer antes de que llegue el código |
 | `sitio/motor.js` | scroll, resortes, puntos, colores en camino, abrir y cerrar |
 | `sitio/trama.js` | el fondo que se mueve, con un movimiento por pantalla |
+| `sitio/mano.js` | dónde está el dedo o el mouse: con eso responden el fondo y las figuras |
 | `sitio/idioma.js` | el efecto de letras al cambiar de idioma |
 | `sitio/viaje.js` | líneas y piezas que se transforman entre pantallas |
 | `sitio/escenas/` | una por pantalla. `voybus.js` es el ejemplo completo y `contacto.js` el mínimo |

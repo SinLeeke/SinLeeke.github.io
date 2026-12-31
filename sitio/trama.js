@@ -3,6 +3,7 @@
    Va en su propio lienzo, detrás de todo: aquí se dibuja unas 30 veces por segundo sin volver a dibujar la figura.
    El color siempre se aleja del de la letra, así el texto nunca se lee peor que sin fondo. Bajo un texto, además, casi desaparece. */
 import { mezcla, luz } from './colores.js';
+import { mano, paso as pasoMano } from './mano.js';
 
 const raiz = document.documentElement, lienzo = document.querySelector('#trama'), ctx = lienzo.getContext('2d', { alpha: false });
 const TAU = 2 * Math.PI, sin = Math.sin, abs = Math.abs, max = Math.max, onda = v => .5 + .5 * sin(v), limita = v => v < 0 ? 0 : v > 1 ? 1 : v, suave = k => k * k * (3 - 2 * k);
@@ -57,10 +58,13 @@ function dibuja() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = tonos.fondo; ctx.fillRect(0, 0, W, H); if (raiz.dataset.contrast === 'high' || ver < .02) return; // con alto contraste el fondo es liso
   for (const s of b ? [a, b] : [a]) s.tapa ||= tapa(...s.cajas); // se mide todo junto, pero cada rejilla se calcula recién cuando su pantalla aparece
   const da = daFijo ?? max(0, M.y - a.tope), db = b ? (dbFijo ?? max(0, M.y - b.tope)) : 0, ja = da / paso, jb = db / paso, fa = Math.floor(ja), ga = ja - fa, fb = Math.floor(jb), gb = jb - fb, R = paso * .4 * ver;
+  const { x: hx, y: hy, f: hf, ondas } = mano, alcance = Math.min(210, W * .34) ** 2, fuerza = hf * (.3 + .5 * mano.v + .25 * mano.aprieta);
   ctx.fillStyle = b ? mezcla(tonos.a, tonos.b, e) : tonos.a; ctx.beginPath();
   for (let j = 0; j < filas; j++) for (let c = 0; c < cols; c++) {
     const x = (c + (j & 1) * .5) * paso, /* la rejilla no se mueve con la página: lo que corre es el campo */ y = (j + .5) * paso, qa = (j + fa) * cols + c; let v = e < 1 ? a.campo(x, y + da, t, a.m, a.z) : 0, m = (a.tapa[qa] ?? 1) * (1 - ga) + (a.tapa[qa + cols] ?? 1) * ga;
     if (b) { const qb = (j + fb) * cols + c; v += (b.campo(x, y + db, t, b.m, b.z) - v) * e; m += ((b.tapa[qb] ?? 1) * (1 - gb) + (b.tapa[qb + cols] ?? 1) * gb - m) * e; }
+    if (hf > .004) { const d = ((x - hx) ** 2 + (y - hy) ** 2) / alcance; if (d < 1) v = max(v, 0) + (1 - d) ** 2 * fuerza; }
+    for (const o of ondas) { const q = 1 - abs(Math.hypot(x - o.x, y - o.y) - o.t * 620) / 60; if (q > 0) v = max(v, 0) + suave(q) * o.fuerza * (1 - o.t / 1.6) ** 2 * .8; }
     const r = R * limita(v) * m * fijo[j * cols + c]; if (r > .45) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
   }
   ctx.fill();
@@ -71,7 +75,7 @@ const anda = () => { if (!id && !parada()) { antes = 0; id = requestAnimationFra
 document.addEventListener('visibilitychange', () => tonos.fondo && anda());
 function gira(ahora) {
   id = 0; if (parada()) return; id = requestAnimationFrame(gira);
-  if (antes && ahora - antes < PASO - 4) return; reloj += antes ? Math.min(.1, (ahora - antes) / 1000) : 0; antes = ahora; if (!M.pedido && performance.now() - hecho > 12) dibuja(); // si el motor la dibuja en este cuadro, basta con mover el reloj: si no, un celular lento la dibujaría dos veces
+  pasoMano(ahora); if (antes && ahora - antes < (mano.viva ? 12 : PASO) - 4) return; reloj += antes ? Math.min(.1, (ahora - antes) / 1000) : 0; antes = ahora; if (!M.pedido && performance.now() - hecho > 12) dibuja(); // si el motor la dibuja en este cuadro, basta con mover el reloj: si no, un celular lento la dibujaría dos veces
 }
 export const estado = () => ({ reloj, parada: parada() }); // para las pruebas
 export const rejilla = () => ({ paso, cols, filas }); // para que la intro nazca de los mismos puntos

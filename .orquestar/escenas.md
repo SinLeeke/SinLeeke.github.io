@@ -37,6 +37,16 @@ Pedido de Juan (2026-12-26): "que con los mismos materiales ya puestos en pantal
 - Lo que se dibuja en reposo y lo que entregan `lineas()` y `piezas()` tiene que calzar al píxel, para que no haya salto al empezar ni al terminar.
 - **Saltos directos entre pantallas lejanas:** si la persona salta 2 o más pantallas desde la lista, el menú o un enlace, el motor teje el par `[origen, destino]` directamente en `1,1 s` (`cubic-bezier(.65, 0, .35, 1)`) sin pasar por las intermedias, mezclando colores y trama entre las dos. Por eso `lineas()` y `piezas()` deben poder emparejarse con cualquier otra escena, no solo con las vecinas, y `sigue()` debe tolerar `M.saltando = true` (cuando el scroll se reubica al destino en el tramo sin textos). Entre vecinas con clic o flechas el motor anima el scroll en `0,85 s` con la misma curva; con rueda o dedo el navegador manda y `M.u` sigue suave (`0,28 s` con dedo, `0,68 s` con imán).
 
+## La mano
+`sitio/mano.js` sabe dónde está el dedo o el mouse, qué tan rápido pasa y dónde apretó. Es una sola física para el fondo y las figuras. No la copies ni agregues otra.
+- `reacciona: true` en la escena: el motor vuelve a dibujar la figura mientras la mano se mueve. Sin eso, solo responde el fondo.
+- `cerca(x, y, r)`: de 0 a 1, qué tan cerca está la mano de ese punto. `golpe(x, y, ancho, rapidez)`: de 0 a 1, cuánto lo levanta la onda de un apretón. Las dos usan las medidas de `puntos()`, ya cuentan el scroll de una sección larga, valen 0 al viajar entre pantallas y 0 con movimiento reducido.
+- `onda(x, y, fuerza)`: la escena pide una onda, en px de la ventana. Solo cuando pasó algo de verdad: llegó el aviso, se vendió la butaca.
+- `mano.v` es la rapidez, de 0 a 1; `mano.vx` y `mano.vy`, en px por segundo; `mano.aprieta`, de 0 a 1.
+- La reacción se suma en `puntos(b)` cuando no viene `fin`. No cambia el estado ni los datos de la escena, y al irse la mano todo vuelve exacto a su lugar.
+- Si mueves una línea o una pieza, `lineas()` y `piezas()` entregan lo mismo que se ve.
+- `M.alPasar`: funciones que reciben por qué pantalla se va, con decimales, en cada cuadro en que cambia.
+
 ## Reglas
 - Cada punto es algo real. Un punto que no representa nada, no va.
 - Inicio, desarrollo y resultado. Una línea de texto (`data-estado="<id>"`) dice qué pasa y avisa si es simulado.
