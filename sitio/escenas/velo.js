@@ -32,10 +32,10 @@ const espectro = new Float32Array(MAX_COL), vivoBandas = new Float32Array(10);
 /* La mano empuja las columnas como si tocara el sonido: suben al instante y caen con peso, cada vez más rápido. El punto más alto queda arriba y baja más lento, como en un medidor.
    Es solo lo que se ve: las bandas no cambian. sube y pico van en partes del alto; con la mano quieta vuelven a cero. */
 const sube = new Float32Array(MAX_COL), cae = new Float32Array(MAX_COL), pico = new Float32Array(MAX_COL), caePico = new Float32Array(MAX_COL);
-const EMPUJE = .22, PESO = 2.6, PESO_PICO = .75;
+const EMPUJE = .22, PESO = 2.6, PESO_PICO = .75; let calla = 0;
 function empuja(dt) { // devuelve si alguna columna sigue en el aire
   const cj = caja(), dx = cj.w / G.col, y = mano.y + mano.dy, y0 = Math.max(cj.y, Math.min(cj.y + cj.h, y)), ancho = M.celular ? 52 : 84, dentro = limita(1 - Math.abs(y - y0) / 40);
-  const f = S.arrastra >= 0 || quieto() ? 0 : mano.f * mano.calma * dentro * limita(mano.v * 3 + mano.aprieta * .6) * (1 - S.modo.v), ondas = S.arrastra < 0 && mano.ondas.length ? 1 - S.modo.v : 0; let vivo = false; // con una canción sonando, las columnas solo dicen lo que suena
+  calla = S.arrastra >= 0 ? .6 : Math.max(0, calla - dt); const f = calla || quieto() ? 0 : mano.f * mano.calma * dentro * limita(mano.v * 3 + mano.aprieta * .6) * (1 - S.modo.v), ondas = !calla && mano.ondas.length ? 1 - S.modo.v : 0; let vivo = false; // con una canción sonando, las columnas solo dicen lo que suena. Al mover una perilla, y justo después, solo su valor
   for (let c = 0; c < G.col; c++) {
     const s0 = sube[c], p0 = pico[c], x = cj.x + (c + .5) * dx, d = limita(1 - Math.abs(x - mano.x) / ancho), m = EMPUJE * Math.max(f * d * d * (3 - 2 * d), ondas ? ondas * .8 * golpe(x, y0) : 0);
     if (m > sube[c]) { sube[c] = m - sube[c] < .002 ? m : sube[c] + (m - sube[c]) * (1 - Math.exp(-dt / .05)); cae[c] = 0; } else if (sube[c]) { cae[c] += PESO * dt; sube[c] = Math.max(m, sube[c] - cae[c] * dt); }

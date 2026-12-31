@@ -106,7 +106,7 @@ function telefono() {
   });
 }
 /* Al cambiar de estado, la etiqueta llega un poco más grande y se asienta, mientras su color cambia por CSS. Una vez, y nada más se mueve */
-const acusa = e => { if (!quieto()) e.animate?.([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.23, 1, .32, 1)' }); };
+const acusa = e => { if (!quieto()) e.animate?.([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.23, 1, .32, 1)' }); };
 /* Elegir una línea, o su ida o su vuelta, cambia todo a ese recorrido: la micro, el teléfono y los paraderos. Su micro aparece en el paradero suyo más cercano a lo que estás mirando. */
 const marca = () => [['linea', 'l'], ['sentido', 's']].forEach(([q, v]) => document.querySelectorAll(`[data-${q}]`).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset[q] === A[v]))));
 function cambia(l, s) { S.avisos = []; A = recorre(l, s); ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; marca(); }
@@ -145,7 +145,7 @@ const placa = () => { const [x, y] = px(...en(S.s)), e = S.tl > 3.1 ? sale(tramo
 /* Las líneas del mapa. Trazarlas todas es lo que más pesa, así que quietas se guardan en una copia: con la mano encima solo se dibuja de nuevo la que se mira */
 const enMundo = c => { const s = V.s; if (V.giro) c.transform(0, -s, s, 0, V.ox - V.cy * s, V.oy + V.cx * s); else c.transform(s, 0, 0, s, V.ox - V.cx * s, V.oy - V.cy * s); c.lineJoin = c.lineCap = 'round'; };
 const recorrido = (c, a) => { c.strokeStyle = tono(); c.globalAlpha = a; c.lineWidth = mete(M.celular ? 3 : 4.5, 8, k) / V.s; c.setLineDash([Math.max(1, S.s), A.ruta.L * 2]); c.stroke(A.ruta.trazo); }; // lo que ya recorrió la micro
-const bajaDe = r => 1 - .4 * S.baja * (1 - r.mira); // cuánto se apaga una línea mientras se mira otra
+const bajaDe = r => S.linea >= 0 && r === A.ruta ? 1 : 1 - .4 * S.baja * (1 - r.mira); // cuánto se apaga una línea mientras se mira otra. La elegida no se apaga
 function trazaLineas(c, a, foco) {
   c.save(); enMundo(c);
   for (const r of ORDEN) { const q = asoma(r), z = trazoDe(r); if (q <= 0) continue; c.strokeStyle = col[r.l]; c.lineWidth = z.g / V.s; c.globalAlpha = a * z.a; c.setLineDash(q < 1 ? [r.L * q, r.L] : []); c.stroke(r.trazo); }
@@ -282,9 +282,9 @@ escena.monta = ({ ventana, hoja }) => {
   M.traduce(ventana); M.traduce(hoja); telefono(); proxima(); pasajero(); if (S.dice) dice(...S.dice);
   ventana.querySelector('form').onsubmit = e => { e.preventDefault(); if (sigue() < 0) { S.s = 0; S.v = 0; S.pide = []; S.hasta = -1; telefono(); proxima(); dice('voybus.e.toca'); pasajero(); } else pide(+ui.sel.value); suelta(true); M.pide(); };
   ventana.querySelector('button[data-avanzar]').onclick = () => { S.hasta = sigue(); suelta(true); proxima(); dice('voybus.e.avanza', { j: S.hasta }); M.pide(); };
-  ventana.querySelectorAll('[data-linea]').forEach(b => { b.onclick = () => { elige(+b.dataset.linea); const q = b.parentElement; q.scrollTo({ left: b.offsetLeft - (q.clientWidth - b.offsetWidth) / 2, behavior: quieto() ? 'instant' : 'smooth' }); };
+  ventana.querySelectorAll('[data-linea]').forEach(b => { b.onclick = () => { S.boton = null; elige(+b.dataset.linea); const q = b.parentElement; q.scrollTo({ left: b.offsetLeft - (q.clientWidth - b.offsetWidth) / 2, behavior: quieto() ? 'instant' : 'smooth' }); };
     const mira = si => { const r = REC.find(r => r.l === +b.dataset.linea && r.s === A.s); if (si) S.boton = r; else if (S.boton?.l === r.l) S.boton = null; M.pide(); }; // con el mouse encima o con el foco del teclado se ve por dónde anda esa micro, antes de elegirla
-    b.onpointerenter = e => { if (e.pointerType === 'mouse') mira(true); }; b.onpointerleave = () => mira(false); b.onfocus = () => { if (b.matches(':focus-visible')) mira(true); }; b.onblur = () => mira(false); });
+    b.onpointermove = e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY) && S.boton?.l !== +b.dataset.linea) mira(true); }; /* con el mouse quieto no: al elegir, la fila se desliza y le queda otro botón debajo */ b.onpointerleave = () => mira(false); b.onfocus = () => { if (b.matches(':focus-visible')) mira(true); }; b.onblur = () => mira(false); });
   ventana.querySelectorAll('[data-sentido]').forEach(b => { b.onclick = () => { if (+b.dataset.sentido !== A.s) elige(A.l, +b.dataset.sentido); }; }); marca();
   const zoom = (d, x, y) => { const s = limita(Math.exp(cam.ls.meta) * d, M.celular ? .06 : .1, 1.4), z = zona(); if (x !== undefined) { const [a, b] = mundo(x, y), r = V.s / s, [ca, cb] = mundo(z.x, z.y); cam.x.meta = a + (ca - a) * r; cam.y.meta = b + (cb - b) * r; suelta(false); } cam.ls.meta = Math.log(s); M.pide(); };
   ventana.querySelectorAll('[data-zoom]').forEach(b => { b.onclick = () => zoom(+b.dataset.zoom > 0 ? 1.6 : 1 / 1.6); });
