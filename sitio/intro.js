@@ -21,7 +21,7 @@ const F = () => new Float32Array(N), S = {
 };
 
 const limpia = () => raiz.classList.remove('intro', 'intro-sale', 'intro-corta', 'intro-mide');
-const TECLA = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock']);
+export const TECLA = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock']); // apretarlas solas no es pedir nada: no cortan
 const alTocar = () => corta(), alTeclear = e => { if (!TECLA.has(e.key)) corta(); }, alSalir = () => terminaYa();
 function escucha(si) { const f = si ? addEventListener : removeEventListener, op = { capture: true, passive: true }; ['pointerdown', 'wheel', 'touchmove'].forEach(q => f(q, alTocar, op)); f('keydown', alTeclear, op); f('pagehide', alSalir, op); }
 

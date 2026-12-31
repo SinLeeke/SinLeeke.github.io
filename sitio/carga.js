@@ -4,6 +4,7 @@
 import { t } from './textos.js';
 import { precarga as precargaTeatro } from './teatro/vista.js';
 import { trae as traeMapa } from './escenas/voybus-mapa.js';
+import { TECLA } from './intro.js';
 
 const raiz = document.documentElement, N = 746;
 const NOMBRE = { voybus: 'voybus.nombre', divine: 'divine.nombre', ufc: 'ufc.nombre', velo: 'velo.nombre', rocas: 'rocas.nombre' };
@@ -51,7 +52,7 @@ export function iniciaCarga({ destino = '', esAbrir = false, baseLista = Promise
     raiz.classList.add('intro'); alTerminar({ x: X, y: Y, r: R, c: C, u: U }, ya); requestAnimationFrame(() => requestAnimationFrame(() => { cierra(); cv.width = cv.height = 0; }));
   }
   /* Si alguien hace clic, baja o usa el teclado y la página ya sirve, no se le hace esperar. El gesto sigue su camino */
-  const corta = () => { if (baseHecha) entrega(true); }, escucha = si => { const f = si ? addEventListener : removeEventListener, op = { capture: true, passive: true }; f('pointerdown', corta, op); f('wheel', corta, op); f('touchmove', corta, op); f('keydown', corta, op); };
+  const corta = e => { if (baseHecha && !(e.type === 'keydown' && TECLA.has(e.key))) entrega(true); }, escucha = si => { const f = si ? addEventListener : removeEventListener, op = { capture: true, passive: true }; f('pointerdown', corta, op); f('wheel', corta, op); f('touchmove', corta, op); f('keydown', corta, op); };
   escucha(true); cuadro = requestAnimationFrame(pinta); const tope = setTimeout(entrega, 6000);
 
   /* Lo que se espera: la letra, la escena pedida y el mapa si toca. El teatro también se baja desde ya, pero solo se espera entero si la dirección es la suya */
