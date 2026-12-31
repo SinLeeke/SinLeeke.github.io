@@ -232,29 +232,26 @@ html.tema-viaja::view-transition-new(root) { z-index: 2; animation: tema-ola .5s
   html:is([data-size='1.25'], [data-size='1.5']) #ventana .vb-tel { right: 64px; }
 }
 #sobre a, [data-enlaces] :is(a, button), [data-cv] a { scroll-margin-bottom: 6rem; } /* con teclado, que el foco no quede debajo del menú fijo */
-/* ---------- intro: primera visita sin # ni movimiento reducido ---------- */
-html.intro:not(.intro-sale, .intro-corta) #voybus .texto { opacity: 0; transform: translateY(14px); pointer-events: none; }
-html.intro:not(.intro-sale, .intro-corta) #voybus .vb-casa { opacity: 0; transform: translateY(18px); pointer-events: none; }
-html.intro:not(.intro-sale, .intro-corta) :is(#barra, #lista) { opacity: 0; pointer-events: none; }
-html.intro.intro-mide #voybus :is(.texto, .vb-casa) { transform: none !important; transition: none !important; }
-html.intro.intro-sale #voybus .texto { transition: opacity .44s var(--sale), transform .48s var(--sale); }
-html.intro.intro-sale #voybus .vb-casa { transition: opacity .44s var(--sale) .06s, transform .5s var(--sale) .06s; }
-html.intro.intro-sale #barra { transition: opacity .4s var(--sale) .1s; }
-html.intro.intro-sale #lista { transition: opacity .4s var(--sale) .14s; }
-html.intro.intro-corta #voybus :is(.texto, .vb-casa) { transition: opacity .22s var(--sale), transform .24s var(--sale); }
-html.intro.intro-corta :is(#barra, #lista) { transition: opacity .2s var(--sale); }
-/* ---------- pantalla de carga inicial y en direcciones directas ---------- */
+/* ---------- pantalla de carga: el nombre escrito con los 746 puntos ---------- */
 #carga { display: none; }
-html.cargando #carga { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--fondo); color: var(--tinta); overflow: hidden; }
-html.cargando.carga-viva #carga { background: transparent; }
-html.cargando.carga-sale #carga { pointer-events: none; }
-#carga-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.cg-capa { position: relative; z-index: 1; display: grid; justify-items: center; align-items: center; width: 100%; height: 100%; padding: 24px var(--lado); pointer-events: none; }
-.cg-num { font-size: clamp(3rem, 2.2rem + 3.2vw, 4.75rem); font-weight: 600; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; transition: opacity .22s var(--sale), transform .24s var(--sale); }
-.cg-pie { position: absolute; left: var(--lado); right: var(--lado); bottom: max(32px, calc(env(safe-area-inset-bottom) + 24px)); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 16px; text-align: center; transition: opacity .22s var(--sale), transform .24s var(--sale); }
-.cg-nombre { font-size: var(--t4); font-weight: 600; letter-spacing: -.01em; }
-.cg-estado { padding-left: 16px; border-left: 1px solid var(--raya); font-size: var(--t5); color: var(--suave); }
-@media (max-width: 520px) { .cg-pie { flex-direction: column; align-items: center; gap: 4px; } .cg-estado { padding-left: 0; border-left: 0; } }
-html.cargando.carga-sale .cg-num { opacity: 0; transform: scale(.86); }
-html.cargando.carga-sale .cg-pie { opacity: 0; transform: translateY(12px); }
+html.cargando #barra { z-index: 51; } html:is(.cargando, .intro) #barra { background: none; backdrop-filter: none; } html.cargando #menu { visibility: hidden; } /* el nombre completo y la frase ya están en su lugar: es lo único que no se mueve */
+html.cargando #carga { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; background: var(--fondo); color: var(--tinta); overflow: hidden; }
+#carga-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cg-caja { width: min(80vw, 74rem); margin-bottom: 5svh; }
+.cg-n { display: block; width: 100%; fill: none; stroke: color-mix(in srgb, var(--tinta) 26%, var(--fondo)); stroke-width: .66; stroke-linecap: round; stroke-dasharray: 0 1.999; } /* cada raya son puntos: guiones de largo cero con punta redonda. La medida es media celda */
+.cg-n.en-dos { display: none; } .carga-viva .cg-n { visibility: hidden; } /* desde ahí los dibuja el lienzo */
+.cg-estado { position: absolute; margin-top: clamp(1.25rem, 2.6vw, 2.25rem); font-size: var(--t5); color: var(--suave); animation: cg-llega .3s var(--sale) 1.9s both; } /* solo si la carga se demora */
+@keyframes cg-llega { from { opacity: 0; } }
+@media (max-aspect-ratio: 1/1) { .cg-n.en-una { display: none; } .cg-n.en-dos { display: block; } .cg-caja { width: min(80vw, 52svh); margin-bottom: 18svh; } }
+html.breve:not(.carga-lenta) .cg-caja { visibility: hidden; }
+/* ---------- la entrada: el nombre se vuelve la primera figura y los textos llegan con ella ---------- */
+html.intro:not(.intro-sale, .intro-corta) :is(.escena > *, #lista, #menu, #proyecto) { opacity: .002 !important; pointer-events: none; } /* casi cero y no cero: así el navegador los va preparando y al entrar no traban el viaje */
+html.intro:not(.intro-sale, .intro-corta) #barra > * { pointer-events: none; }
+html.intro:not(.intro-sale, .intro-corta) .escena .texto { transform: translateY(14px); } html.intro:not(.intro-sale, .intro-corta) #voybus .vb-casa { transform: translateY(18px); }
+html.intro.intro-mide .escena :is(.texto, .vb-casa) { transform: none !important; transition: none !important; }
+html.intro.intro-sale :is(.escena > *, #proyecto) { transition: opacity .44s var(--sale), transform .48s var(--sale); }
+html.intro.intro-sale #voybus .vb-casa { transition: opacity .44s var(--sale) .06s, transform .5s var(--sale) .06s; }
+html.intro.intro-sale #menu { transition: opacity .4s var(--sale) .08s; }
+html.intro.intro-sale #lista { transition: opacity .4s var(--sale) .14s; }
+html.intro.intro-corta :is(.escena > *, #lista, #menu, #proyecto) { transition: opacity .22s var(--sale), transform .24s var(--sale); }
 [data-motion=reduce] #carga { display: none !important; }

@@ -28,5 +28,6 @@ export const chrome = (...mas) => ({ ...(process.env.NAVEGADOR ? { executablePat
 /* Espera a que algo se cumpla en la página, también si la función devuelve una promesa: waitForFunction de playwright-core puede dar por buena la promesa misma y seguir antes de tiempo. Si no se cumple, falla. */
 export const hasta = async (p, f, a, ms = 15000) => { for (const t = Date.now(); ;) { const v = await p.evaluate(f, a); if (v) return v; if (Date.now() - t > ms) throw Error(`no se cumplió en ${ms} ms: ${String(f).slice(0, 80)}`); await p.waitForTimeout(40); } };
 /* La pantalla de carga tapa la página cerca de un segundo: antes de que se vaya, una persona tampoco puede tocar nada */
-export const cargada = p => hasta(p, () => !document.documentElement.classList.contains('cargando'));
+/* La pantalla de carga se fue y sus puntos ya son la primera figura */
+export const cargada = p => hasta(p, () => !/cargando|intro/.test(document.documentElement.className));
 export const escenas = p => hasta(p, () => import('/sitio/motor.js').then(({ M }) => M.secciones.length > 0 && M.secciones.every(s => M.escenas[s.id])));

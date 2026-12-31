@@ -86,6 +86,7 @@ const CAMPOS = {
   },
 };
 
+let entra = 1; export const entrada = v => { entra = v; }; // al abrir la página los puntos crecen de izquierda a derecha, mientras el nombre se vuelve la primera figura
 let paso = 24, cols = 0, filas = 0, dpr = 1, W = 0, H = 0, S = [], fijo = null, reloj = 0, antes = 0, hecho = 0, visto = 0, M = null, puesto = [0, -1, 0, 0, null, null], id = 0, tonos = { clave: '' }, costo = 0, ritmo = 16, dicho = '';
 
 /* Cuánto se ve la trama en cada punto de la rejilla: 1 lejos del texto y casi nada debajo de él */
@@ -160,7 +161,7 @@ function dibuja() {
   for (let j = 0; j < filas; j++) for (let c = 0; c < cols; c++) {
     const x = (c + (j & 1) * .5) * paso, /* la rejilla no se mueve con la página: lo que corre es el campo */ y = (j + .5) * paso, qa = (j + fa) * cols + c; let v = e < 1 ? a.campo(x, y + da, t, a.m, a.z, da, j * cols + c) : 0, m = (a.tapa[qa] ?? 1) * (1 - ga) + (a.tapa[qa + cols] ?? 1) * ga;
     if (b) { const qb = (j + fb) * cols + c; v += (b.campo(x, y + db, t, b.m, b.z, db, j * cols + c) - v) * e; m += ((b.tapa[qb] ?? 1) * (1 - gb) + (b.tapa[qb + cols] ?? 1) * gb - m) * e; }
-    const r = R * limita(v) * m * fijo[j * cols + c]; if (r > .45) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    const r = R * limita(v) * m * fijo[j * cols + c] * (entra < 1 ? suave(limita(entra * 1.8 - x / W * .8)) : 1); if (r > .45) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
   }
   ctx.fill(); costo += (performance.now() - hecho - costo) * .15;
 }
@@ -176,4 +177,3 @@ function gira(ahora) {
 }
 export const estado = () => ({ reloj, parada: parada(), hay, rastro, costo }); // para las pruebas
 export const congela = t => { reloj = t; dibuja(); }; // para las pruebas: el mismo instante dos veces tiene que dar el mismo dibujo
-export const rejilla = () => ({ paso, cols, filas }); // para que la intro nazca de los mismos puntos

@@ -44,7 +44,7 @@ export const M = {
   get pedido() { return !!cuadroId; }, // hay un cuadro del motor en camino
   pide() { if (dibujando) otro = true; /* una escena puede pedirlo mientras se dibuja: sin esto quedaban dos ciclos y todo se dibujaba dos veces */ else if (!cuadroId) { antes = 0; cuadroId = requestAnimationFrame(cuadro); } },
 };
-let cualCorte = '', corte = 1, cuadroId = 0, antes = 0, reposo = 0, dibujando = false, otro = false, salto = null, saltoSeq = 0, tocando = false, temaAnim = null, saltoObsTema = false, introPendiente = null;
+let cualCorte = '', corte = 1, cuadroId = 0, antes = 0, reposo = 0, dibujando = false, otro = false, salto = null, saltoSeq = 0, tocando = false, temaAnim = null, saltoObsTema = false;
 
 mano.alMover = () => { if (M.activa?.reacciona && mano.calma > 0) M.pide(); }; // la figura solo se vuelve a dibujar si esa escena responde a la mano; el fondo tiene su propio ritmo
 let pasoU = -1; const pasa = u => { if (Math.abs(u - pasoU) < 1e-4) return; pasoU = u; M.alPasar.forEach(g => g(u)); };
@@ -90,7 +90,7 @@ export function mide() {
     e.marco = { x: r.left, y: r.top - t.top, w: r.width, h: r.height }; conColor(s.id, () => { e.mide?.(M); }); // con sus colores
   }
   if (M.abierta) scrollTo({ top: M.secciones.find(s => s.id === M.abierta).tope, behavior: 'instant' }); // al girar el teléfono con un proyecto abierto, la página de atrás sigue en su sección
-  trama.mide(M); if (intro.activa() && M.escenas.voybus) { const vb = M.escenas.voybus; vb.puntos(vb.b, true); intro.mide(M, vb.b); } if (enIntro) raiz.classList.remove('intro-mide'); tejido = null; parejas.clear(); rumbos.clear(); tejidos.clear();
+  trama.mide(M); tejido = null; parejas.clear(); rumbos.clear(); tejidos.clear(); midePuntosIntro(); if (enIntro) raiz.classList.remove('intro-mide');
   if (salto?.tipo === 'lejos') { if (salto.saltado) scrollTo({ top: M.secciones[salto.b].tope, behavior: 'instant' }); if (!salto.fantasma) { const sA = M.secciones[salto.a]; salto.dyA = -Math.max(0, Math.min(salto.yOrig, sA.tope + sA.alto - M.alto) - sA.tope); } M.y = scrollY; } else if (salto?.tipo === 'vecino') { salto.y1 = M.secciones[salto.b].tope; M.y = scrollY; } else M.u.fija(posicion());
   M.pide();
   M.alMedir.forEach(g => g());
@@ -264,23 +264,23 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
     }
     colores(iA, iB, f, salto.colorA);
     { const s = salto.saltado ? sDest : sOrig; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && !salto.saltado && M.y > s.tope + 8); raiz.classList.toggle('pasa-bajo', !M.abierta && s.alto > M.alto + 8); }
-    M.introMapa = intro.mapa(); posa(false); mano.calma = 0; pasa(mete(iA, iB, f));
+    if (intro.activa()) intro.avanza(dt); posa(false); mano.calma = 0; pasa(mete(iA, iB, f));
     const sa = salto.fantasma ? { id: salto.fantasma.id, el: sOrig.el, tope: sOrig.tope, alto: sOrig.alto, escena: salto.fantasma, fondo: salto.colorA[0], dy: 0 } : sOrig;
     const pares = [[sa, 1 - f], [sDest, f]].filter(p => p[0] && p[1] > .001);
     ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, M.ancho, M.altoLienzo);
-    trama.pinta(iA, iB, f, M.color.fondo, suColor, k, -salto.dyA, -salto.dyB);
+    trama.entrada(intro.fondo()); trama.pinta(iA, iB, f, M.color.fondo, suColor, k, -salto.dyA, -salto.dyB);
     let vivas = false; const yReal = M.y;
     for (const p of pares) {
       const esA = p[0] === sa, e = p[0].escena = esA && salto.fantasma ? salto.fantasma : M.escenas[p[0].id];
       p.dy = p[0].dy = esA ? (salto.fantasma ? 0 : salto.dyA) : salto.dyB;
       if (!e) continue;
       M.y = esA ? salto.yOrig : sDest.tope;
-      vivas = e.avanza(dt, k) || vivas; e.puntos(e.b);
+      vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); intro.aplica(e);
     }
     M.y = yReal; vivo = vivas || vivo;
     const [pa, pb] = pares, va = pb && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas, salto.yOrig, sDest.tope) : null;
     for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
-    const capa = (nombre, p) => { const e = p[0].escena, a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { M.y = p[0] === sa ? salto.yOrig : sDest.tope; ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); M.y = yReal; } };
+    const capa = (nombre, p) => { const e = p[0].escena; let a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (intro.es(e?.id)) a *= intro.capas(); if (e?.[nombre] && a > 0) { M.y = p[0] === sa ? salto.yOrig : sDest.tope; ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); M.y = yReal; } };
     if (va) {
       const alto = raiz.dataset.contrast === 'high', tema = M.tema(), pal = [salto.colorA || paleta(sOrig.id, tema, alto), paleta(sDest.id, tema, alto)];
       va.mueve(f, giraTinta(...pal, f)); pa.cajas = va.cajasA; pb.cajas = va.cajasB;
@@ -326,24 +326,25 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   const u = limita(M.u.v, 0, max), i = Math.min(Math.floor(u), Math.max(0, max - 1)), f = max ? u - i : 0;
   const cerca = Math.round(u), firme = !salto && Math.abs(M.u.meta - Math.round(M.u.meta)) < .02 && Math.abs(u - cerca) < .02, act = M.escenas[M.secciones[cerca].id];
   colores(i, i + 1, f); { const s = M.secciones[cerca]; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && M.y > s.tope + 8); raiz.classList.toggle('pasa-bajo', !M.abierta && s.alto > M.alto + 8); } // al leer una sección larga, el menú y la lista llevan fondo; donde el texto puede pasar bajo la lista, ella siempre
-  if (intro.activa()) { if (M.u.meta > .02 || M.abierta) intro.corta(); vivo = intro.avanza(dt) || vivo; }
-  M.introMapa = intro.mapa(); pasa(u); { const c = 1 - tramo(.01, .1, Math.abs(u - cerca)); mano.calma = Math.min(c, mano.calma + dt / .15); if (mano.calma < c) vivo = true; } /* se va con la página y vuelve de a poco: al terminar un salto, la reacción no aparece de golpe */ mano.dy = Math.max(0, M.y - M.secciones[cerca].tope); if (conMano && act?.reacciona && mano.calma > 0) vivo = true;
+  if (intro.activa()) { if (!intro.es(M.abierta || M.secciones[cerca].id) || Math.abs(M.u.meta - cerca) > .02) intro.corta(); vivo = intro.avanza(dt) || vivo; }
+  pasa(u); { const c = 1 - tramo(.01, .1, Math.abs(u - cerca)); mano.calma = Math.min(c, mano.calma + dt / .15); if (mano.calma < c) vivo = true; } /* se va con la página y vuelve de a poco: al terminar un salto, la reacción no aparece de golpe */ mano.dy = Math.max(0, M.y - M.secciones[cerca].tope); if (conMano && act?.reacciona && mano.calma > 0) vivo = true;
   // la historia parte cuando la escena ya está en su lugar, y solo la primera vez
   if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; if (!salto) marcaLista(M.secciones[cerca].id); }
-  if (firme && act && !act.contada && !raiz.classList.contains('cargando') && !(intro.activa() && act.id === 'voybus')) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
+  if (firme && act && !act.contada && !raiz.classList.contains('cargando') && !intro.activa()) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }
 
   const pares = [[M.secciones[i], 1 - f], [M.secciones[i + 1], f]].filter(p => p[0] && p[1] > (Math.abs(M.u.meta - cerca) > 1e-6 ? 0 : .001)); // apenas se mueve la página ya es un viaje: si no, el primer cuadro sube con ella y el siguiente vuelve
-  const corre = posa(pares.length === 1 && !salto && !M.abierta && !k); ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, corre * M.dpr); ctx.globalAlpha = 1; ctx.clearRect(0, -corre, M.ancho, M.altoLienzo); trama.pinta(i, i + 1, f, M.color.fondo, suColor, k);
-  let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); if (e.id === 'voybus' && intro.activa()) intro.aplica(e.b); } vivo = vivas || vivo;
+  const corre = posa(pares.length === 1 && !salto && !M.abierta && !k); ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, corre * M.dpr); ctx.globalAlpha = 1; ctx.clearRect(0, -corre, M.ancho, M.altoLienzo); trama.entrada(intro.fondo()); trama.pinta(i, i + 1, f, M.color.fondo, suColor, k);
+  let vivas = false; for (const p of pares) { const e = p[0].escena = M.escenas[p[0].id]; p.dy = p[0].dy = pares.length > 1 && !quieto() ? dyFin(p[0]) : -Math.max(0, M.y - p[0].tope); if (!e) continue; vivas = e.avanza(dt, k) || vivas; e.puntos(e.b); intro.aplica(e); } vivo = vivas || vivo;
   const [pa, pb] = pares, va = pb && !quieto() && [pa, pb].every(p => p[0].escena && comparte(p[0].escena)) ? teje(pa[0], pb[0], vivas) : null;
   for (const e of enCamino) if (!va || !pares.some(p => p[0].escena === e)) e.sigue?.(0, null, 0); enCamino = va ? pares.map(p => p[0].escena) : []; if (!va) tejido = null;
   if (vivas && !pb) for (const c of parejas.keys()) if (c.split(' ').includes(pa[0].id)) { parejas.delete(c); rumbos.delete(c); tejidos.delete(c); } // la historia cambió lo que hay: se vuelven a buscar cuando descanse
   // en camino, lo que va dentro de las piezas se va en el primer cuarto y llega en el último
-  const capa = (nombre, p) => { const e = p[0].escena, a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); } };
+  const capa = (nombre, p) => { const e = p[0].escena; let a = va ? tramo(.75, 1, p[1]) : pares.length > 1 ? tramo(.6, 1, p[1]) : 1; if (intro.es(e?.id)) a *= intro.capas(); if (e?.[nombre] && a > 0) { ctx.save(); ctx.translate(0, p.dy); ctx.globalAlpha = a; e[nombre](ctx, a, va && p.cajas); ctx.restore(); } };
   if (va) { const pal = [paleta(pa[0].id, M.tema(), raiz.dataset.contrast === 'high'), paleta(pb[0].id, M.tema(), raiz.dataset.contrast === 'high')]; va.mueve(f, giraTinta(...pal, f)); pa.cajas = va.cajasA; pb.cajas = va.cajasB; for (const p of pares) { const e = p[0].escena; e.campo?.(ctx, 1 - p[1]); e.sigue?.(1 - p[1], p.cajas, p[0].tope); } }
   pares.forEach(p => capa('debajo', p)); if (va) { va.pintaPiezas(ctx, false); for (const p of pares) if (p[0].escena.entre) { ctx.save(); p[0].escena.entre(ctx, 1 - p[1], p.cajas); ctx.restore(); } va.pintaTelas(ctx); va.pintaLineas(ctx); }
   if (pb && pa[0].escena && pb[0].escena) { if (quieto()) for (const p of pares) { const e = p[0].escena; pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, tramo(.5, 1, p[1]), e.b.h); } else viaje(pa[0].escena, pb[0].escena, va ? va.tiempo(f) : f, pa.dy, pb.dy, va?.junto); }
   else for (const p of pares) { const e = p[0].escena; if (e) pinta(e.b.x, e.b.y, e.b.r, e.b.a, e.b.c, e.n, p.dy, p[1], e.b.h); }
+  { const s = intro.sobran(); if (s?.n) pinta(s.x, s.y, s.r, s.a, s.c, s.n, 0, 1, s.h); }
   if (va) { va.pintaLineas(ctx, true); va.pintaPiezas(ctx, true); } pares.forEach(p => capa('encima', p));
 
   // los textos se van con el scroll real (van en la página: si no, suben opacos sobre la barra) y no llegan antes que la figura (M.u)
@@ -368,7 +369,7 @@ function proyecto(k) {
 export function abrir(id, { historia = true, desde = document.activeElement } = {}) {
   if (salto) finSalto();
   marcaLista(id);
-  if (intro.activa()) { intro.corta(); if (id === 'voybus' && M.escenas.voybus && !M.escenas.voybus.contada) M.escenas.voybus.arranca(true); }
+  if (intro.activa() && !quieto()) { intro.corta(); if (id === 'voybus' && M.escenas.voybus && !M.escenas.voybus.contada) M.escenas.voybus.arranca(true); }
   const e = M.escenas[id]; if (!e && M.trae) { M.trae(id)?.then(() => abrir(id, { historia, desde })); return; } if (!e?.monta || M.abierta === id) return;
   prepara(id); caja.dataset.id = id;
   const s = M.secciones.find(s => s.id === id); if (Math.abs(scrollY - s.tope) > 2) scrollTo({ top: s.tope, behavior: 'instant' });
@@ -448,22 +449,15 @@ portada.addEventListener('click', e => { if (!libre(e)) return; const s = M.secc
 portada.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const v = libre(e) && M.activa.sobre?.(e.clientX, e.clientY); portada.style.cursor = v ? 'pointer' : ''; });
 
 /* ---------- arranque ---------- */
-function iniciaIntroAhora() {
-  const conIntro = intro.inicia(M, puestos => { const vb = M.escenas.voybus; if (vb && !vb.contada && !quieto() && !M.abierta && M.u.meta < .02) { vb.contada = true; vb.arranca(puestos); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara('voybus'); }, { timeout: 2000 }); } });
-  if (conIntro && M.escenas.voybus) { M.escenas.voybus.preparaIntro?.(); const vb = M.escenas.voybus; vb.puntos(vb.b, true); intro.mide(M, vb.b); }
-  return conIntro;
-}
-export function listaCarga() {
-  if (introPendiente) { const fn = introPendiente; introPendiente = null; fn(); }
-  M.pide();
+const trasEntrada = []; export const alEntrar = g => intro.activa() ? trasEntrada.push(g) : g(); // cuando la entrada termine o se corte: lo que cambia el alto de la página o pesa no puede llegar en pleno viaje
+const midePuntosIntro = () => { const e = Object.values(M.escenas).find(e => intro.es(e.id)); if (e) conColor(e.id, () => { e.puntos(e.b); intro.mide(M, e, rumbo); }); };
+/* La pantalla de carga terminó. nombre: los puntos con que lo escribió, donde están; sin él se muestra la página y ya. ya: alguien hizo algo y no hay que hacerlo esperar */
+export function listaCarga(nombre, ya) {
+  const e = nombre && M.secciones.length ? M.escenas[M.abierta || M.secciones[Math.round(posicion())].id] : null, portada = e?.id === 'voybus' && !M.abierta && !e.contada; if (e && !M.abierta && !e.contada) e.preparaIntro?.();
+  intro.inicia(M, e, nombre, puestos => { trasEntrada.splice(0).forEach(g => g()); if (portada && !e.contada && !quieto() && !M.abierta && M.u.meta < .02) { e.contada = true; e.arranca(puestos); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara('voybus'); }, { timeout: 2000 }); } });
+  midePuntosIntro(); if (ya) intro.corta(); M.pide();
 }
 export function enciende() {
-  if (raiz.classList.contains('cargando')) {
-    if (raiz.classList.contains('intro') && M.escenas.voybus) M.escenas.voybus.preparaIntro?.();
-    introPendiente = () => iniciaIntroAhora();
-  } else {
-    iniciaIntroAhora();
-  }
   mide(); let w = innerWidth, h = innerHeight, id = 0;
   addEventListener('scroll', M.pide, { passive: true });
   addEventListener('wheel', cortaSaltoPorUsuario, { passive: true });

@@ -231,7 +231,7 @@ const escena = {
   sigue(q, cajas, tope) { const c = document.querySelector('#voybus .vb-casa'); c.parentElement.classList.toggle('viaja', !!cajas); if (!cajas) lleva(c); else if (tel) lleva(c, tel, cajas[0], tope, 1 - tramo(.02, .24, q), true); },
   debajo(c, a, viaja) { // el mapa y encima las líneas, cada una en su color oficial
     if (viaja) return; tine();
-    S.mapa = mapa(c, a * (M.introMapa ?? 1), V, k < .0005);
+    S.mapa = mapa(c, a, V, k < .0005);
     const s = V.s, foco = suave(tramo(3, 3.5, S.tl)), quietas = k < .0005 && S.tl >= 99 && S.linea < 0 && !REC.some(r => (r.luz ?? 1) < 1 || r.gordo) && copiaLineas();
     if (quietas) { c.save(); c.globalAlpha = a * (1 - apaga() * S.baja); c.drawImage(quietas, 0, 0, M.ancho, M.altoLienzo); c.restore(); } else trazaLineas(c, a, foco);
     const l = miradas(); if (!l.length) return; c.save(); enMundo(c);

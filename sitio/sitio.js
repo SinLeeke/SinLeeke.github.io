@@ -1,5 +1,5 @@
 /* Une todo: ajustes guardados, menú, CV, contacto y las escenas. */
-import { M, registra, enciende, mide, quieto, repintaTema, animaTema, listaCarga } from './motor.js';
+import { M, registra, enciende, mide, quieto, repintaTema, animaTema, listaCarga, alEntrar } from './motor.js';
 import { t, traduce, idioma } from './textos.js';
 import { dice, repite } from './hoja.js';
 import { luz, mezcla } from './colores.js';
@@ -152,5 +152,8 @@ habla(idioma()); [voybus, contacto].forEach(registra);
 const esAbrir = /^#abrir-/.test(location.hash), primera = location.hash.replace(/^#(abrir-)?/, '');
 const baseLista = (primera in LUEGO ? suma([primera]) : Promise.resolve()).then(() => enciende());
 const resto = () => (window.requestIdleCallback || setTimeout)(() => suma(Object.keys(LUEGO)).then(n => n && mide()), { timeout: 900 });
-iniciaCarga({ destino: primera, esAbrir, baseLista, alTerminar: listaCarga, alCerrar: () => { document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true }); } });
+iniciaCarga({ destino: primera, esAbrir, baseLista, alTerminar: listaCarga, alCerrar: () => { // las demás pantallas se bajan desde ya, pero se arman cuando termina la entrada
+  Object.keys(LUEGO).forEach(id => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = `sitio/escenas/${id}.js`; document.head.append(l); });
+  alEntrar(() => { document.readyState === 'complete' ? resto() : addEventListener('load', resto, { once: true }); });
+} });
 await baseLista;

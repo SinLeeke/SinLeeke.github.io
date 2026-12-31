@@ -18,7 +18,7 @@ const mesesDe = l => NOMBRES[l] ||= ['short', 'narrow'].map(month => {
   const fmt = new Intl.DateTimeFormat(l === 'en' ? 'en-US' : 'es-CL', { month, timeZone: 'UTC' });
   return Array.from({ length: 12 }, (_, m) => { const s = fmt.format(new Date(Date.UTC(2023, m, 15))).replace(/\.$/, ''); return s[0].toUpperCase() + s.slice(1); });
 });
-const n = SEMANAS.length, ANOS = SEMANAS.at(-1).a + 1; let tl = 0, corre = false, foto, G = null, llega = 1, marco = null, quietas = null;
+const n = SEMANAS.length, ANOS = SEMANAS.at(-1).a + 1; let tl = 0, puestos = false, corre = false, foto, G = null, llega = 1, marco = null, quietas = null;
 /* Un punto en el borde de un cuadrado de lado 2, partiendo arriba a la izquierda y girando como un reloj */
 const borde = k => { const p = (k % 1) * 4, q = p % 1 * 2 - 1; return p < 1 ? [q, -1] : p < 2 ? [1, q] : p < 3 ? [-q, 1] : [-1, -q]; };
 /* Sobre qué año va la mano: del 0 (2022) al último, con decimales entre dos años. Alrededor de la foto es la distancia al centro, porque cada vuelta es un cuadrado; en el calendario, la fila. Fuera de los años, o a medio camino entre las dos formas, no hay ninguno */
@@ -45,11 +45,12 @@ export default {
   aLaVista() {
     const dy = leido() - G.arriba, ve = (a, b) => b - dy > 64 && a - dy < M.alto, { y, fil } = G.cal; return { filas: G.filas.filter(q => ve(q[1], q[1])), cal: ve(y, y + fil * ANOS) };
   },
-  arranca() { tl = 0; corre = true; }, final() { tl = 9; corre = false; this.tapa(); },
+  preparaIntro() { puestos = true; }, // el nombre de la pantalla de carga se vuelve las semanas: ya están puestas y solo falta la foto
+  arranca() { tl = puestos ? 1.1 : 0; corre = true; }, final() { tl = 9; corre = false; this.tapa(); },
   tapa() { if (foto) { const k = !this.contada && !corre ? 0 : sale(tramo(1.1, 1.9, tl)); foto.style.opacity = k * llega; } }, // la foto aparece cuando el marco ya está armado, sin nada encima
   avanza(dt) { if (corre) { tl += dt; this.tapa(); if (tl > 2.2) { corre = false; tl = 9; } } return corre; },
   puntos(b, fin) {
-    const q = fin ? 9 : tl, k = quieto() ? Math.round(baja()) : baja(), { x, y, l, paso, r, cal, rc, tope } = G, ano = fin ? -9 : anoBajoLaMano(k), viva = !fin && mano.calma > 0 && (mano.f > 0 || mano.ondas.length > 0);
+    const q = fin || puestos ? 9 : tl, k = quieto() ? Math.round(baja()) : baja(), { x, y, l, paso, r, cal, rc, tope } = G, ano = fin ? -9 : anoBajoLaMano(k), viva = !fin && mano.calma > 0 && (mano.f > 0 || mano.ondas.length > 0);
     const alcance = mete(90, cal.fil * 1.5, k); // a cuántos px de la mano empieza a crecer una semana; en el calendario, menos, para no encender los años de al lado
     const baje = document.documentElement.dataset.contrast === 'high' ? 0 : 1; let hay = 0; // con alto contraste los demás años no se aclaran
     for (let i = 0; i < ANOS; i++) hay += PESO[i] = (1 - suave(tramo(.35, .65, Math.abs(ano - i)))) * mano.f * mano.calma;
