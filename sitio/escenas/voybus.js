@@ -178,7 +178,7 @@ const escena = {
     tel = r.width ? { x: r.left, y: r.top - t.top, w: r.width, h: r.height, r: parseFloat(z.borderRadius), g: parseFloat(z.paddingLeft), b: z.getPropertyValue('--caja').trim().toLowerCase(), f: z.getPropertyValue('--papel').trim().toLowerCase() } : null; // el teléfono de la portada, para que el lienzo pueda tomar su lugar
   },
   preparaIntro() { S.puestos = true; },
-  arranca(puestos = false) { // de cero, y si se corta a la mitad parte desde lo que se ve
+  arranca(puestos = S.puestos && !S.tl) { // de cero, y si se corta a la mitad parte desde lo que se ve. Si la entrada ya puso los paraderos y se cortó yéndose a otra pantalla, al volver siguen puestos
     cambia(0, 0); S.avisos = []; Object.assign(S, { llega: 1, puestos: !!puestos, tl: puestos ? 1 : S.tl > 3 ? 2.7 : 0, corre: true, s: 0, v: 0, para: 0, pide: [], casa: true, hasta: -1, linea: -1, anillo: 0 }); this.contada = true; telefono(); dice(puestos ? 'voybus.e.lineas' : S.tl ? 'voybus.e.parte' : 'voybus.e.paraderos', !puestos && S.tl ? { j: 0 } : null);
   },
   final() { cambia(0, 0); Object.assign(S, { llega: 1, puestos: false, linea: -1, tl: 99, corre: false, s: A.metro[CASA], v: 0, para: 0, casa: false, hasta: -1, anillo: 0, pide: [{ j: CASA, e: 'atendida', id: ++S.num, t: 9, hora: ahora() }] }); apunta(); cam.x.fija(cam.x.meta); cam.y.fija(cam.y.meta); telefono(); dice('voybus.e.para', { j: CASA }); pasajero(); proxima(); },
