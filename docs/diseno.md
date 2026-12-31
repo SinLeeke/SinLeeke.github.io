@@ -51,13 +51,19 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 
 - **Los mismos materiales forman lo siguiente (Juan).** Al bajar, los puntos, las líneas y las piezas que ya están en pantalla se mueven y se deforman hasta ser lo nuevo. La boca del teatro se vuelve el octágono, los postes de la jaula se vuelven las perillas del ecualizador y la hoja de Visitas se vuelve el QR. No se cambia una figura por otra con un desvanecido. Al subir, se recorre el mismo camino al revés.
 - **La figura se tiene que leer a mitad de camino (Diseño).** En la primera versión los puntos partían en desorden y a la mitad solo se veía ruido. Ahora los vecinos viajan juntos, los caminos no se cruzan y la partida es una ola en el sentido del viaje.
-- **Abrir y cerrar es un solo movimiento.** Un valor `k` va de 0 a 1 y vuelve por el mismo camino.
-- **Todo se puede interrumpir sin saltos.** Lo que la persona toca usa `Resorte`, que siempre parte de lo que se ve. Al arrastrar sigue al dedo, y al soltar conserva la velocidad. El rebote es raro y chico, y nunca va en un panel que se abre con un botón.
-- **Cada historia corre una vez, en menos de 9 segundos,** con inicio, desarrollo y resultado. Después la pantalla queda quieta y no gasta batería.
+- **El rebote es raro y chico,** y nunca va en un panel que se abre con un botón.
+- **Cada historia corre una vez,** con inicio, desarrollo y resultado. Después la pantalla queda quieta y no gasta batería.
 - **Al cambiar de idioma las letras se mezclan y se ordenan (Juan)** en cerca de un segundo. El texto final está puesto desde el primer momento, así que nada se corre ni confunde a un lector de pantalla. Con movimiento reducido cambia directo.
 - **La página responde a la mano (Juan).** El material de cada pantalla cede como lo haría esa cosa de verdad, y con la mano quieta todo se ve igual que sin ella. La tabla de abajo dice qué responde y qué significa.
 - **La página no se gira, inclina ni sacude (Juan):** "parece transición de PowerPoint". Se mueve lo que está dentro.
-- **Con movimiento reducido** se muestra la imagen terminada.
+
+## La entrada
+
+- **El nombre se vuelve la página (Diseño).** «Juan José» se escribe con los 746 puntos mientras la página carga, y esos mismos puntos se despegan y forman la pantalla pedida: los paraderos en la portada, las butacas si la dirección es la de La Divine abierta, el marco de la foto en Sobre mí. Es una sola animación con un solo juego de puntos.
+- **Lo que había antes no convenció a Juan.** Era un anillo con un porcentaje que podía ser de cualquier página, y después otra animación con otros puntos. No volver al anillo, al contador ni a dos animaciones pegadas.
+- **Escribir el nombre es la barra de progreso.** Avanza con lo que va llegando, sin números. Un texto dice qué falta solo si pasan casi dos segundos.
+- **Nunca hace esperar.** Con todo cargado dura unos dos segundos, y un clic, una tecla o bajar la página la cortan sin salto. Al recargar en la misma pestaña no se repite, y con movimiento reducido no sale.
+- **El nombre completo y la frase están en la barra desde el primer instante.** Son lo único que no se mueve.
 
 ## Qué responde a la mano
 
@@ -82,15 +88,12 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 ## Celular y accesibilidad
 
 - En celular la figura va arriba y los controles abajo, cerca del pulgar. Acostado, la figura va a un lado y los controles al otro.
-- Lo que se toca mide 44 px o más. El texto tiene contraste 4,5:1; los puntos y controles, 3:1.
-- Todo se usa con teclado, el foco siempre se ve y vuelve a donde estaba al cerrar.
-- **Con la letra grande cambia el diseño, no la letra.** Los cortes de ancho se miden en letras: una ventana de 1024 px con A++ usa el diseño de celular. Los paneles siempre caben y, si no alcanza, tienen scroll adentro.
 - La cámara del teléfono no puede tapar nada: usa `--izq` y `--der`.
 - El QR va oscuro sobre claro también en tema oscuro, porque muchos lectores no leen uno invertido.
 
 ## Lo que quedó fuera
 
-El agujero negro, la red de fondo, la introducción y los juegos eran del sitio anterior y no calzaban con esta idea. **Los juegos siguen vivos en `juegos/`,** con sus direcciones de siempre, y cargan `assets/agujero.js`: no lo borres.
+El agujero negro, la red de fondo, la introducción de entonces y los juegos eran del sitio anterior y no calzaban con esta idea. **Los juegos siguen vivos en `juegos/`,** con sus direcciones de siempre, y cargan `assets/agujero.js`: no lo borres.
 
 ## Para agregar un proyecto
 

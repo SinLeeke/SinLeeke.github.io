@@ -8,6 +8,7 @@ Un objeto con:
 - `acomoda()` opcional: decide qué cabe, antes de que el motor mida.
 - `mide()`: se llama al cargar, al cambiar tamaño, tema o idioma. `this.marco` ya trae `{x, y, w, h}` de la figura en px.
 - `arranca()`: empieza la historia. Corre una vez. Si se llama a mitad de camino, parte desde lo que se ve.
+- `preparaIntro()` (opcional): la página se abrió directo aquí y los puntos llegan desde el nombre. Deja puestos los que la historia haría aparecer de a poco, y `arranca()` sigue desde ahí. Lo usan VoyBus y Sobre mí.
 - `final()`: deja la imagen terminada. Es lo que se ve con movimiento reducido.
 - `avanza(dt, k)`: un paso de tiempo. `k` va de 0 (portada) a 1 (abierto). Devuelve `true` si necesita otro cuadro; en reposo devuelve `false`, para no gastar batería.
 - `puntos(b, fin)`: llena `b.x, b.y, b.r, b.a` y `b.c` (0 tinta, 1 toque). `b.h` opcional: qué parte del radio va vacía, para un aro. Con `fin` llena la imagen terminada.
@@ -59,11 +60,11 @@ Pedido de Juan (2026-12-26): "que con los mismos materiales ya puestos en pantal
 - Texto girado en el canvas cada cuadro baja a 17 por segundo en un celular: dibujarlo una vez y mover la imagen (`rotula` en `voybus.js`).
 - Una sombra muy difuminada en algo del tamaño de la pantalla cuesta 150 ms al aparecer. Usar una línea.
 - Leer `scrollY` o una medida después de cambiar un color obliga a recalcular la página entera: 50 ms por cuadro en un celular. En una escena se usa `M.y`, que se lee una vez al empezar el cuadro.
-- Cambiar `--fondo` en la raíz recalcula los 750 elementos. En camino los colores se ponen solo en lo que está a la vista (`tine`), y en la raíz al llegar. Si cambian `--suave`, `--raya` o `--velo` en `estilo.css`, hay que cambiarlas también en `MEZCLAS` de `motor.js`.
+- Cambiar `--fondo` en la raíz recalcula los 750 elementos. En camino los colores se ponen solo en lo que está a la vista (`tine`), y en la raíz al llegar.
 - El lienzo `#puntos` es transparente. El fondo lo pinta `trama.js` en `#trama`, en el mismo cuadro. Una escena nueva agrega su campo en `CAMPOS`.
 - Una escena puede volver a armar su HTML durante el cambio de idioma: `idioma.js` busca el texto de nuevo por su contenido.
 - Una línea de más de 1 px con esquinas redondas cuesta mucho más que con `bevel`; en menos de 3 px no se nota.
 - Con movimiento reducido, `transition: none`. Una duración de 0,01 ms hace que las medidas lean el valor anterior.
 
 ## Antes de entregar
-`PW=<carpeta con playwright-core> QR=<carpeta con zxing-wasm> node pruebas/sitio.mjs`, `node pruebas/contraste.mjs`, `node pruebas/textos.mjs` y, sola, `PW=... node pruebas/fluidez.mjs`.
+`PW=<carpeta con playwright-core> QR=<carpeta con zxing-wasm> node pruebas/sitio.mjs`, `node pruebas/contraste.mjs`, `node pruebas/textos.mjs`, `node pruebas/reglas.mjs` y, sola, `PW=... node pruebas/fluidez.mjs`.

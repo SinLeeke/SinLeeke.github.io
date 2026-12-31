@@ -15,10 +15,7 @@ De atrás hacia adelante:
 | `#proyecto` (10) | el proyecto abierto. Adentro, `#ventana` es la demo, también transparente, y `#hoja` es el texto que sube por encima |
 | `#barra` (20) | nombre y menú |
 
-Dos consecuencias:
-
-- **No le pongas fondo a `main`, a una sección, a `#proyecto` ni a `#ventana`.** Taparía el dibujo.
-- **La figura no está en el HTML.** En cada sección hay un `.marco` vacío que dice dónde va. El motor lo mide y dibuja ahí.
+**La figura no está en el HTML.** En cada sección hay un `.marco` vacío que dice dónde va. El motor lo mide y dibuja ahí.
 
 ## Qué tocar según lo que quieras mover
 
@@ -33,6 +30,7 @@ Dos consecuencias:
 | El orden de las pantallas | las secciones de `index.html`, la lista y el menú | todas las transiciones con vecinos nuevos: cambia quién se transforma en quién |
 | Una reacción a la mano | `puntos()` de la escena, con `cerca()` y `golpe()`; en el fondo, su campo en `CAMPOS` de `trama.js` | que al irse la mano todo vuelva exacto y no se pidan más cuadros: `node pruebas/reactivo-<la que toque>.mjs` |
 | Un color | `sitio/colores.js`, en claro y en oscuro | `node pruebas/contraste.mjs` |
+| La entrada, donde el nombre se vuelve la página | `sitio/carga.js` lo escribe y `sitio/intro.js` lo lleva a la figura; sus tiempos están arriba de cada archivo. El dibujo del nombre sale de `sitio/datos/generar-nombre.mjs` | `node pruebas/intro.mjs`, y mirar la portada, una dirección con `#` y un proyecto abierto |
 | Cuánto asoma la hoja | `margin-top` de `#hoja` en `estilo.css` | los paneles de las cinco demos: su `bottom` y su alto máximo cuentan con esa medida (`8.5rem` en computador) |
 
 Si algo cambia de lugar sin que cambie el tamaño de la ventana, hay que llamar a `mide()`. Si no, el dibujo queda donde estaba antes.
@@ -65,16 +63,14 @@ Usa siempre las variables de espacio (`--lado`, `--barra`, `--cab`, `--pie`, `--
 
 ## Movimiento
 
-1. **Nada nuevo aparece de la nada entre dos pantallas.** Si agregas una línea o un bloque, decláralo en `lineas()` o `piezas()` para que nazca de algo que ya estaba.
-2. **Reposo y camino calzan al píxel.** Dibuja con `pintaLinea()` y `pintaPieza()` de `viaje.js`, que son las mismas que usa el motor en camino.
-3. **Lo que la persona toca usa `Resorte`, no una duración.** Cambia `meta` y deja que siga desde donde va. `fija()` salta de golpe: es para movimiento reducido o para el primer dibujo. Con rueda o dedo el scroll sigue siendo del navegador: el resorte de `M.u` sigue de cerca al dedo (`0,28 s`) y llega suave (`0,68 s`) cuando lo suelta el imán, y los textos se van con el scroll real y llegan con `M.u`.
-4. **Clic, flechas y saltos los anima el motor con `cubic-bezier(.65, 0, .35, 1)`.** Entre vecinas anima el scroll en `0,85 s` apagando `scroll-snap` mientras dura. Si el destino está a 2 o más pantallas, transforma origen en destino directamente en `1,1 s` sin pasar por las escenas del medio (los textos salen en el primer 30 %, el scroll salta en silencio y llegan los del destino en el último 35 %). Otro clic, rueda o dedo interrumpen sin saltos.
-5. **Abrir y cerrar dependen solo de `k`.** Si algo se mueve al abrir, calcúlalo con `mete(portada, abierto, k)`. Una animación aparte se desfasa cuando alguien cierra a la mitad.
-6. **En CSS se anima solo `transform` y `opacity`** (más el color de un control). Nunca `top`, `left`, `width` ni `height`.
-7. **Los tiempos:** un botón responde en 0,16 s con `var(--sale)`; un panel de celular sube en 0,5 s con `var(--hoja)`. No agregues curvas nuevas.
-8. **Los estilos al pasar el mouse** van dentro de `@media (hover: hover) and (pointer: fine)`. En celular se quedan pegados.
-9. **La mano es una sola:** `sitio/mano.js`. No midas el mouse en otra parte ni le pongas otra rapidez a una onda: todas usan `RAPIDEZ`. Al viajar, la reacción se apaga con la página, y al llegar vuelve de a poco.
-10. **Movimiento reducido:** `final()` deja la imagen terminada, sin nada a medio camino, y los saltos son inmediatos.
+Las reglas del motor (materiales, `Resorte`, imagen final) están en [escenas.md](../.orquestar/escenas.md). Al mover algo, cuida además esto:
+
+1. **Reposo y camino calzan al píxel.** Lo que dibujas quieto tiene que ser igual a lo que entregan `lineas()` y `piezas()`.
+2. **Abrir y cerrar dependen solo de `k`.** Si algo se mueve al abrir, calcúlalo con `mete(portada, abierto, k)`. Una animación aparte se desfasa cuando alguien cierra a la mitad.
+3. **En CSS no se animan `top`, `left`, `width` ni `height`.** Usa `transform`.
+4. **Los tiempos:** un botón responde en 0,16 s con `var(--sale)`; un panel de celular sube en 0,5 s con `var(--hoja)`.
+5. **Clic, flechas y saltos los anima el motor.** Entre vecinas mueve el scroll en 0,85 s. Si el destino está a dos pantallas o más, transforma origen en destino en 1,1 s sin pasar por las del medio. Otro clic, la rueda o el dedo lo cortan sin salto.
+6. **La mano es una sola:** `sitio/mano.js`. No midas el mouse en otra parte ni le pongas otra rapidez a una onda: todas usan `RAPIDEZ`.
 
 ## Errores que ya pasaron
 
@@ -83,11 +79,9 @@ Usa siempre las variables de espacio (`--lado`, `--barra`, `--cab`, `--pie`, `--
 | Al girar el teléfono con un proyecto abierto, el dibujo quedaba corrido | la portada de atrás cambió de alto | no cambies el alto de la portada mientras hay un proyecto abierto |
 | Los controles de Velo tapaban las bandas con el teléfono acostado | la escena suponía que la hoja asoma siempre lo mismo | pregunta con `M.asoma()` |
 | "Volver" pisaba la jaula de UFC y el visor de Rocas | la figura se calculó sin contar el botón | deja libre su esquina en `mideAbierto()` |
-| Al abrir una demo salían restos de otra | quedaba contenido del proyecto anterior | deja el estado limpio en `alCerrar()` y no guardes elementos de otra demo |
-| Elegir otra micro no cambiaba nada | la línea 102 estaba escrita fija | el estado manda: la figura, el panel y la frase leen de ahí |
 | A mitad de camino los puntos eran ruido | partían en desorden y se cruzaban | deja que el motor los empareje; no agregues azar |
-| La pantalla se trababa al bajar | se leía una medida después de cambiar un color, y eso recalcula la página entera | en una escena usa `M.y`; no leas medidas del DOM en cada cuadro |
 | El correo del panel de contacto se partía en dos líneas | el botón «Copiar» empezó a reservar el ancho de «Copiado» | el visto va en el margen, no entre el correo y el botón. Mira la fila a 390 px |
+| El nombre de la pantalla de carga salía más arriba en celular | su clase se llamaba `dos`, como las secciones de dos columnas, y heredó su relleno | busca la clase en todo el CSS antes de usar un nombre corto |
 | El foco del teclado quedaba escondido | el menú fijo tapa el enlace | revisa con Tab hasta el final de la página |
 
 ## Revisión antes de darlo por bueno
@@ -98,10 +92,7 @@ Con `node pruebas/ver.mjs` abierto:
 - [ ] Baja y sube despacio por la pantalla cambiada y por sus dos vecinas. Detente a la mitad: la figura se entiende y nada salta.
 - [ ] Abre el proyecto, ciérralo a medio abrir y vuelve a abrirlo.
 - [ ] Nada tapa a "Volver", y ningún control queda bajo la hoja ni bajo el menú.
-- [ ] Con letra al 150 % y en inglés no se corta ningún texto.
-- [ ] Con Tab, el foco se ve siempre. Todo lo que se toca mide 44 px.
 - [ ] Pasa la mano encima, aprieta y sácala: nada salta y todo vuelve a su lugar. En celular, con el dedo.
-- [ ] Con movimiento reducido se ve la imagen terminada.
-- [ ] Pasan `sitio.mjs`, `viaje.mjs` y `escena.mjs <id>`. `escena.mjs` cubre `divine`, `ufc`, `velo` y `rocas`; VoyBus se prueba en `sitio.mjs` y Visitas en `visitas.mjs`.
+- [ ] Pasan `reglas.mjs`, `sitio.mjs`, `viaje.mjs` y `escena.mjs <id>`. `escena.mjs` cubre `divine`, `ufc`, `velo` y `rocas`; VoyBus se prueba en `sitio.mjs` y Visitas en `visitas.mjs`.
 
 Guarda una captura de antes y otra de después, en computador y celular, y muéstraselas a Juan.

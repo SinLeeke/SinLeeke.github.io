@@ -22,22 +22,13 @@ Un solo conjunto de puntos se reordena al bajar y forma cada proyecto. **Cada pu
 
 No empieces un cambio visual sin leer `docs/mover.md`: el dibujo no está en el HTML y es fácil arreglar un tamaño y romper otro.
 
-## Diseño en breve
+## Lo que no va
 
-- Tres colores por pantalla: `--fondo`, `--tinta` y `--toque`. Salen solo de `sitio/colores.js`, en claro y en oscuro.
-- Son dos normales y uno que destaca: el toque va de un tono distinto al del fondo.
-- Letra Hanken Grotesk en cinco tamaños (`--t1` a `--t5`). Espacios en múltiplos de 8 px.
-- Una app se muestra con su propia interfaz, sacada de su repo.
-- Dos textos vecinos se separan con una línea de 1 px o con espacio claro.
-- Al bajar, lo que ya está en pantalla se transforma en lo siguiente. Nada se cambia por otra cosa con un desvanecido.
-- El material de cada pantalla responde a la mano, y cada reacción significa algo. Con la mano quieta no se nota.
-- Todo se puede interrumpir sin saltos, y con movimiento reducido se ve la imagen terminada.
-- Contraste de 4,5:1 en texto y 3:1 en puntos y controles. Lo que se toca mide 44 px o más.
-- **No va:** tarjetas repetidas, resplandores, degradados de adorno, partículas, otro efecto de fondo que no sea la trama de `trama.js`, efectos sobre la foto de Juan, música, ni girar o inclinar la página.
+Tarjetas repetidas, resplandores, degradados de adorno, partículas, otro efecto de fondo que no sea la trama de `trama.js`, efectos sobre la foto de Juan, música, ni girar o inclinar la página. Las razones están en `docs/diseno.md`.
 
 ## Cómo se escribe
 
-Primera persona, de tú, simple. Sin eslóganes, exclamaciones, rayas largas ni palabras de venta. Sin "no solo X, sino Y" ni listas de tres por costumbre. En VoyBus se dice "micro", no "bus". Todo va en `sitio/textos.js`, con las mismas claves en los dos idiomas.
+Primera persona, de tú, simple. Sin eslóganes ni palabras de venta. Sin "no solo X, sino Y" ni listas de tres por costumbre. Todo va en `sitio/textos.js`, con las mismas claves en los dos idiomas.
 
 | Así no | Así sí |
 |---|---|
@@ -68,6 +59,7 @@ No uses otras skills de estilo: traen otra dirección de arte y mezclan criterio
 | `sitio/trama.js` | el fondo que se mueve, con un movimiento por pantalla |
 | `sitio/mano.js` | dónde está el dedo o el mouse: con eso responden el fondo y las figuras |
 | `sitio/idioma.js` | el efecto de letras al cambiar de idioma |
+| `sitio/carga.js`, `sitio/intro.js` | la entrada: el nombre se escribe mientras carga y sus puntos se vuelven la pantalla pedida |
 | `sitio/viaje.js` | líneas y piezas que se transforman entre pantallas |
 | `sitio/escenas/` | una por pantalla. `voybus.js` es el ejemplo completo y `contacto.js` el mínimo |
 | `sitio/estilo.css` | variables, estructura, VoyBus y Contacto. Las demás demos y Visitas tienen su CSS en `escenas/` |
@@ -81,7 +73,6 @@ Son del sitio anterior: `propuestas/` y las pruebas `recorrido`, `inventario`, `
 ## Cuidados
 
 - Si cambias el script de la cabecera de `index.html`, corre `node pruebas/seguridad.mjs --pon`. Si no, el navegador lo bloquea.
-- Si cambias `--suave`, `--raya` o `--velo` en `estilo.css`, cámbialos también en `MEZCLAS` de `motor.js`.
 - Al publicar va también `cielo/`: la página donde Juan aprueba los dibujos carga archivos de ahí.
 - La página de prueba se publica con `node pruebas/publica.mjs`, que usa lo que está en el último commit. `--seco` arma todo sin publicar.
 - La imagen del enlace es `assets/vista-previa.png` y sale de `node sitio/datos/generar-og.mjs`. Vuelve a generarla si cambia la primera pantalla.
@@ -96,6 +87,7 @@ export PW=<carpeta con playwright-core> QR=<carpeta con zxing-wasm>
 node pruebas/ver.mjs          # abre el sitio en http://localhost:8321
 node pruebas/sitio.mjs        # lo recorre como una persona
 node pruebas/viaje.mjs        # el paso de una pantalla a otra
+node pruebas/intro.mjs        # la entrada: el nombre se vuelve la pantalla pedida
 node pruebas/escena.mjs ufc   # una demo: divine, ufc, velo o rocas
 node pruebas/visitas.mjs      # dibujar y enviar, con un servidor de mentira
 node pruebas/plano-dedo.mjs   # La Divine con el dedo: acercar, arrastrar, pellizcar
@@ -103,6 +95,7 @@ node pruebas/lectura.mjs     # la hoja y el teléfono no se separan de su dibujo
 node pruebas/filos.mjs       # el color que toman las barras de Safari
 node pruebas/contraste.mjs
 node pruebas/textos.mjs
+node pruebas/reglas.mjs       # el CSS, sin abrir el navegador
 node pruebas/seguridad.mjs
 node pruebas/accesibilidad.mjs # el panel y las secciones con todo al máximo
 node pruebas/reactivo-fondo.mjs # la mano sobre el fondo. Hay otras seis: controles, divine-ufc, rocas-algo, sobre-visitas-contacto, voybus-velo y final, que mira lo que cruza a todas
