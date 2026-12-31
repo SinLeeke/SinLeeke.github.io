@@ -111,7 +111,7 @@ main { position: relative; z-index: 1; }
 
 /* al copiar el correo, un visto que se dibuja a la izquierda del texto. El botón guarda desde antes el ancho del texto más largo */
 .filas [data-copiar] { position: relative; text-align: right; } .filas [data-copiar]::after { content: attr(data-hecho); display: block; height: 0; visibility: hidden; overflow: hidden; }
-.filas [data-copiar]::before { content: ''; position: absolute; left: -20px; top: calc(50% - 8px); width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--visto); mask: var(--visto); --visto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); opacity: 0; transition: opacity .3s var(--sale), clip-path 0s .3s; }
+.filas [data-copiar]::before { content: ''; position: absolute; --v: min(.85em, 18px); left: calc(-4px - var(--v)); top: calc(50% - var(--v) / 2); width: var(--v); height: var(--v); background: currentColor; -webkit-mask: var(--visto); mask: var(--visto); --visto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); opacity: 0; transition: opacity .16s var(--sale), clip-path 0s .16s; }
 .filas [data-copiar].hecho::before { clip-path: inset(0); opacity: 1; transition: opacity 0s, clip-path .28s var(--sale); }
 
 /* ---------- sobre mí: la foto con su marco de semanas, el camino y lo que uso ---------- */
@@ -217,7 +217,7 @@ html.tema-viaja::view-transition-new(root) { z-index: 2; animation: tema-ola .5s
   #contacto { align-items: start; } #contacto .marco { align-self: start; width: min(100%, 100svh - var(--barra) - 24px); }
 }
 @media (max-width: 379px) {
-  .filas a.correo { grid-column: 1 / 4; font-size: .875rem; } .filas a.correo + button { grid-column: 1; justify-self: start; min-height: 44px; }
+  .filas a.correo { grid-column: 1 / 4; font-size: .875rem; } .filas a.correo + button { grid-column: 1; justify-self: start; min-height: 44px; text-align: left; } .filas a.correo + button::before { left: calc(100% + 4px); }
 }
 @media (max-width: 379px) and (max-height: 700px) { /* que el acercar quede al lado del teléfono del conductor y no encima */
   #ventana .vb-tel { right: 64px; } .vb-zoom button { min-width: 44px; min-height: 44px; }
