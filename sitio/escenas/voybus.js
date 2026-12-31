@@ -89,7 +89,7 @@ function alumbra(dt, b) {
   const va = miraLinea(b); let cambio = false, baja = 0;
   if (va === S.mira) S.duda = 0; else if (!S.mira || S.boton || viajando() || quieto() || (S.duda += dt) >= ESPERA) { S.mira = va; S.duda = 0; } else cambio = true;
   for (const r of REC) {
-    const meta = r === S.mira ? 1 : 0; if (r.w !== meta) { r.w += (meta - r.w) * (1 - Math.exp(-dt / (meta ? .08 : .26))); if (Math.abs(meta - r.w) < .004 || quieto()) r.w = meta; cambio = true; }
+    const meta = r === S.mira ? 1 : 0; if (r.w !== meta) { r.w += (meta - r.w) * (1 - Math.exp(-dt / (meta ? .08 : .17))); if (Math.abs(meta - r.w) < .004 || quieto()) r.w = meta; cambio = true; }
     const m = r.w * (viajando() ? mano.calma : 1); if (m !== r.mira) { r.mira = m; cambio = true; } baja = Math.max(baja, m);
   }
   S.baja = baja; return cambio;
