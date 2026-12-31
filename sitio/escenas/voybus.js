@@ -91,7 +91,9 @@ function alumbra(dt, b) {
   }
   S.baja = baja; return cambio;
 }
-addEventListener('pointermove', e => { S.tapada = !!e.target.closest?.('a,button,select,input,form,.tel,.texto,#barra,#lista'); }, { passive: true });
+const olvida = () => { if (S.donde >= 0) { S.donde = -1; M.pide(); } }; // al irse a un botón o fuera de la ventana, el paradero que se apuntaba se suelta
+addEventListener('pointermove', e => { S.tapada = !!e.target.closest?.('a,button,select,input,form,.tel,.texto,#barra,#lista'); if (S.tapada) olvida(); }, { passive: true });
+document.documentElement.addEventListener('pointerleave', olvida);
 function telefono() {
   document.querySelectorAll('.tel ul').forEach(ul => {
     const vivo = ul.closest('[data-vivo]'), hay = new Set(S.pide.map(p => String(p.id))); ul.querySelectorAll('li').forEach(li => { if (!hay.has(li.dataset.id)) li.remove(); });
@@ -137,9 +139,24 @@ const tine = () => { if (colorClave !== M.color.fondo) { colorClave = M.color.fo
 const hasta = (r, m) => { const p = []; for (let j = 0; j < r.v.length; j++) { const [x, y, s] = r.v[j]; if (s > m && j) { const [ax, ay, a] = r.v[j - 1], q = (m - a) / (s - a || 1); p.push(...px(mete(ax, x, q), mete(ay, y, q))); break; } p.push(...px(x, y)); } if (p.length < 4) p.push(p[0], p[1]); return p; }; // el recorrido dibujado hasta el metro m, en px
 /* Cuánto se ve de cada recorrido: lo mismo para dibujarlo y para entregarlo a la pantalla siguiente */
 const asoma = r => suave(tramo(1 + r.l * .07, 2.1 + r.l * .07, S.tl));
-const trazoDe = r => ({ g: mete(M.celular ? 1.4 : 2, M.celular ? 3 : 3.5, k) * mete(1, 1.8, r.gordo || 0), a: mete(.16, r === A.ruta ? 1 : mete(1, mete(.66, .85, k), suave(tramo(3, 3.5, S.tl))), r.luz ?? 1) * (1 - .4 * S.baja * (1 - r.mira)) });
+const trazoDe = r => ({ g: mete(M.celular ? 1.4 : 2, M.celular ? 3 : 3.5, k) * mete(1, 1.8, r.gordo || 0), a: mete(.16, r === A.ruta ? 1 : mete(1, mete(.66, .85, k), suave(tramo(3, 3.5, S.tl))), r.luz ?? 1) * bajaDe(r) });
 const grueso = r => trazoDe(r).g * mete(1, 1.6, r.mira), miradas = () => S.baja > 0 ? REC.filter(r => r.mira > 0).sort((a, b) => (a === S.mira) - (b === S.mira)) : []; // la que se mira va por encima de todas
 const placa = () => { const [x, y] = px(...en(S.s)), e = S.tl > 3.1 ? sale(tramo(3.1, 3.5, S.tl)) * mete(.4, 1, sale(S.llega)) * (1 + S.acuse.v) : 0, w = mete(M.celular ? 40 : 48, 64, k) * e, h = mete(M.celular ? 22 : 26, 34, k) * e; return { x, y, w, h, e }; };
+/* Las líneas del mapa. Trazarlas todas es lo que más pesa, así que quietas se guardan en una copia: con la mano encima solo se dibuja de nuevo la que se mira */
+const enMundo = c => { const s = V.s; if (V.giro) c.transform(0, -s, s, 0, V.ox - V.cy * s, V.oy + V.cx * s); else c.transform(s, 0, 0, s, V.ox - V.cx * s, V.oy - V.cy * s); c.lineJoin = c.lineCap = 'round'; };
+const recorrido = (c, a) => { c.strokeStyle = tono(); c.globalAlpha = a; c.lineWidth = mete(M.celular ? 3 : 4.5, 8, k) / V.s; c.setLineDash([Math.max(1, S.s), A.ruta.L * 2]); c.stroke(A.ruta.trazo); }; // lo que ya recorrió la micro
+const bajaDe = r => 1 - .4 * S.baja * (1 - r.mira); // cuánto se apaga una línea mientras se mira otra
+function trazaLineas(c, a, foco) {
+  c.save(); enMundo(c);
+  for (const r of ORDEN) { const q = asoma(r), z = trazoDe(r); if (q <= 0) continue; c.strokeStyle = col[r.l]; c.lineWidth = z.g / V.s; c.globalAlpha = a * z.a; c.setLineDash(q < 1 ? [r.L * q, r.L] : []); c.stroke(r.trazo); }
+  if (foco > 0) recorrido(c, a * foco * bajaDe(A.ruta)); c.restore();
+}
+const copiaL = { e: null, clave: '', vista: '' };
+function copiaLineas() { // se arma recién cuando dos cuadros seguidos piden lo mismo: con la micro andando no vale la pena
+  const clave = [M.ancho, M.altoLienzo, M.dpr, M.color.clave, V.s, V.ox, V.oy, V.cx, V.cy, A.l, A.s, S.s].join(); if (copiaL.clave === clave) return copiaL.e; if (copiaL.vista !== clave) { copiaL.vista = clave; return null; }
+  const e = copiaL.e ||= document.createElement('canvas'), w = Math.round(M.ancho * M.dpr), h = Math.round(M.altoLienzo * M.dpr), g = e.getContext('2d'), baja = S.baja, m = REC.map(r => r.mira); if (e.width !== w || e.height !== h) { e.width = w; e.height = h; }
+  S.baja = 0; REC.forEach(r => { r.mira = 0; }); g.setTransform(M.dpr, 0, 0, M.dpr, 0, 0); g.clearRect(0, 0, M.ancho, M.altoLienzo); trazaLineas(g, 1, 1); S.baja = baja; REC.forEach((r, i) => { r.mira = m[i]; }); copiaL.clave = clave; return e;
+}
 const crece = (b, i, r, e, cuanto = 1.6) => { b.r[i] = Math.max(b.r[i], r * mete(1, cuanto, e)); };
 const escena = {
   id: 'voybus', reacciona: true, n, contada: false, nombre: () => t('voybus.nombre'),
@@ -197,7 +214,7 @@ const escena = {
   /* Los materiales que pasan a la pantalla siguiente: los recorridos, el teléfono y la micro */
   lineas() {
     tine(); const l = ORDEN.filter(r => asoma(r) > 0).map(r => ({ p: hasta(r, r.L * asoma(r)), c: col[r.l], ...trazoDe(r) })), foco = suave(tramo(3, 3.5, S.tl));
-    if (foco > 0) l.push({ p: hasta(A.ruta, Math.max(1, S.s)), g: mete(M.celular ? 3 : 4.5, 8, k), c: tono(), a: foco * (A.ruta.mira ? 1 : 1 - .4 * S.baja) });
+    if (foco > 0) l.push({ p: hasta(A.ruta, Math.max(1, S.s)), g: mete(M.celular ? 3 : 4.5, 8, k), c: tono(), a: foco * bajaDe(A.ruta) });
     for (const r of miradas()) l.push({ p: hasta(r, r.L), g: grueso(r), c: col[r.l], a: r.mira, pieza: 0 }); // va pegada a la primera pieza y no se empareja: así mirar una línea no cambia el viaje de las demás
     return l.length ? l : ORDEN.map(r => ({ p: hasta(r, r.L), c: col[r.l], g: M.celular ? 1.4 : 2, a: 0 })); // si se baja antes de que se dibujen, salen de sus calles
   },
@@ -211,16 +228,11 @@ const escena = {
   debajo(c, a, viaja) { // el mapa y encima las líneas, cada una en su color oficial
     if (viaja) return; tine();
     S.mapa = mapa(c, a * (M.introMapa ?? 1), V, k < .0005);
-    const foco = suave(tramo(3, 3.5, S.tl)), g = V.giro, s = V.s; c.save();
-    if (g) c.transform(0, -s, s, 0, V.ox - V.cy * s, V.oy + V.cx * s); else c.transform(s, 0, 0, s, V.ox - V.cx * s, V.oy - V.cy * s);
-    c.lineJoin = c.lineCap = 'round';
-    for (const r of ORDEN) {
-      const q = asoma(r), z = trazoDe(r); if (q <= 0) continue;
-      c.strokeStyle = col[r.l]; c.lineWidth = z.g / s; c.globalAlpha = a * z.a; c.setLineDash(q < 1 ? [r.L * q, r.L] : []); c.stroke(r.trazo);
-    }
-    if (foco > 0) { c.strokeStyle = tono(); c.globalAlpha = a * foco * (A.ruta.mira ? 1 : 1 - .4 * S.baja); c.lineWidth = mete(M.celular ? 3 : 4.5, 8, k) / s; c.setLineDash([Math.max(1, S.s), A.ruta.L * 2]); c.stroke(A.ruta.trazo); } // lo que ya recorrió
-    c.setLineDash([]); for (const r of miradas()) { c.strokeStyle = col[r.l]; c.globalAlpha = a * r.mira; c.lineWidth = grueso(r) / s; c.stroke(r.trazo); }
-    c.restore();
+    const s = V.s, foco = suave(tramo(3, 3.5, S.tl)), quietas = k < .0005 && S.tl >= 99 && S.linea < 0 && !REC.some(r => (r.luz ?? 1) < 1 || r.gordo) && copiaLineas();
+    if (quietas) { c.save(); c.globalAlpha = a * (1 - .4 * S.baja); c.drawImage(quietas, 0, 0, M.ancho, M.altoLienzo); c.restore(); } else trazaLineas(c, a, foco);
+    const l = miradas(); if (!l.length) return; c.save(); enMundo(c);
+    for (const r of l) { c.strokeStyle = col[r.l]; c.globalAlpha = a * r.mira; c.lineWidth = grueso(r) / s; c.stroke(r.trazo); }
+    if (A.ruta.mira > 0) recorrido(c, a * foco * A.ruta.mira); c.restore();
   },
   encima(c, a, viaja) {
     nuevas = 0; if (viaja) tine();
