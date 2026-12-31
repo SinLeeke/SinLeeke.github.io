@@ -115,8 +115,8 @@ const tono = (s, color) => { const { fondo, tinta } = color(s.id); return M.tema
 export function pinta(i, j, f, fondo, color, k = 0, da = null, db = null) {
   if (!S.length) return; puesto = [i, j, f, k, da, db]; const a = S[i], b = f > 0 && j >= 0 && j !== i ? S[j] : null, clave = [M.tema(), i, b ? j : -1, S.length].join();
   if (tonos.clave !== clave) tonos = { clave, a: tono(a, color), b: b && tono(b, color) }; tonos.fondo = fondo;
-  // con la mano sobre la figura el motor pasa por aquí en cada cuadro: si aquí nada cambió y el equipo va justo, el fondo sigue a su propio ritmo y no se dibuja de más
-  const igual = [clave, fondo, k, da, db].join(), justo = !b && !k && igual === dicho && ritmo > 20; dicho = igual; if (!justo || performance.now() - hecho > PASO - 4) dibuja(); anda();
+  // con la mano sobre la figura el motor pasa por aquí en cada cuadro: si aquí nada cambió y el equipo va justo, el fondo se dibuja menos veces y la figura manda. En un celular lento eso le da cerca de un quinto más de cuadros
+  const igual = [clave, fondo, k, da, db].join(), justo = !b && !k && igual === dicho && ritmo > 20; dicho = igual; if (!justo || performance.now() - hecho > (ritmo > 28 ? 60 : PASO - 4)) dibuja(); anda();
 }
 
 /* La memoria de la mano: un paso de tiempo del rastro y de la barra del lector. Va con el tiempo real y no con los cuadros, así dura lo mismo en un celular lento */
