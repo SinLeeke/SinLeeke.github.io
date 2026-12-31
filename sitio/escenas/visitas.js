@@ -6,6 +6,7 @@ import { ANCHO, ALTO, MAX_MENSAJE, MAX_AUTOR, cabe, prepara, lee, envia } from '
 import { montaColor } from './visitas-color.js';
 import { dice } from '../hoja.js';
 import { t, idioma } from '../textos.js';
+import { mano } from '../mano.js';
 
 const COL = 28, FIL = 21, N = COL * FIL, CLAVE_PINCEL = 'jj-pincel'; // la hoja es de 4:3, con un punto cada 9 unidades
 const GX = new Float32Array(N), GY = new Float32Array(N);
@@ -51,29 +52,23 @@ function pintaTrazo(ctx, tr, alfa = 1) {
   camino(ctx, tr.p); ctx.stroke(); ctx.globalAlpha = 1;
 }
 
-/* Mide cuánto largos son los trazos para animarlos a velocidad pareja */
+/* Cuánto mide cada trazo sobre su propia curva, para dibujarlos a velocidad pareja. 10 es la pausa de levantar el pincel */
 function preparaRepeticion(trazos) {
   let total = 0;
   const partes = trazos.map((tr, idx) => {
-    if (idx) total += 10;
-    const ini = total, tramos = [];
-    if (tr.p.length < 2) { total += 8; tramos.push([0, 8]); }
-    else for (let i = 1; i < tr.p.length; i++) { const d = Math.max(1.5, Math.hypot(tr.p[i][0] - tr.p[i - 1][0], tr.p[i][1] - tr.p[i - 1][1])); tramos.push([total - ini, d]); total += d; }
-    return { tr, ini, fin: total, tramos };
+    if (idx) total += 10; const ini = total, p = tr.p; if (p.length < 2) return { tr, ini, fin: total += 8 };
+    let [x, y] = p[0]; const va = (a, b) => { total += Math.hypot(a - x, b - y); x = a; y = b; };
+    for (let i = 1; i < p.length - 1; i++) { const x0 = x, y0 = y, [cx, cy] = p[i], fx = (cx + p[i + 1][0]) / 2, fy = (cy + p[i + 1][1]) / 2; for (let k = 1; k <= 6; k++) { const q = k / 6, r = 1 - q; va(r * r * x0 + 2 * r * q * cx + q * q * fx, r * r * y0 + 2 * r * q * cy + q * q * fy); } }
+    va(...p[p.length - 1]); return { tr, ini, fin: total };
   });
   return { partes, total: Math.max(1, total) };
 }
+/* El trazo a medias es el mismo camino con un solo guion del largo que lleva: calza justo con el terminado */
 function pintaHasta(ctx, rep, avance, alfa = 1) {
-  for (const { tr, ini, fin, tramos } of rep.partes) {
+  for (const { tr, ini, fin } of rep.partes) {
     if (avance <= ini) break;
     if (avance >= fin || tr.p.length < 2) { pintaTrazo(ctx, tr, alfa); continue; }
-    const d = avance - ini, pts = [tr.p[0]];
-    for (let i = 0; i < tramos.length; i++) {
-      const [s, l] = tramos[i], a = tr.p[i], b = tr.p[i + 1];
-      if (d >= s + l) pts.push(b);
-      else { const k = limita((d - s) / l); pts.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); break; }
-    }
-    pintaTrazo(ctx, { c: tr.c, g: tr.g, p: pts }, alfa);
+    ctx.setLineDash([Math.max(.04, avance - ini), 1e5]); pintaTrazo(ctx, tr, alfa); ctx.setLineDash([]);
   }
 }
 
@@ -291,6 +286,32 @@ function etiquetaFicha(d) {
   const quien = d.autor ? t('visitas.de', { n: d.autor }) : t('visitas.anonimo');
   return [quien, d.mensaje, d.espera ? t('visitas.espera') : '', t('visitas.repite')].filter(Boolean).join('. ');
 }
+/* Un dibujo del muro se vuelve a dibujar trazo por trazo, como lo hizo quien lo dejó: al pasar el mouse, al llegar con el teclado o al tocarlo.
+   El dibujo terminado queda tenue debajo, así nunca hay una hoja en blanco. Si la mano se va a la mitad, lo que falta vuelve desde lo que se ve; si regresa, sigue donde iba. */
+const TENUE = .2;
+function repite(li, btn) {
+  const cv = li._cv, bajo = new Resorte(1, .3); let raf = 0, antes = 0, va = 0, dura = 1, rep = null, copia = null, encima = false, foco = false;
+  const termina = () => { cancelAnimationFrame(raf); raf = 0; li._anda = false; rep = copia = null; bajo.fija(1); dibujaFicha(cv, li._d); };
+  const paso = ahora => {
+    if (quieto() || !li.isConnected) { termina(); return; }
+    const dt = antes ? Math.min((ahora - antes) / 1000, .05) : 1 / 60, w = cv.width, h = cv.height, c = cv.getContext('2d'); antes = ahora;
+    va = Math.min(1, va + dt / dura); bajo.paso(dt, .004); if (va >= 1 || bajo.meta === 1 && bajo.v === 1) { termina(); return; }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = PAPEL; c.fillRect(0, 0, w, h); c.globalAlpha = limita(bajo.v); c.drawImage(copia, 0, 0, w, h); c.globalAlpha = 1;
+    c.setTransform(w / ANCHO, 0, 0, h / ALTO, 0, 0); pintaHasta(c, rep, va * rep.total);
+    raf = requestAnimationFrame(paso);
+  };
+  const parte = () => {
+    if (quieto()) return; bajo.meta = TENUE; if (raf) return; // ya se está dibujando: sigue donde iba
+    dibujaFicha(cv, li._d); copia = document.createElement('canvas'); copia.width = cv.width; copia.height = cv.height; copia.getContext('2d').drawImage(cv, 0, 0);
+    rep = preparaRepeticion(li._d.trazos); dura = limita(.6 + rep.total / 700, .8, 1.7); va = antes = 0; li._anda = true; raf = requestAnimationFrame(paso);
+  };
+  const suelta = () => { if (!encima && !foco) bajo.meta = 1; };
+  btn.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') { encima = true; parte(); } });
+  btn.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') { encima = false; suelta(); } });
+  btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) { foco = true; parte(); } });
+  btn.addEventListener('blur', () => { foco = false; suelta(); });
+  btn.onclick = parte;
+}
 function creaItemMuro(d) {
   const li = document.createElement('li'), btn = document.createElement('button'), cv = document.createElement('canvas');
   li.dataset.id = d.id; btn.type = 'button'; btn.className = 'vi-ficha'; btn.setAttribute('aria-label', etiquetaFicha(d));
@@ -302,21 +323,7 @@ function creaItemMuro(d) {
     if (d.espera) { const e = document.createElement('span'); e.className = 'vi-espera'; e.textContent = t('visitas.espera'); meta.append(e); }
     li.append(meta);
   }
-  let raf = 0;
-  btn.onclick = () => {
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (quieto()) { dibujaFicha(cv, d); return; }
-    const rep = preparaRepeticion(d.trazos), t0 = performance.now(), DUR = 1900;
-    const paso = ahora => {
-      const k = limita((ahora - t0) / DUR), w = cv.width, h = cv.height, c = cv.getContext('2d');
-      c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = PAPEL; c.fillRect(0, 0, w, h);
-      c.setTransform(w / ANCHO, 0, 0, h / ALTO, 0, 0);
-      pintaHasta(c, rep, k * rep.total);
-      raf = k < 1 ? requestAnimationFrame(paso) : 0;
-    };
-    raf = requestAnimationFrame(paso);
-  };
-  li._d = d; li._cv = cv;
+  li._d = d; li._cv = cv; repite(li, btn);
   return li;
 }
 function pintaSin() {
@@ -665,7 +672,7 @@ function intentaFantasma() {
 }
 
 const escena = {
-  id: 'visitas', n: N, contada: false, pegado: true /* sus controles van justo bajo la hoja: en celular se asoman cuando ella ya casi llegó */, g: null, nombre: () => t('visitas.titulo'),
+  id: 'visitas', n: N, contada: false, reacciona: true, pegado: true /* sus controles van justo bajo la hoja: en celular se asoman cuando ella ya casi llegó */, g: null, nombre: () => t('visitas.titulo'),
   mide() {
     monta();
     const m = this.marco, w = Math.min(m.w, m.h * ANCHO / ALTO), h = w * ALTO / ANCHO;
@@ -687,7 +694,7 @@ const escena = {
     if (idioma() !== langActual) traduceTodo();
     marcaBordesPaleta();
     sincronizaPincel();
-    [...ui.lista.children].forEach(li => dibujaFicha(li._cv, li._d));
+    for (const li of ui.lista.children) if (!li._anda) dibujaFicha(li._cv, li._d); // la que se está dibujando toma la medida nueva al terminar
   },
   arranca() {
     monta();
@@ -724,12 +731,15 @@ const escena = {
   },
   puntos(b, fin) {
     const { x, y, w, h } = this.g, r0 = Math.max(1.1, w / 420), tono = contraste(M.color.tinta, PAPEL) >= 3 ? 0 : 2, tr = !fin && historia?.tipo === 'trama' ? historia : null;
+    /* La hoja cede bajo el pincel: las marcas de alrededor se apartan, más con un pincel grueso y más al apretar. No toca el trazo, que se pinta aparte apenas llega el evento */
+    const cede = !fin && activa && !enForm ? mano.f * mano.calma * (.6 + .4 * mano.aprieta) * Math.min(8, w / COL * .42) * 6.75 : 0, R = pincel.g / ANCHO * w / 2 + Math.max(48, w * .11), mx = mano.x, my = mano.y + mano.dy; // 6,75 lleva la curva d(1 - d)² a un máximo de 1
     for (let i = 0; i < N; i++) {
       const col = i % COL, fil = (i / COL) | 0;
       const ent = tr ? 1 + .5 * Math.sin(Math.PI * tramo((col / COL + fil / FIL) * .22, (col / COL + fil / FIL) * .22 + .36, tr.t)) : 1; // la ola los infla y vuelven: al llegar ya se veían y no se borran
       const esc = rotulo[i] && !ui.aqui.hidden ? 0 : (fin ? cubierto[i] : trama[i].v) * ent;
       b.x[i] = x + (col + .5) * w / COL;
       b.y[i] = y + (fil + .5) * h / FIL;
+      if (cede) { const dx = b.x[i] - mx, dy = b.y[i] - my, d = Math.sqrt(dx * dx + dy * dy) / R; if (d < 1) { const s = cede * (1 - d) * (1 - d) / R; b.x[i] += dx * s; b.y[i] += dy * s; } }
       b.r[i] = r0 * esc;
       b.a[i] = .5 * esc;
       b.c[i] = tono;
