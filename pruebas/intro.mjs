@@ -71,14 +71,35 @@ for (const [hash, id] of [['#divine', 'divine'], ['#ufc', 'ufc'], ['#sobre', 'so
 });
 
 /* Cortar en cualquier momento, también a medio escribir: los puntos siguen desde donde van. Ningún punto da un salto entre dos cuadros */
-for (const [cuando, ms] of [['a medio escribir', -300], ['recién salido', 260], ['a mitad de camino', 620], ['casi al llegar', 1000]]) prueba(`cortar ${cuando} no da saltos`, PC, async (p, ok, { espera, url }) => {
-  await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.evaluate(async ms => {
+for (const [cuando, ms, letra] of [['a medio escribir', -300], ['recién salido', 260], ['a mitad de camino', 620], ['casi al llegar', 1000], ['al agrandar la letra a mitad de camino', 620, 1], ['al agrandar la letra casi al llegar', 1000, 1]]) prueba(`cortar ${cuando} no da saltos`, PC, async (p, ok, { espera, url }) => {
+  await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.evaluate(async ([ms, letra]) => {
     const { M } = await import('/sitio/motor.js'), listo = q => new Promise(si => { const g = () => q() ? si() : requestAnimationFrame(g); g(); }); window.__s = { peor: 0, cuadros: 0, tarda: 0 };
     if (ms < 0) await listo(() => document.documentElement.classList.contains('carga-viva') && M.escenas.voybus?.b.x[0] && performance.now() > 0 && M.secciones.length); else { await listo(() => performance.getEntriesByName('intro').length); await new Promise(q => setTimeout(q, ms)); }
-    let x = null, y = null, t = 0, t1 = 0, v1 = null, v2 = null, lapso = 16; const b = (await import('/sitio/intro.js')).dibujados(), mira = ahora => { if (!document.documentElement.classList.contains('cargando')) { if (x) { const v = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { v[i] = Math.hypot(b.x[i] - x[i], b.y[i] - y[i]) / Math.max(4, lapso); if (v2) __s.peor = Math.max(__s.peor, v1[i] - 2.5 * Math.max(v[i], v2[i])); } v2 = v1; v1 = v; lapso = ahora - t; } /* px por ms, con el lapso del cuadro anterior, que es el que se está viendo: un salto es un cuadro mucho más rápido que el de antes y el de después */ __s.cuadros++; x = b.x.slice(); y = b.y.slice(); t = ahora; } if (!/cargando|intro/.test(document.documentElement.className)) { __s.fin = 1; __s.tarda = ahora - t1; return; } requestAnimationFrame(mira); };
-    if (ms < 0) await new Promise(q => setTimeout(q, 350)); t1 = performance.now(); mira(t1); dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  }, ms);
+    let x = null, y = null, t = 0, t1 = 0, v1 = null, v2 = null; const b = (await import('/sitio/intro.js')).dibujados();
+    const anota = ahora => { const lapso = Math.min(25, ahora - t); /* al cortar, la entrada avanza a lo más 25 ms por cuadro aunque el navegador se trabe */ if (!document.documentElement.classList.contains('cargando')) { if (x) { const v = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { v[i] = Math.hypot(b.x[i] - x[i], b.y[i] - y[i]) / Math.max(4, lapso); if (v2) __s.peor = Math.max(__s.peor, v1[i] - 2.5 * Math.max(v[i], v2[i])); } v2 = v1; v1 = v; } /* px por ms: un salto es un cuadro mucho más rápido que el de antes y el de después */ __s.cuadros++; x = b.x.slice(); y = b.y.slice(); } t = ahora; if (!/cargando|intro/.test(document.documentElement.className)) { __s.fin = 1; __s.tarda = ahora - t1; return; } requestAnimationFrame(mira); };
+    const mira = ahora => { setTimeout(() => anota(ahora)); }; // se mira cuando el cuadro ya terminó: si no, según quién pidió primero el cuadro, los puntos son de este o del anterior y el lapso no calza
+    if (ms < 0) await new Promise(q => setTimeout(q, 350)); t = performance.now(); requestAnimationFrame(mira); await listo(() => __s.cuadros > 3 || document.documentElement.classList.contains('cargando')); /* unos cuadros antes, para comparar con ellos el del corte */ t1 = performance.now(); letra ? document.documentElement.dataset.size = 1.5 : dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  }, [ms, letra]);
   ok('termina', await espera(() => window.__s?.fin, null, 6000)); const r = await p.evaluate(() => __s); ok('miró varios cuadros', r.cuadros > 4, JSON.stringify(r)); ok('sin saltos', r.peor < 1.5, JSON.stringify(r)); ok('termina enseguida', r.tarda < 1500, JSON.stringify(r));
+});
+
+/* Al abrir directo un proyecto de más abajo, el fondo parte y sigue en su color: no pasa por el de las pantallas de arriba */
+prueba('con #abrir-rocas el fondo no cambia de color', { ...PC, hash: '#abrir-rocas' }, async (p, ok, { espera, url }) => {
+  await p.addInitScript(() => { window.__c = new Set(); const g = () => { if (document.body) __c.add(getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim().toUpperCase()); requestAnimationFrame(g); }; requestAnimationFrame(g); });
+  await p.goto(url, { waitUntil: 'domcontentloaded' }); ok('termina', await espera(() => !/cargando|intro/.test(document.documentElement.className), null, 8000)); const c = await p.evaluate(() => [...__c].filter(Boolean)); ok('un solo color', c.length === 1, c.join(' '));
+});
+
+/* Si se corta yéndose a otra pantalla, al volver los paraderos siguen puestos: la historia parte de las líneas */
+prueba('al volver a VoyBus los paraderos no se borran', PC, async (p, ok, { espera, url }) => {
+  await p.goto(url, { waitUntil: 'domcontentloaded' }); ok('entra', await espera(() => performance.getEntriesByName('intro').length > 0)); await p.waitForTimeout(300); await p.keyboard.press('ArrowDown'); ok('baja', await espera(() => scrollY > innerHeight - 3, null, 3000)); await p.waitForTimeout(700); await p.keyboard.press('ArrowUp');
+  const menos = await p.evaluate(async () => { const { M } = await import('/sitio/motor.js'), e = M.escenas.voybus; let menos = 746; for (let t = performance.now(), fin = 0; performance.now() - t < 6000 && !(fin && performance.now() > fin);) { await new Promise(requestAnimationFrame); if (e.contada) { fin ||= performance.now() + 400; menos = Math.min(menos, [...e.b.r].filter(r => r > .3).length); } } return e.contada ? menos : -1; });
+  ok('siguen los 746', menos === 746, String(menos));
+});
+
+/* Apretar Mayús o Control no es pedir nada: la entrada sigue */
+prueba('una tecla de control no la corta', PC, async (p, ok, { espera, url }) => {
+  await p.goto(url, { waitUntil: 'domcontentloaded' }); ok('escribe el nombre', await espera(() => document.documentElement.classList.contains('carga-viva'))); for (let i = 0; i < 8; i++) { await p.keyboard.press('Shift'); await p.waitForTimeout(80); }
+  ok('entra', await espera(() => performance.getEntriesByName('intro').length > 0)); ok('no se corta', !await p.evaluate(() => document.documentElement.classList.contains('intro-corta')));
 });
 
 /* Si el código no llega, la página igual se puede leer */
