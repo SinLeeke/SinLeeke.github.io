@@ -44,7 +44,7 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 - **Una letra, Hanken Grotesk, en cinco tamaños** (`--t1` a `--t5`). Otra letra solo entra dentro de una app real que la usa.
 - **Espacios en múltiplos de 8 px** y mucho aire. La figura es lo más grande de la pantalla.
 - **Fuera de lugar:** tarjetas repetidas, resplandores, degradados de adorno y partículas.
-- **El fondo se mueve apenas (Juan).** Es una trama de puntos que crecen y se achican en su lugar, como en una imprenta. Cada pantalla la mueve según lo que muestra: el oleaje en VoyBus, los pliegues del telón, las capas de una roca. Se apaga detrás del texto y dentro de las figuras. Con movimiento reducido queda quieta y con alto contraste no se dibuja.
+- **El fondo se mueve apenas (Juan).** Es una trama de puntos que crecen y se achican en su lugar, como en una imprenta. Cada pantalla la mueve según lo que muestra: el oleaje en VoyBus, los pliegues del telón, las capas de una roca. Se deforma con la mano. Se apaga detrás del texto y dentro de las figuras. Con movimiento reducido queda quieta y con alto contraste no se dibuja.
 - **Nombres directos (Juan).** Nada de llamar "la obra" a los proyectos ni metáforas parecidas.
 
 ## Cómo se mueve
@@ -55,8 +55,29 @@ La prueba para cualquier idea nueva es preguntar qué representa cada punto. Si 
 - **Todo se puede interrumpir sin saltos.** Lo que la persona toca usa `Resorte`, que siempre parte de lo que se ve. Al arrastrar sigue al dedo, y al soltar conserva la velocidad. El rebote es raro y chico, y nunca va en un panel que se abre con un botón.
 - **Cada historia corre una vez, en menos de 9 segundos,** con inicio, desarrollo y resultado. Después la pantalla queda quieta y no gasta batería.
 - **Al cambiar de idioma las letras se mezclan y se ordenan (Juan)** en cerca de un segundo. El texto final está puesto desde el primer momento, así que nada se corre ni confunde a un lector de pantalla. Con movimiento reducido cambia directo.
+- **La página responde a la mano (Juan).** El material de cada pantalla cede como lo haría esa cosa de verdad, y con la mano quieta todo se ve igual que sin ella. La tabla de abajo dice qué responde y qué significa.
 - **La página no se gira, inclina ni sacude (Juan):** "parece transición de PowerPoint". Se mueve lo que está dentro.
 - **Con movimiento reducido** se muestra la imagen terminada.
+
+## Qué responde a la mano
+
+| Pantalla | La figura | El fondo |
+|---|---|---|
+| VoyBus | los paraderos cercanos crecen y se ve entera la línea que pasa por ahí; las demás bajan. Al pedir, el aviso viaja por los paraderos hasta la micro | la estela de una lancha; un apretón, una gota |
+| La Divine | un foco sigue la mano, la butaca elegida se hunde y la tela cerrada se mece | la tela se aparta |
+| UFC | la lona cede. Al elegir una pelea, las otras de esos dos llevan un aro fino | los octágonos se cargan hacia la mano |
+| Velo | las columnas se empujan y caen con peso; la curva vibra al soltar una perilla | cada pista sube de volumen |
+| Rocas | las esquinas enfocan donde se toca y aparecen las muestras que mira la app: claras en una roca oscura, oscuras en una clara | los estratos se pliegan; un apretón, una falla |
+| Algo más grande | los aros se llenan y se vacían | los anillos se corren hacia la mano |
+| Sobre mí | se marca el año por el que pasa la mano; los otros bajan, pero no de 3:1 | las vueltas se abren |
+| Visitas | la hoja cede bajo el pincel; un dibujo del muro se rehace trazo por trazo | un brochazo que se seca; un apretón, una gota |
+| Contacto | los cuadros del QR se hunden, menos las tres esquinas. Se lee igual | la barra del lector sigue la mano |
+
+- **Entra en cerca de 0,1 s y se va en 0,3 a 0,6 s.** Las ondas se abren a la misma rapidez en el fondo y en la figura, así son una sola cosa. La excepción es la barra de Contacto, que es una pasada y no una onda.
+- **Lo que baja sigue siendo un dato.** Las semanas no bajan de 3:1. Las líneas y los paraderos de VoyBus sí, mientras la mano está encima: ahí la tarea es seguir una sola línea.
+- **En celular el fondo no guarda el rastro del dedo:** la figura llena la pantalla y el dedo lo tapa. Quedan la onda y lo que se deforma al pasar.
+- **Los controles usan lo mismo:** la trama del fondo por dentro del botón principal, una línea de puntos bajo los enlaces y un punto que recorre la lista de abajo.
+- **No va:** nada sobre la foto, un cursor propio, ni una reacción que tape o atrase lo que ya se puede hacer.
 
 ## Celular y accesibilidad
 

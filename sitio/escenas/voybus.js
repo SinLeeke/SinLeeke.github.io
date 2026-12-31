@@ -148,8 +148,8 @@ const placa = () => { const [x, y] = px(...en(S.s)), e = S.tl > 3.1 ? sale(tramo
 /* Las líneas del mapa. Trazarlas todas es lo que más pesa, así que quietas se guardan en una copia: con la mano encima solo se dibuja de nuevo la que se mira */
 const enMundo = c => { const s = V.s; if (V.giro) c.transform(0, -s, s, 0, V.ox - V.cy * s, V.oy + V.cx * s); else c.transform(s, 0, 0, s, V.ox - V.cx * s, V.oy - V.cy * s); c.lineJoin = c.lineCap = 'round'; };
 const recorrido = (c, a) => { c.strokeStyle = tono(); c.globalAlpha = a; c.lineWidth = mete(M.celular ? 3 : 4.5, 8, k) / V.s; c.setLineDash([Math.max(1, S.s), A.ruta.L * 2]); c.stroke(A.ruta.trazo); }; // lo que ya recorrió la micro
-const APAGA = .72, HALO = 6; // las demás bajan bastante y la que se mira lleva un borde del color de la tierra: el azul de la 102 no la tapa
-const bajaDe = r => S.linea >= 0 && r === A.ruta ? 1 : 1 - APAGA * S.baja * (1 - r.mira); // cuánto se apaga una línea mientras se mira otra. La elegida no se apaga
+const HALO = 6, apaga = () => document.documentElement.dataset.contrast === 'high' ? .4 : .72; // las demás bajan bastante (menos con alto contraste) y la que se mira lleva un borde del color de la tierra: el azul de la 102 no la tapa
+const bajaDe = r => S.linea >= 0 && r === A.ruta ? 1 : 1 - apaga() * S.baja * (1 - r.mira); // cuánto se apaga una línea mientras se mira otra. La elegida no se apaga
 function trazaLineas(c, a, foco) {
   c.save(); enMundo(c);
   for (const r of ORDEN) { const q = asoma(r), z = trazoDe(r); if (q <= 0) continue; c.strokeStyle = col[r.l]; c.lineWidth = z.g / V.s; c.globalAlpha = a * z.a; c.setLineDash(q < 1 ? [r.L * q, r.L] : []); c.stroke(r.trazo); }
@@ -206,12 +206,12 @@ const escena = {
     camara(); if (S.mapa || nuevas > 2) vivo = true; return vivo;
   },
   puntos(b, fin) {
-    const tl = fin ? 99 : S.tl, r0 = mete(M.celular ? 1.7 : 2.5, M.celular ? 4 : 5, k), foco = suave(tramo(3, 3.5, tl)), pedidas = new Set(S.pide.filter(p => p.e !== 'atendida').map(p => A.ids[p.j])), sel = S.linea >= 0, hay = !fin && (mano.f * mano.calma > .004 || mano.ondas.length > 0), R = M.celular ? 64 : 78, mira = !fin && S.mira && PARAN[REC.indexOf(S.mira)];
+    const tl = fin ? 99 : S.tl, r0 = mete(M.celular ? 1.7 : 2.5, M.celular ? 4 : 5, k), foco = suave(tramo(3, 3.5, tl)), pedidas = new Set(S.pide.filter(p => p.e !== 'atendida').map(p => A.ids[p.j])), sel = S.linea >= 0, hay = !fin && (mano.f * mano.calma > .004 || mano.ondas.length > 0), R = M.celular ? 64 : 78, mira = !fin && S.mira && PARAN[REC.indexOf(S.mira)], bajan = 1 - (apaga() - .22) * S.baja;
     for (let i = 0; i < n; i++) {
       const [x, y] = px(wx(i), wy(i)), a = S.puestos || fin ? 1 : sale(tramo(APARECE[i], APARECE[i] + .35, tl)), suya = A.de.has(i); b.x[i] = x; b.y[i] = y;
       b.r[i] = r0 * a * (suya ? 1.15 : 1) * (pedidas.has(i) ? 1.9 : 1) * (i === S.donde ? 1.6 : 1); b.a[i] = suya ? 1 : mete(1, sel ? .4 : .72, foco); b.c[i] = pedidas.has(i) || i === S.donde ? 1 : 0;
       if (hay) { const e = Math.min(1, cerca(x, y, R) + .7 * golpe(x, y)); if (e > 0) crece(b, i, r0 * a * (suya ? 1.15 : 1), e); } // los paraderos que la mano tiene cerca
-      if (S.baja > 0 && !fin) b.a[i] = mira?.has(i) ? mete(b.a[i], 1, S.mira.mira) : b.a[i] * (1 - .5 * S.baja); // los de esa línea quedan y los demás bajan con sus líneas
+      if (S.baja > 0 && !fin) b.a[i] = mira?.has(i) ? mete(b.a[i], 1, S.mira.mira) : b.a[i] * bajan; // los de esa línea quedan y los demás bajan con sus líneas
     }
     if (!fin && S.avisos.length) for (let j = 0; j < A.ids.length; j++) { const e = encendido(A.metro[j]); if (e > .01) { const i = A.ids[j]; crece(b, i, r0 * 1.15, e, 1.8); if (e > .3) b.c[i] = 1; } }
   },
@@ -233,7 +233,7 @@ const escena = {
     if (viaja) return; tine();
     S.mapa = mapa(c, a * (M.introMapa ?? 1), V, k < .0005);
     const s = V.s, foco = suave(tramo(3, 3.5, S.tl)), quietas = k < .0005 && S.tl >= 99 && S.linea < 0 && !REC.some(r => (r.luz ?? 1) < 1 || r.gordo) && copiaLineas();
-    if (quietas) { c.save(); c.globalAlpha = a * (1 - APAGA * S.baja); c.drawImage(quietas, 0, 0, M.ancho, M.altoLienzo); c.restore(); } else trazaLineas(c, a, foco);
+    if (quietas) { c.save(); c.globalAlpha = a * (1 - apaga() * S.baja); c.drawImage(quietas, 0, 0, M.ancho, M.altoLienzo); c.restore(); } else trazaLineas(c, a, foco);
     const l = miradas(); if (!l.length) return; c.save(); enMundo(c);
     for (const r of l) { c.globalAlpha = a * r.mira; c.strokeStyle = tonos().tierra; c.lineWidth = (grueso(r) + HALO) / s; c.stroke(r.trazo); c.strokeStyle = col[r.l]; c.lineWidth = grueso(r) / s; c.stroke(r.trazo); }
     if (A.ruta.mira > 0) recorrido(c, a * foco * A.ruta.mira); c.restore();

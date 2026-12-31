@@ -30,6 +30,7 @@ No empieces un cambio visual sin leer `docs/mover.md`: el dibujo no está en el 
 - Una app se muestra con su propia interfaz, sacada de su repo.
 - Dos textos vecinos se separan con una línea de 1 px o con espacio claro.
 - Al bajar, lo que ya está en pantalla se transforma en lo siguiente. Nada se cambia por otra cosa con un desvanecido.
+- El material de cada pantalla responde a la mano, y cada reacción significa algo. Con la mano quieta no se nota.
 - Todo se puede interrumpir sin saltos, y con movimiento reducido se ve la imagen terminada.
 - Contraste de 4,5:1 en texto y 3:1 en puntos y controles. Lo que se toca mide 44 px o más.
 - **No va:** tarjetas repetidas, resplandores, degradados de adorno, partículas, otro efecto de fondo que no sea la trama de `trama.js`, efectos sobre la foto de Juan, música, ni girar o inclinar la página.
@@ -104,8 +105,11 @@ node pruebas/contraste.mjs
 node pruebas/textos.mjs
 node pruebas/seguridad.mjs
 node pruebas/accesibilidad.mjs # el panel y las secciones con todo al máximo
+node pruebas/reactivo-fondo.mjs # la mano sobre el fondo. Hay otras cinco: controles, divine-ufc, rocas-algo, sobre-visitas-contacto y voybus-velo
 node pruebas/fluidez.mjs      # sola, sin nada más corriendo
 ```
+
+En una prueba nueva, después de cada `goto` usa `cargada(p)`, y para esperar algo que devuelve una promesa usa `hasta()`. Las dos están en `servidor.mjs`.
 
 Corre las que toquen tu cambio. `sitio.mjs`, `viaje.mjs` y `escena.mjs` son pesadas: las tres aceptan parte del nombre de una prueba para correr solo esa.
 

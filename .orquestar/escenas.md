@@ -40,7 +40,7 @@ Pedido de Juan (2026-12-26): "que con los mismos materiales ya puestos en pantal
 ## La mano
 `sitio/mano.js` sabe dónde está el dedo o el mouse, qué tan rápido pasa y dónde apretó. Es una sola física para el fondo y las figuras. No la copies ni agregues otra.
 - `reacciona: true` en la escena: el motor vuelve a dibujar la figura mientras la mano se mueve. Sin eso, solo responde el fondo.
-- `cerca(x, y, r)`: de 0 a 1, qué tan cerca está la mano de ese punto. `golpe(x, y, ancho, rapidez)`: de 0 a 1, cuánto lo levanta la onda de un apretón. Las dos usan las medidas de `puntos()`, ya cuentan el scroll de una sección larga, valen 0 al viajar entre pantallas y 0 con movimiento reducido.
+- `cerca(x, y, r)`: de 0 a 1, qué tan cerca está la mano de ese punto. `golpe(x, y, ancho, forma)`: de 0 a 1, cuánto lo levanta la onda de un apretón. Se abre a `RAPIDEZ`, igual que en el fondo; `forma` dice cómo se mide la distancia si no es un círculo (UFC pasa su octágono). Las dos usan las medidas de `puntos()`, ya cuentan el scroll de una sección larga, valen 0 al viajar entre pantallas, vuelven de a poco al llegar (0,15 s) y son 0 con movimiento reducido.
 - `onda(x, y, fuerza)`: la escena pide una onda, en px de la ventana. Solo cuando pasó algo de verdad: llegó el aviso, se vendió la butaca.
 - `mano.v` es la rapidez, de 0 a 1; `mano.vx` y `mano.vy`, en px por segundo; `mano.aprieta`, de 0 a 1.
 - La reacción se suma en `puntos(b)` cuando no viene `fin`. No cambia el estado ni los datos de la escena, y al irse la mano todo vuelve exacto a su lugar.

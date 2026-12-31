@@ -31,6 +31,7 @@ Dos consecuencias:
 | Una línea o pieza dibujada | la escena: lo que dibuja en reposo **y** lo que entregan `lineas()` y `piezas()` | que no salte al empezar ni al terminar de bajar |
 | El teléfono de VoyBus o la hoja de Visitas | su CSS, sin `transform` ni `transition`: esos los pone el motor con `lleva()` | que siga pegado a su pieza al bajar |
 | El orden de las pantallas | las secciones de `index.html`, la lista y el menú | todas las transiciones con vecinos nuevos: cambia quién se transforma en quién |
+| Una reacción a la mano | `puntos()` de la escena, con `cerca()` y `golpe()`; en el fondo, su campo en `CAMPOS` de `trama.js` | que al irse la mano todo vuelva exacto y no se pidan más cuadros: `node pruebas/reactivo-<la que toque>.mjs` |
 | Un color | `sitio/colores.js`, en claro y en oscuro | `node pruebas/contraste.mjs` |
 | Cuánto asoma la hoja | `margin-top` de `#hoja` en `estilo.css` | los paneles de las cinco demos: su `bottom` y su alto máximo cuentan con esa medida (`8.5rem` en computador) |
 
@@ -72,7 +73,8 @@ Usa siempre las variables de espacio (`--lado`, `--barra`, `--cab`, `--pie`, `--
 6. **En CSS se anima solo `transform` y `opacity`** (más el color de un control). Nunca `top`, `left`, `width` ni `height`.
 7. **Los tiempos:** un botón responde en 0,16 s con `var(--sale)`; un panel de celular sube en 0,5 s con `var(--hoja)`. No agregues curvas nuevas.
 8. **Los estilos al pasar el mouse** van dentro de `@media (hover: hover) and (pointer: fine)`. En celular se quedan pegados.
-9. **Movimiento reducido:** `final()` deja la imagen terminada, sin nada a medio camino, y los saltos son inmediatos.
+9. **La mano es una sola:** `sitio/mano.js`. No midas el mouse en otra parte ni le pongas otra rapidez a una onda: todas usan `RAPIDEZ`. Al viajar, la reacción se apaga con la página, y al llegar vuelve de a poco.
+10. **Movimiento reducido:** `final()` deja la imagen terminada, sin nada a medio camino, y los saltos son inmediatos.
 
 ## Errores que ya pasaron
 
@@ -85,6 +87,8 @@ Usa siempre las variables de espacio (`--lado`, `--barra`, `--cab`, `--pie`, `--
 | Elegir otra micro no cambiaba nada | la línea 102 estaba escrita fija | el estado manda: la figura, el panel y la frase leen de ahí |
 | A mitad de camino los puntos eran ruido | partían en desorden y se cruzaban | deja que el motor los empareje; no agregues azar |
 | La pantalla se trababa al bajar | se leía una medida después de cambiar un color, y eso recalcula la página entera | en una escena usa `M.y`; no leas medidas del DOM en cada cuadro |
+| El correo del panel de contacto se partía en dos líneas | el botón «Copiar» empezó a reservar el ancho de «Copiado» | el visto va en el margen, no entre el correo y el botón. Mira la fila a 390 px |
+| Muchos puntos en un solo trazo del canvas pesaban | el trazo abarcaba la pantalla entera | en `pinta()` y en la trama los puntos van de a grupos chicos |
 | El foco del teclado quedaba escondido | el menú fijo tapa el enlace | revisa con Tab hasta el final de la página |
 
 ## Revisión antes de darlo por bueno
@@ -97,6 +101,7 @@ Con `node pruebas/ver.mjs` abierto:
 - [ ] Nada tapa a "Volver", y ningún control queda bajo la hoja ni bajo el menú.
 - [ ] Con letra al 150 % y en inglés no se corta ningún texto.
 - [ ] Con Tab, el foco se ve siempre. Todo lo que se toca mide 44 px.
+- [ ] Pasa la mano encima, aprieta y sácala: nada salta y todo vuelve a su lugar. En celular, con el dedo.
 - [ ] Con movimiento reducido se ve la imagen terminada.
 - [ ] Pasan `sitio.mjs`, `viaje.mjs` y `escena.mjs <id>`. `escena.mjs` cubre `divine`, `ufc`, `velo` y `rocas`; VoyBus se prueba en `sitio.mjs` y Visitas en `visitas.mjs`.
 
