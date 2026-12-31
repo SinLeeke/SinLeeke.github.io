@@ -320,7 +320,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
     else vivo = true;
   } else {
     M.u.w = tocando ? W_DEDO : W_IMAN;
-    M.u.meta = posicion(); if (quieto()) M.u.fija(M.u.meta); else { vivo = M.u.paso(dt) || vivo; apura(); }
+    M.u.meta = posicion(); if (quieto() || raiz.classList.contains('cargando')) M.u.fija(M.u.meta); /* bajo la pantalla de carga no hay viaje: el navegador llega a la dirección con # cuando el motor ya partió, y el fondo pasaba por los colores del camino */ else { vivo = M.u.paso(dt) || vivo; apura(); }
   }
 
   const u = limita(M.u.v, 0, max), i = Math.min(Math.floor(u), Math.max(0, max - 1)), f = max ? u - i : 0;

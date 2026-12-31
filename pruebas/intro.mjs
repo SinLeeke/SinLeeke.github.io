@@ -83,8 +83,8 @@ for (const [cuando, ms, letra] of [['a medio escribir', -300], ['recién salido'
   ok('termina', await espera(() => window.__s?.fin, null, 6000)); const r = await p.evaluate(() => __s); ok('miró varios cuadros', r.cuadros > 4, JSON.stringify(r)); ok('sin saltos', r.peor < 1.5, JSON.stringify(r)); ok('termina enseguida', r.tarda < 1500, JSON.stringify(r));
 });
 
-/* Al abrir directo un proyecto de más abajo, el fondo parte y sigue en su color: no pasa por el de las pantallas de arriba */
-prueba('con #abrir-rocas el fondo no cambia de color', { ...PC, hash: '#abrir-rocas' }, async (p, ok, { espera, url }) => {
+/* Al abrir directo un proyecto o una pantalla de más abajo, el fondo parte y sigue en su color: no pasa por el de las pantallas de arriba */
+for (const [hash, op] of [['#abrir-rocas', PC], ['#contacto', CEL]]) prueba(`con ${hash} el fondo no cambia de color`, { ...op, hash }, async (p, ok, { espera, url }) => {
   await p.addInitScript(() => { window.__c = new Set(); const g = () => { if (document.body) __c.add(getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim().toUpperCase()); requestAnimationFrame(g); }; requestAnimationFrame(g); });
   await p.goto(url, { waitUntil: 'domcontentloaded' }); ok('termina', await espera(() => !/cargando|intro/.test(document.documentElement.className), null, 8000)); const c = await p.evaluate(() => [...__c].filter(Boolean)); ok('un solo color', c.length === 1, c.join(' '));
 });
