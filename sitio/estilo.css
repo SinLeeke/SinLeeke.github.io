@@ -238,7 +238,7 @@ html.cargando #barra { z-index: 51; } html:is(.cargando, .intro) #barra { backgr
 html.cargando #carga { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; background: var(--fondo); color: var(--tinta); overflow: hidden; }
 #carga-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cg-caja { width: min(80vw, 74rem); margin-bottom: 5svh; }
-.cg-n { display: block; width: 100%; fill: none; stroke: color-mix(in srgb, var(--tinta) 26%, var(--fondo)); stroke-width: .66; stroke-linecap: round; stroke-dasharray: 0 1.999; } /* cada raya son puntos: guiones de largo cero con punta redonda. La medida es media celda */
+.cg-n { display: block; width: 100%; height: auto; /* en el HTML mide 0: si no llega este archivo, el nombre no puede empujar los textos fuera de la pantalla */ fill: none; stroke: color-mix(in srgb, var(--tinta) 26%, var(--fondo)); stroke-width: .66; stroke-linecap: round; stroke-dasharray: 0 1.999; } /* cada raya son puntos: guiones de largo cero con punta redonda. La medida es media celda */
 .cg-n.en-dos { display: none; } .carga-viva .cg-n { visibility: hidden; } /* desde ahí los dibuja el lienzo */
 .cg-estado { position: absolute; margin-top: clamp(1.25rem, 2.6vw, 2.25rem); font-size: var(--t5); color: var(--suave); animation: cg-llega .3s var(--sale) 1.9s both; } /* solo si la carga se demora */
 @keyframes cg-llega { from { opacity: 0; } }
