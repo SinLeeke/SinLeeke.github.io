@@ -1,13 +1,13 @@
 // El viaje entre pantallas: calza con el reposo, no salta, vuelve por el mismo camino y con movimiento reducido nada se desplaza.
 // Uso: PW=<carpeta con playwright-core> [FOTOS=<carpeta>] node pruebas/viaje.mjs [parte del nombre: computador, celular, claro, oscuro, reducido]
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome } from './servidor.mjs';
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome, cargada, escenas } from './servidor.mjs';
 const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), srv = await servir(), b = await chromium.launch(chrome()), F = process.env.FOTOS; if (F) fs.mkdirSync(F, { recursive: true });
 const PC = { viewport: { width: 1440, height: 900 } }, CEL = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }; let mal = 0; const cola = [];
 const prueba = (nombre, op, tema, f) => (!process.argv[2] || nombre.includes(process.argv[2])) && cola.push(async () => {
   const cx = await b.newContext({ locale: 'es-CL', ...op }), err = [], falla = []; await cx.addInitScript(t => localStorage.setItem('jj-prefs', JSON.stringify({ theme: t })), tema); const p = await cx.newPage(); p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
   const ok = (q, v, d = '') => { if (!v) falla.push(`${q} ${d}`); };
   try {
-    await p.goto(srv.url, { waitUntil: 'load' }); await p.waitForFunction(() => import('/sitio/motor.js').then(m => Object.keys(m.M.escenas).length === 9)); await p.waitForTimeout(4000); /* a que el mapa termine de aparecer */
+    await p.goto(srv.url, { waitUntil: 'load' }); await cargada(p); await escenas(p); await p.waitForTimeout(4000); /* a que el mapa termine de aparecer */
     await p.evaluate(async () => { // todas las historias terminadas, para comparar solo el viaje
       const { M } = await import('/sitio/motor.js'), { Tejido } = await import('/sitio/viaje.js'), raiz = document.documentElement, cv = document.querySelector('#puntos'), chico = document.createElement('canvas'), W = 360, H = Math.round(W * cv.height / cv.width); chico.width = W; chico.height = H; const c = chico.getContext('2d', { willReadFrequently: true });
       raiz.style.scrollSnapType = 'none'; document.querySelector('#trama').style.visibility = 'hidden'; /* el fondo se mueve solo y estorba al comparar */ Object.values(M.escenas).forEach(e => { e.contada = true; e.final(); }); window.__tejidos = 0; const mueve = Tejido.prototype.mueve; Tejido.prototype.mueve = function (...a) { window.__tejidos++; return mueve.apply(this, a); };

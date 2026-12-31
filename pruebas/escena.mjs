@@ -1,5 +1,5 @@
 // Prueba una escena de la portada y su proyecto abierto. Uso: PW=<carpeta con playwright-core> [FOTOS=<carpeta>] node pruebas/escena.mjs <divine|ufc|velo|rocas> [parte del nombre de una prueba]
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome } from './servidor.mjs';
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome, cargada } from './servidor.mjs';
 const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), id = process.argv[2], srv = await servir(), F = process.env.FOTOS; if (F) fs.mkdirSync(F, { recursive: true });
 const { TEXTOS } = await (async () => { globalThis.document ??= { documentElement: { dataset: { lang: 'es' } } }; return import('../sitio/textos.js'); })(), T = TEXTOS.es[id], fin = { divine: T.e.fin, ufc: T.e.fin, velo: T.e.fin, rocas: T.e.fin }[id], como = s => new RegExp('^' + s.split(/\{\w+\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+') + '$');
 const b = await chromium.launch(chrome('--autoplay-policy=no-user-gesture-required', '--mute-audio'));
@@ -8,7 +8,7 @@ const prueba = (nombre, op, f) => (!process.argv[3] || nombre.includes(process.a
   const { tema = 'light', hash = '#' + id, talla = 1, ...o } = op, cx = await b.newContext({ locale: 'es-CL', ...o }), err = [], falla = []; await cx.addInitScript(([t, z]) => localStorage.setItem('jj-prefs', JSON.stringify({ theme: t, size: z })), [tema, talla]);
   const p = await cx.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => err.push(e.message)); p.on('console', m => /error|warning/.test(m.type()) && err.push(m.text())); p.on('response', r => r.status() >= 400 && err.push(`${r.status()} ${r.url()}`));
   const ok = (q, v, d = '') => { if (!v) falla.push(`${q} ${d}`); }, foto = n => F && p.screenshot({ path: path.join(F, `${id}-${n}.png`) }), espera = (g, a, ms = 15000) => p.waitForFunction(g, a, { timeout: ms }).then(() => true, () => false), estado = () => p.locator(`#${id} [data-estado]`).textContent();
-  try { await p.goto(srv.url + hash, { waitUntil: 'load' }); await f(p, ok, { foto, espera, estado }); } catch (e) { falla.push('se cayó: ' + e.message.split('\n')[0]); }
+  try { await p.goto(srv.url + hash, { waitUntil: 'load' }); await cargada(p); await f(p, ok, { foto, espera, estado }); } catch (e) { falla.push('se cayó: ' + e.message.split('\n')[0]); }
   if (err.length) falla.push('errores: ' + [...new Set(err)].join(' | ')); await cx.close(); if (falla.length) mal++; console.log(falla.length ? `MAL  ${nombre}\n     ${falla.join('\n     ')}` : `bien ${nombre}`);
 });
 const dibujos = (p, ms) => p.evaluate(ms => new Promise(r => { let n = 0; const c = CanvasRenderingContext2D.prototype, f = c.clearRect; c.clearRect = function (...a) { n++; return f.apply(this, a); }; setTimeout(() => { c.clearRect = f; r(n); }, ms); }), ms);

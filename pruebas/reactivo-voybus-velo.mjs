@@ -1,12 +1,12 @@
 // VoyBus y Velo responden a la mano y, cuando se va, todo vuelve exacto a su lugar. Uso: PW=<carpeta con playwright-core> node pruebas/reactivo-voybus-velo.mjs [parte del nombre de una prueba]
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import { servir, chrome } from './servidor.mjs';
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import { servir, chrome, cargada, hasta } from './servidor.mjs';
 const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), srv = await servir(), b = await chromium.launch(chrome()), cola = []; let mal = 0, van = 0;
 const PC = { viewport: { width: 1440, height: 900 } }, CEL = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, QUIETO = { reducedMotion: 'reduce' };
 const prueba = (nombre, id, op, f) => (!process.argv[2] || nombre.includes(process.argv[2])) && cola.push(async () => {
   const cx = await b.newContext({ locale: 'es-CL', ...op }), p = await cx.newPage(), falla = [], ok = (q, v, d = '') => { if (!v) falla.push(`${q} ${d}`); }; p.on('pageerror', e => falla.push('error: ' + e.message)); van++;
   try {
     await p.goto(srv.url + '#' + id, { waitUntil: 'load' });
-    await p.waitForFunction(async id => (await import('/sitio/motor.js')).M.escenas[id], id); await p.evaluate(async id => { // lo que se mira: los puntos, las líneas y cuántas veces se dibuja
+    await cargada(p); await hasta(p, async id => !!(await import('/sitio/motor.js')).M.escenas[id], id); await p.evaluate(async id => { // lo que se mira: los puntos, las líneas y cuántas veces se dibuja
       const { M } = await import('/sitio/motor.js'), { mano } = await import('/sitio/mano.js'), v = await import('/sitio/escenas/voybus.js'), e = M.escenas[id], c = document.querySelector('#puntos').getContext('2d'), f = c.clearRect.bind(c); window.T = { M, e, v, mano, n: 0, foto: () => { e.puntos(e.b); return { r: [...e.b.r], a: [...e.b.a], c: [...e.b.c], x: [...e.b.x], y: [...e.b.y], l: JSON.stringify(e.lineas()), firmes: e.lineas().filter(l => l.pieza === undefined).length }; } }; c.clearRect = (...a) => { T.n++; f(...a); };
     }, id);
     await p.waitForFunction(() => T.e.contada, null, { timeout: 15000 }); await reposo(p); await f(p, ok, cx);

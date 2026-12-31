@@ -1,6 +1,6 @@
 // Accesibilidad: cuatro anchos, los dos idiomas y temas, con los ajustes normales y todos al máximo. Que nada se salga, se tape ni se corte, y que el panel se pueda usar entero.
 // Uso: PW=<carpeta desde la que se resuelve playwright-core> node pruebas/accesibilidad.mjs [ancho]
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import path from 'path'; import { servir, chrome } from './servidor.mjs';
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import path from 'path'; import { servir, chrome, escenas } from './servidor.mjs';
 const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), srv = await servir(), b = await chromium.launch(chrome()), solo = +process.argv[2] || 0;
 const MAXIMO = { size: 1.5, contrast: 'high', links: 'ul', spacing: 'loose', motion: 'reduce' }, INTERRUPTOR = { contrast: 'high', links: 'ul', spacing: 'loose', motion: 'reduce' }, PROYECTOS = ['voybus', 'divine', 'ufc', 'velo', 'rocas'];
 const casos = [];
@@ -131,7 +131,7 @@ async function corre({ w, h, lang, theme, max }) {
   const p = await cx.newPage(); p.on('pageerror', e => errores.add(e.message)); p.on('console', m => m.type() === 'error' && errores.add(`${m.text()} ${m.location().url}`)); p.on('response', r => r.status() >= 400 && errores.add(`${r.status()} ${r.url()}`));
   try {
     await p.goto(srv.url, { waitUntil: 'load' });
-    await p.waitForFunction(async () => { const { M } = await import('/sitio/motor.js'); return M.secciones.length && M.secciones.every(s => M.escenas[s.id]); }, null, { timeout: 15000 }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(250);
+    await escenas(p); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(250);
     await p.evaluate(() => { document.documentElement.style.scrollSnapType = 'none'; }); // si no, el navegador devuelve el scroll al inicio de la sección
     for (const id of await p.evaluate(() => [...document.querySelectorAll('section[data-escena]')].map(e => e.id))) {
       const f = await p.evaluate(revisa, id); f.forEach(x => falla(`${id}: ${x}`)); const s = await sobra(p); if (s > 0) falla(`${id}: scroll horizontal, sobran ${s} px`);

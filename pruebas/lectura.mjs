@@ -1,6 +1,6 @@
 // Leer una sección larga y entrar o salir de ella con el dedo: la hoja de Visitas y el teléfono de VoyBus no se separan de lo que dibuja el lienzo, ni aunque el scroll le llegue tarde al código (Safari del iPhone).
 // Uso: PW=<carpeta con playwright-core> [FOTOS=<carpeta>] node pruebas/lectura.mjs [celular o computador]
-import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome } from './servidor.mjs';
+import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import path from 'path'; import { servir, chrome, cargada, escenas } from './servidor.mjs';
 const { chromium } = createRequire(process.env.PW ? pathToFileURL(process.env.PW + '/') : import.meta.url)('playwright-core'), F = process.env.FOTOS; if (F) fs.mkdirSync(F, { recursive: true });
 const b = await chromium.launch(chrome()); let mal = 0;
 const DIBUJO = n => ({ id: `d${n}`, mensaje: 'Un mensaje de prueba', autor: 'Prueba', color: 0x1d7161e, estado: 'aprobada', creada: new Date(Date.now() - n * 6e4).toISOString(), dibujo: { w: 256, h: 192, trazos: [[0x1d7161e, 10, 60, 90, 40, -30, 40, 30, 40, -30]] } });
@@ -9,7 +9,7 @@ for (const [q, op] of [['celular', { viewport: { width: 390, height: 844 }, isMo
   const srv = await servir(); srv.dibujos.push(DIBUJO(3), DIBUJO(2), DIBUJO(1)); const cx = await b.newContext({ locale: 'es-CL', ...op }); await cx.addInitScript(() => localStorage.setItem('jj-prefs', JSON.stringify({ theme: 'light' })));
   const p = await cx.newPage(), falla = [], ok = (n, v, d = '') => { if (!v) falla.push(`${n} ${d}`); }; p.on('pageerror', e => falla.push('error: ' + e.message));
   try {
-    await p.goto(srv.url, { waitUntil: 'load' }); await p.waitForFunction(() => import('/sitio/motor.js').then(m => Object.keys(m.M.escenas).length === 9)); await p.waitForTimeout(3500);
+    await p.goto(srv.url, { waitUntil: 'load' }); await cargada(p); await escenas(p); await p.waitForTimeout(3500);
     await p.evaluate(async () => {
       const { M } = await import('/sitio/motor.js'), { Tejido } = await import('/sitio/viaje.js'); window.M = M; document.documentElement.style.scrollSnapType = 'none'; Object.values(M.escenas).forEach(e => { e.contada = true; e.final(); });
       const mueve = Tejido.prototype.mueve; Tejido.prototype.mueve = function (...a) { mueve.apply(this, a); window.__t = { t: performance.now(), f: a[0], a: this.cajasA, b: this.cajasB }; };

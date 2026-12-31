@@ -25,3 +25,8 @@ export const servir = (dir = raiz, puerto = 0) => new Promise(ok => {
 });
 /* Cómo se abre el navegador de las pruebas: en Windows usa la tarjeta gráfica; en Linux (la nube) no. NAVEGADOR=<ruta> usa un Chromium ya instalado. */
 export const chrome = (...mas) => ({ ...(process.env.NAVEGADOR ? { executablePath: process.env.NAVEGADOR } : { channel: 'chromium' }), args: [...(process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--no-sandbox']), ...mas] });
+/* Espera a que algo se cumpla en la página, también si la función devuelve una promesa: waitForFunction de playwright-core puede dar por buena la promesa misma y seguir antes de tiempo. Si no se cumple, falla. */
+export const hasta = async (p, f, a, ms = 15000) => { for (const t = Date.now(); ;) { const v = await p.evaluate(f, a); if (v) return v; if (Date.now() - t > ms) throw Error(`no se cumplió en ${ms} ms: ${String(f).slice(0, 80)}`); await p.waitForTimeout(40); } };
+/* La pantalla de carga tapa la página cerca de un segundo: antes de que se vaya, una persona tampoco puede tocar nada */
+export const cargada = p => hasta(p, () => !document.documentElement.classList.contains('cargando'));
+export const escenas = p => hasta(p, () => import('/sitio/motor.js').then(({ M }) => M.secciones.length > 0 && M.secciones.every(s => M.escenas[s.id])));
