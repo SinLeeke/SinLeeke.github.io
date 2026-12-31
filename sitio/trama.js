@@ -120,7 +120,7 @@ export function pinta(i, j, f, fondo, color, k = 0, da = null, db = null) {
 
 /* La memoria de la mano: un paso de tiempo del rastro y de la barra del lector. Va con el tiempo real y no con los cuadros, así dura lo mismo en un celular lento */
 function recuerda(id, da) {
-  const ahora = performance.now(), dt = Math.min(.1, (ahora - pasado) / 1000); pasado = ahora;
+  const ahora = performance.now(), dt = (ahora - pasado) / 1000; pasado = ahora; // sin tope: si el fondo estuvo parado con un proyecto abierto, lo pintado ya se secó
   if (raiz.dataset.motion === 'reduce') { re.fill(9); rastro = hay = false; suelta = true; lector = hf = 0; return; }
   const baja = deQuien === id ? da - corrido : 0; deQuien = id; corrido = da; rastro = false; // al leer una sección larga, lo pintado sube con ella
   for (let n = 0; n < N; n++) { re[n] += dt; ry[n] -= baja; if (re[n] < SECA) rastro = true; }
