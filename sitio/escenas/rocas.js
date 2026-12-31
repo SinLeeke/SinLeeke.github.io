@@ -2,7 +2,8 @@
    Todo se guarda en medidas de la roca (su lado mayor vale 1) y se lleva a la pantalla con vista(), así la portada y el proyecto abierto son la misma figura. */
 import { M, Resorte, quieto, limita, mete, tramo, suave } from '../motor.js';
 import { ROCAS } from '../datos/rocas.js';
-import { mezcla } from '../colores.js';
+import { mezcla, luz } from '../colores.js';
+import { mano, cerca } from '../mano.js';
 import { hojaDe, dice } from '../hoja.js';
 import { t } from '../textos.js';
 
@@ -11,8 +12,9 @@ const S = {
   k: 0, cual: 0, sigue: NADA, pasa: false, // la roca del visor, la que viene y si ya va de camino
   corre: false, foto: false, muestra: false, escanea: false, p: 0, tFoco: 0, dicho: ['enfoca'], abierto: false, lista: false,
   foco: new Resorte(1, .62, .5), esq: new Resorte(0, .6, .78), aprieta: new Resorte(0, .34, .5), linea: new Resorte(0, .22), rev: new Resorte(0, .34), fin: new Resorte(0, .42), bw: new Resorte(.5, .45), bh: new Resorte(.5, .45),
+  toque: new Resorte(0, .24), tx: new Resorte(0, .26), ty: new Resorte(0, .26), onda: null, tToque: 0, duda: 0, lejos: 0, px: 0, py: 0, // tocar para enfocar: cuánto se juntaron las esquinas y dónde
 };
-const RES = [S.esq, S.aprieta, S.linea, S.fin, S.bw, S.bh], tengo = new Set(); // la colección es de la visita: no se guarda
+const RES = [S.esq, S.aprieta, S.linea, S.fin, S.bw, S.bh, S.toque, S.tx, S.ty], tengo = new Set(); // la colección es de la visita: no se guarda
 let G = null, ui = null, vuelos = [], logro = '';
 
 /* ---------- cada roca: sus puntos en orden, su contorno y su foto ---------- */
@@ -82,6 +84,25 @@ function visor(v) { // el rectángulo de las cuatro esquinas: parte pegado al bo
   const e = S.esq.v, q = S.aprieta.v * 12, x0 = Math.max(v.x + 14, v.cx - S.bw.v * v.L - AIRE), x1 = Math.min(v.x + v.w - 14, v.cx + S.bw.v * v.L + AIRE), y0 = v.cy - S.bh.v * v.L - AIRE, y1 = v.cy + S.bh.v * v.L + AIRE;
   return [mete(v.x + 20, x0, e) + q, mete(v.y + 20, y0, e) + q, mete(v.x + v.w - 20, x1, e) - q, mete(v.y + v.h - 20, y1, e) - q];
 }
+/* Tocar para enfocar, como en la cámara de un teléfono: al apretar, las esquinas se juntan ahí, se quedan un instante y vuelven. No cambia la historia ni la espera. */
+const DEDO = matchMedia('(pointer: coarse)');
+const LADO = () => M.celular ? 36 : 48; // medio lado del cuadro de enfoque
+function juntaEsquinas(dt, k) { // devuelve si todavía está contando
+  const o = mano.ondas[mano.ondas.length - 1], T = S.toque;
+  if (o && o !== S.onda && mano.calma > .9 && (k === 0 || k === 1)) {
+    const v = vista(k), l = LADO() + 14, y = o.y + corrido(); if (o.x > v.x && o.x < v.x + v.w && y > v.y && y < v.y + v.h) {
+      const x = limita(o.x, v.x + l, v.x + v.w - l), z = limita(y, v.y + l, v.y + v.h - l); if (T.v < .01) { S.tx.fija(x); S.ty.fija(z); } else { S.tx.meta = x; S.ty.meta = z; } // si ya estaban juntas, van de un punto al otro
+      S.px = o.x; S.py = o.y; S.lejos = 1e9; S.tToque = .42; S.duda = DEDO.matches ? .07 : .001; // con el dedo espera un instante: puede que solo esté bajando la página
+    }
+  }
+  S.onda = o || null; const d = Math.hypot(mano.x - S.px, mano.y - S.py); S.lejos = Math.min(S.lejos, d); const lejos = d - S.lejos; // la mano llega con un poco de atraso: se cuenta solo lo que se aleja
+  if (S.duda > 0) { if (lejos > 4 && DEDO.matches || mano.calma < .9) S.duda = 0; else if ((S.duda -= dt) > 0) return true; else { T.w = TAU / .24; T.meta = 1; } }
+  if (!T.meta) return false; if (S.tToque > 0) S.tToque -= dt;
+  const corre = mano.aprieta > .5 && lejos > 8; // era un arrastre
+  if (corre || mano.calma < .9 || (k > 0 && k < 1) || (S.tToque <= 0 && mano.aprieta < .5)) { T.w = TAU / .5; T.meta = 0; } return S.tToque > 0;
+}
+function esquinas(v) { const q = visor(v), t = S.toque.v, l = LADO(); return t < .001 ? q : [mete(q[0], S.tx.v - l, t), mete(q[1], S.ty.v - l, t), mete(q[2], S.tx.v + l, t), mete(q[3], S.ty.v + l, t)]; }
+const LUPA = () => M.celular ? 84 : 120; // hasta dónde se ven las muestras alrededor de la mano
 const corte = v => { const m = S.bh.v * v.L + 10; return v.cy - m + 2 * m * S.rev.v; }; // hasta dónde llega la foto: justo la línea del escáner
 
 /* ---------- la historia ---------- */
@@ -102,7 +123,7 @@ function reconoce() {
   const q = S.cual; di('fin', q); S.corre = false; if (S.abierto) suma(q); muestraUI();
 }
 function quietas() { // movimiento reducido: todo cambia en su lugar, sin desplazarse
-  if (S.sigue !== NADA) { S.cual = S.sigue; S.sigue = NADA; } const f = figura(S.cual); calza(); S.tFoco = 0; S.foco.fija(0); S.esq.fija(1); S.aprieta.fija(0); S.bw.fija(f.w / 2); S.bh.fija(f.h / 2); S.linea.fija(0);
+  if (S.sigue !== NADA) { S.cual = S.sigue; S.sigue = NADA; } const f = figura(S.cual); calza(); S.tFoco = 0; S.foco.fija(0); S.esq.fija(1); S.aprieta.fija(0); S.toque.fija(0); S.bw.fija(f.w / 2); S.bh.fija(f.h / 2); S.linea.fija(0);
   if (S.foto && lista(S.cual)) reconoce(); S.rev.fija(S.muestra ? 1 : 0); S.fin.fija(S.muestra ? 1 : 0);
 }
 
@@ -121,7 +142,7 @@ document.fonts?.addEventListener('loadingdone', () => { ley.clave = ''; M.pide()
 /* ---------- escena ---------- */
 const traza = (c, p) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
 const escena = {
-  id: 'rocas', n, contada: false, nombre: () => t('rocas.nombre'),
+  id: 'rocas', n, contada: false, reacciona: true, nombre: () => t('rocas.nombre'),
   mide() {
     midaLetra(); const m = this.marco, cel = M.celular, z = rem() / 16, pie = (cel ? 68 : 96) * z, p = Math.min(cel ? 44 : 68, m.w * .13), sube = Math.max(cel ? 14 : 0, m.h - m.w * 1.3); trae(0); // en celular el menú se difumina sobre el borde; en una tableta el visor no se estira
     G = { a: { x: m.x, y: m.y + sube, w: m.w, h: m.h - sube, r: cel ? 24 : 32, zx: p, zy: p, zw: m.w - 2 * p, zh: Math.max(80, m.h - sube - p - pie - (cel ? 28 : 36)), pie, m: cel ? 20 : 32 } };
@@ -140,30 +161,36 @@ const escena = {
     if (S.escanea) { // la línea parte y frena suave; la foto aparece justo hasta ella
       vivo = true; if (S.linea.v > .5) S.p = Math.min(1, S.p + dt / (S.abierto ? 1.35 : 1.9)); const q = mete(S.p, suave(S.p), .6); S.rev.vel = (q - S.rev.v) / Math.max(dt, .001); S.rev.v = S.rev.meta = q; if (S.p >= 1) { S.rev.fija(1); reconoce(); }
     } else { S.rev.meta = S.muestra && nitida ? 1 : S.muestra && S.rev.v > .01 ? 1 : 0; vivo = S.rev.paso(dt, .001) || vivo; }
-    for (const r of RES) vivo = r.paso(dt, .001) || vivo;
+    vivo = juntaEsquinas(dt, k) || vivo; for (const r of RES) vivo = r.paso(dt, .001) || vivo;
     return vuela(dt) || vivo;
   },
   puntos(b, fin) {
     const v = vista(fin ? 0 : S.k), f = figura(S.cual), F = fin ? f : V, d = fin ? 0 : S.foco.v, q = Math.abs(d), L = v.L * (1 + .05 * d), corre = f.paso * 1.35 * d * L, bola = f.paso * .62 * L, hasta = fin ? -1e9 : corte(v), foto = !fin && f.tope && FOTO[S.cual]?.lista && !S.pasa, lee = S.linea.v > .3 && !fin ? f.paso * L * .95 : 0;
+    const lupa = fin ? 0 : LUPA();
     for (let i = 0; i < n; i++) {
-      const y = v.cy + F.y[i] * L + DY[i] * corre; let r = mete(F.r[i] * L, bola, Math.min(1, q)); if (foto && y < hasta + r) r = Math.min(r, f.tope[i] * L);
-      b.x[i] = v.cx + F.x[i] * L + DX[i] * corre; b.y[i] = y; b.r[i] = r; b.a[i] = 1 - .62 * Math.min(1, q); b.c[i] = lee && y > hasta && y < hasta + lee ? 1 : 0;
+      const x = v.cx + F.x[i] * L + DX[i] * corre, y = v.cy + F.y[i] * L + DY[i] * corre; let r = mete(F.r[i] * L, bola, Math.min(1, q)); if (lupa) r *= 1 + .22 * cerca(x, y, lupa) * Math.max(0, 1 - q); if (foto && y < hasta + r) r = Math.min(r, f.tope[i] * L);
+      b.x[i] = x; b.y[i] = y; b.r[i] = r; b.a[i] = 1 - .62 * Math.min(1, q); b.c[i] = lee && y > hasta && y < hasta + lee ? 1 : 0;
     }
   },
   lineas() {
     const v = vista(), { tinta, toque, fondo } = M.color, d = S.foco.v, f = S.fin.v, L = v.L * (1 + .05 * d), p = []; for (let j = 0; j <= BORDE; j++) { const i = j % BORDE; p.push(v.cx + V.bx[i] * L, v.cy + V.by[i] * L); }
-    const [x0, y0, x1, y1] = visor(v), l = Math.min(M.celular ? 26 : 36, (x1 - x0) / 4, (y1 - y0) / 4), r = l * .4, g = mete(M.celular ? 2.5 : 3, M.celular ? 3 : 3.5, S.k), arco = (x, y, a, b) => { const q = [x, y + b * l]; for (let i = 0; i <= 6; i++) { const w = i / 6 * Math.PI / 2; q.push(x + a * r * (1 - Math.cos(w)), y + b * r * (1 - Math.sin(w))); } q.push(x + a * l, y); return q; };
-    const o = [{ p, g: mete(1.5, 2.5, limita(f)), c: mezcla(mezcla(tinta, fondo, .3), toque, limita(f)), a: 1 - .7 * limita(Math.abs(d)) }];
-    for (const q of [arco(x0, y0, 1, 1), arco(x1, y0, -1, 1), arco(x1, y1, -1, -1), arco(x0, y1, 1, -1)]) o.push({ p: q, g, c: tinta, a: 1, pieza: 0 }); // las esquinas van con el visor
-    if (S.linea.v > .01) { const y = corte(v); o.push({ p: [x0 + 10, y, x1 - 10, y], g: 3, c: toque, a: limita(S.linea.v) }); } return o;
+    const [x0, y0, x1, y1] = esquinas(v), l = Math.min(M.celular ? 26 : 36, (x1 - x0) / 4, (y1 - y0) / 4), r = l * .4, g = mete(M.celular ? 2.5 : 3, M.celular ? 3 : 3.5, S.k), arco = (x, y, a, b) => { const q = [x, y + b * l]; for (let i = 0; i <= 6; i++) { const w = i / 6 * Math.PI / 2; q.push(x + a * r * (1 - Math.cos(w)), y + b * r * (1 - Math.sin(w))); } q.push(x + a * l, y); return q; };
+    const j = limita(2.5 * S.toque.v), o = [{ p, g: mete(1.5, 2.5, limita(f)), c: mezcla(mezcla(tinta, fondo, .3), toque, limita(f)), a: 1 - .7 * limita(Math.abs(d)) }];
+    for (const q of [arco(x0, y0, 1, 1), arco(x1, y0, -1, 1), arco(x1, y1, -1, -1), arco(x0, y1, 1, -1)]) o.push({ p: q, g, c: j ? mezcla(tinta, toque, j) : tinta, a: 1, pieza: 0, h: j && g + 6 * j, ch: fondo }); // las esquinas van con el visor; juntas toman el toque y un filo del fondo, para leerse sobre la foto y los puntos
+    if (S.linea.v > .01) { const y = corte(v), [a, , b] = visor(v); o.push({ p: [a + 10, y, b - 10, y], g: 3, c: toque, a: limita(S.linea.v) }); } return o;
   },
   piezas() { const v = vista(), { fondo, tinta } = M.color, z = M.tema() === 'oscuro' ? .13 : .07; return [{ id: 'visor', x: v.x, y: v.y, w: v.w, h: v.h, r: Math.max(0, v.r), f: mezcla(fondo, tinta, z), b: mezcla(fondo, tinta, .26), g: 1, a: 1 }]; },
   debajo(c, a, viaja) { if (viaja || !G) return; for (const p of this.piezas()) { c.globalAlpha = a * p.a; c.fillStyle = p.f; c.strokeStyle = p.b; c.lineWidth = p.g; c.beginPath(); c.roundRect(p.x, p.y, p.w, p.h, p.r); c.fill(); c.stroke(); } },
   encima(c, a, viaja) { // en camino, la foto se recoge hacia arriba y deja los puntos, como el escáner al revés
     if (!G) return; const v = vista(), llega = viaja ? suave(a) : 1, dx = viaja ? viaja[0].x + viaja[0].w / 2 - v.x - v.w / 2 : 0, dy = viaja ? viaja[0].y + viaja[0].h / 2 - v.y - v.h / 2 : 0, f = figura(S.cual), o = FOTO[S.cual];
-    if (S.rev.v > .001 && o?.lista && !S.pasa) { const w = f.w * v.L, h = f.h * v.L, m = S.bh.v * v.L + 10, y = mete(v.cy - m, corte(v), llega); c.save(); c.translate(dx, dy); c.globalAlpha = viaja ? 1 : a; if (S.rev.v < 1 || llega < 1) { c.beginPath(); c.rect(v.x, v.y, v.w, Math.max(0, y - v.y)); c.clip(); } c.drawImage(o.img, v.cx - w / 2, v.cy - h / 2, w, h); c.restore(); }
-    if (!viaja) { c.lineJoin = c.lineCap = 'round'; for (const l of this.lineas()) { c.globalAlpha = a * l.a; c.strokeStyle = l.c; c.lineWidth = l.g; traza(c, l.p); } }
+    if (S.rev.v > .001 && o?.lista && !S.pasa) { const w = f.w * v.L, h = f.h * v.L, m = S.bh.v * v.L + 10, y = mete(v.cy - m, corte(v), llega); c.save(); c.translate(dx, dy); c.globalAlpha = viaja ? 1 : a; if (S.rev.v < 1 || llega < 1) { c.beginPath(); c.rect(v.x, v.y, v.w, Math.max(0, y - v.y)); c.clip(); } c.drawImage(o.img, v.cx - w / 2, v.cy - h / 2, w, h); c.restore(); if (!viaja) this.muestras(c, a, y); }
+    if (!viaja) { c.lineJoin = c.lineCap = 'round'; for (const l of this.lineas()) { c.globalAlpha = a * l.a; if (l.h) { c.strokeStyle = l.ch; c.lineWidth = l.h; traza(c, l.p); } c.strokeStyle = l.c; c.lineWidth = l.g; traza(c, l.p); } }
     const q = limita(S.fin.v) * (1 - tramo(0, .35, S.k)); if (q > .01) { const m = G.a.m, e = leyenda(G.a.w - 2 * m); c.globalAlpha = a * q; c.drawImage(e.e, v.x + m, v.y + v.h - G.a.pie / 2 - e.h / 2 - 4 + (1 - S.fin.v) * 10, e.w, e.h); } c.globalAlpha = 1;
+  },
+  /* Cerca de la mano, encima de la foto aparecen los puntos que la app mira: más grandes donde la roca es más oscura. Van con el color más claro de los dos. */
+  muestras(c, a, hasta) {
+    if (mano.f * mano.calma < .004) return; const { x, y, r } = this.b, { fondo, tinta } = M.color, R = LUPA(); c.globalAlpha = a; c.fillStyle = luz(fondo) > luz(tinta) ? fondo : tinta; c.beginPath();
+    for (let i = 0; i < n; i++) { if (y[i] > hasta) continue; const q = cerca(x[i], y[i], R); if (q < .02) continue; const s = r[i] * Math.min(1, q * 2.2); c.moveTo(x[i] + s, y[i]); c.arc(x[i], y[i], s, 0, TAU); } c.fill();
   },
   enRoca(x, y) { if (!G) return false; const v = vista(), dx = (x - v.cx) / v.L, dy = (y - v.cy) / v.L, j = Math.round((Math.atan2(dy, dx) + TAU) / TAU * BORDE) % BORDE; return Math.hypot(dx, dy) < figura(S.cual).R[j] + .02; },
   toca(x, y) { if (!this.enRoca(x, y)) return false; const q = (S.sigue === NADA ? S.cual : S.sigue) + 1; S.corre = true; if (!quieto()) S.aprieta.vel += 7; pon(q % ROCAS.length, true); trae((q + 1) % ROCAS.length); return true; },
