@@ -105,7 +105,7 @@ node pruebas/contraste.mjs
 node pruebas/textos.mjs
 node pruebas/seguridad.mjs
 node pruebas/accesibilidad.mjs # el panel y las secciones con todo al máximo
-node pruebas/reactivo-fondo.mjs # la mano sobre el fondo. Hay otras cinco: controles, divine-ufc, rocas-algo, sobre-visitas-contacto y voybus-velo
+node pruebas/reactivo-fondo.mjs # la mano sobre el fondo. Hay otras seis: controles, divine-ufc, rocas-algo, sobre-visitas-contacto, voybus-velo y final, que mira lo que cruza a todas
 node pruebas/fluidez.mjs      # sola, sin nada más corriendo
 ```
 
