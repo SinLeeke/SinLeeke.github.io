@@ -22,7 +22,12 @@ const F = () => new Float32Array(N), S = {
 
 const limpia = () => raiz.classList.remove('intro', 'intro-sale', 'intro-corta', 'intro-mide');
 export const TECLA = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock']); // apretarlas solas no es pedir nada: no cortan
-const alTocar = () => corta(), alTeclear = e => { if (!TECLA.has(e.key)) corta(); }, alSalir = () => terminaYa();
+/* Un clic o un toque antes de que se vean los textos solo corta la entrada. Lo que hay debajo todavía no se ve: al soltar el dedo se abría un enlace que nadie eligió */
+export function soloCorta(e) {
+  if (e.type !== 'pointerdown') return; const pon = f => { ['mousedown', 'click'].forEach(q => f(q, traga, true)); ['pointerdown', 'pointercancel'].forEach(q => f(q, fin, true)); }, fin = () => pon(removeEventListener);
+  const traga = q => { if (!q.detail) return; /* Enter en un botón también da un clic, y ese sí vale */ q.preventDefault(); q.stopPropagation(); if (q.type === 'click') fin(); }; pon(addEventListener);
+}
+const alTocar = e => { if (!S.salio) soloCorta(e); corta(); }, alTeclear = e => { if (!TECLA.has(e.key)) corta(); }, alSalir = () => terminaYa();
 function escucha(si) { const f = si ? addEventListener : removeEventListener, op = { capture: true, passive: true }; ['pointerdown', 'wheel', 'touchmove'].forEach(q => f(q, alTocar, op)); f('keydown', alTeclear, op); f('pagehide', alSalir, op); }
 
 const avance = (q, t) => { const i = PAUSA + S.de.u[q] * S.ola; return curva(tramo(i, i + VIAJE, t)); };

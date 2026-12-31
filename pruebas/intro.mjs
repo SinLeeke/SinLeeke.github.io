@@ -96,6 +96,14 @@ prueba('al volver a VoyBus los paraderos no se borran', PC, async (p, ok, { espe
   ok('siguen los 746', menos === 746, String(menos));
 });
 
+/* El toque que corta la entrada no aprieta algo que todavía no se ve. Cuando el botón ya se ve, sí */
+for (const [hash, que] of [['#contacto', '#contacto .correo'], ['', '#voybus [data-abrir]']]) prueba(`el toque que corta no abre lo que no se ve ${hash}`, { ...CEL, hash }, async (p, ok, { espera, url }) => {
+  await p.addInitScript(() => { window.__clics = 0; document.addEventListener('click', e => { if (e.target.closest('a,button')) { __clics++; if (e.target.closest('a')) e.preventDefault(); } }); });
+  const toca = async (x, y) => { const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await p.waitForTimeout(90); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }; // un dedo de verdad se queda un momento
+  await p.goto(url, { waitUntil: 'domcontentloaded' }); ok('entra', await espera(() => performance.getEntriesByName('intro').length > 0)); await p.waitForTimeout(200); const [x, y] = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, que);
+  await toca(x, y); ok('la corta', await espera(() => !document.documentElement.classList.contains('intro'), null, 1500)); await p.waitForTimeout(400); ok('sin apretar nada', await p.evaluate(() => __clics) === 0); await toca(x, y); ok('el toque siguiente funciona', await espera(() => __clics === 1, null, 1500));
+});
+
 /* Apretar Mayús o Control no es pedir nada: la entrada sigue */
 prueba('una tecla de control no la corta', PC, async (p, ok, { espera, url }) => {
   await p.goto(url, { waitUntil: 'domcontentloaded' }); ok('escribe el nombre', await espera(() => document.documentElement.classList.contains('carga-viva'))); for (let i = 0; i < 8; i++) { await p.keyboard.press('Shift'); await p.waitForTimeout(80); }
