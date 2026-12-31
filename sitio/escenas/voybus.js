@@ -2,6 +2,7 @@
 import D from '../datos/voybus.js';
 import { M, Resorte, quieto, limita, mete, tramo, suave, sale, lleva } from '../motor.js';
 import { visible, sobre } from '../colores.js';
+import { mano, cerca, golpe, onda } from '../mano.js';
 import { t, idioma } from '../textos.js';
 import { hojaDe } from '../hoja.js';
 import { mapa, corre, trae, tonos } from './voybus-mapa.js';
@@ -24,7 +25,10 @@ const CALLES = (() => { const g = new Map(); NOMBRE.forEach((x, i) => { const c 
 const APARECE = Array.from({ length: n }, (_, i) => tramo(-11500, 6500, wy(i)) * .75 + ((i * 7919) % 101) / 101 * .15);
 const Y0 = -15989, corto = s => s.replace('Juan José Latorre', 'Latorre').replace('Av. Pedro Aguirre Cerda', 'Pedro Aguirre Cerda');
 
-const S = { tl: 0, puestos: false, corre: false, s: 0, v: 0, para: 0, pide: [], casa: false, linea: -1, dice: null, anillo: 0, donde: -1, num: 0, prox: -1, tprox: 0, hasta: -1, llega: 1 };
+/* Qué recorridos paran en cada paradero, para saber por cuáles anda la mano */
+const PARAN = REC.map(r => new Set(D.paradas[r.l][r.s]));
+REC.forEach(r => { r.w = r.mira = 0; }); // w: cuánto se la está mirando, de 0 a 1. mira: lo mismo, ya apagado si la página va de viaje
+const S = { tl: 0, puestos: false, corre: false, s: 0, v: 0, para: 0, pide: [], casa: false, linea: -1, dice: null, anillo: 0, donde: -1, num: 0, prox: -1, tprox: 0, hasta: -1, llega: 1, avisos: [], acuse: new Resorte(0, .3), mira: null, boton: null, tapada: false, baja: 0 };
 const cam = { ls: new Resorte(Math.log(.4), .4), x: new Resorte(0, .55), y: new Resorte(0, .55), sigue: true }, V = { s: 1, cx: 0, cy: 0, ox: 0, oy: 0, giro: true };
 let ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; // la ruta que manda se dibuja al final, encima de las otras
 let casa = null, tel = null, ui = null, k = 0, colorClave = '', col = [], colTxt = [];
@@ -55,22 +59,55 @@ const ahora = () => new Date().toLocaleTimeString('es-CL', { hour: '2-digit', mi
 function pide(j) {
   if (S.pide.some(p => p.j === j && p.e !== 'atendida')) { dice('voybus.e.repetida'); return false; }
   if (!j || A.metro[j] < S.s + 12) { dice('voybus.e.atras'); return false; }
-  S.hasta = -1; S.pide = [{ j, e: 'pendiente', id: ++S.num, t: 0, hora: ahora() }, ...S.pide].slice(0, 3); dice('voybus.e.pide', { j }); telefono(); proxima(); M.pide(); return true;
+  S.hasta = -1; S.pide = [{ j, e: 'pendiente', id: ++S.num, t: 0, hora: ahora() }, ...S.pide].slice(0, 3); avisa(A.metro[j]); dice('voybus.e.pide', { j }); telefono(); proxima(); M.pide(); return true;
 }
+/* El aviso viaja por la línea desde donde se pidió hasta la micro. Son dos resortes: la punta sale primero y la cola la sigue, y entre las dos los paraderos están encendidos.
+   Las dos van hacia donde está la micro en ese momento, así que no importa que ella ande. Cada pedido tiene el suyo. */
+const BORDE = 26, avisa = m => { if (quieto()) return; if (S.avisos.length > 2) S.avisos.shift(); S.avisos.push({ punta: new Resorte(m, .85), cola: new Resorte(m, 1.35), llego: false }); };
+const encendido = m => { let e = 0; const b = BORDE / V.s; for (const { punta: { v: p }, cola: { v: c } } of S.avisos) if (m > p - b && m < c + b) e = Math.max(e, tramo(p - b, p + b, m) * (1 - tramo(c - b, c + b, m)) * limita((c - p) / b)); return e; };
+function viajaAviso(dt) { // devuelve si alguno sigue en camino
+  for (const a of S.avisos) {
+    a.punta.meta = a.cola.meta = S.s; const fino = 1 / V.s; a.punta.paso(dt, fino); a.sigue = a.cola.paso(dt, fino);
+    if (!a.llego && a.punta.v - S.s < BORDE / V.s) { a.llego = true; S.acuse.vel = 6; const [x, y] = px(...en(S.s)); onda(x, y, .6); } // la micro acusa recibo
+  }
+  if (S.avisos.some(a => !a.sigue)) S.avisos = S.avisos.filter(a => a.sigue); return S.acuse.paso(dt, .002) || S.avisos.length > 0;
+}
+/* La línea que pasa por el paradero más cercano a la mano se ve completa y las demás bajan un poco. Solo mira: no elige nada.
+   Si por ahí pasan varias, gana la que ya se estaba viendo y después la de la micro, para que no salte de una a otra. Una mano que cruza rápido no prende nada. */
+const viajando = () => M.saltando || Math.abs(M.u.meta - Math.round(M.u.meta)) > 1e-6 || Math.abs(M.u.v - Math.round(M.u.v)) > .001;
+function miraLinea(b) {
+  if (quieto() || S.tl < 3.5 || viajando()) return null; if (S.boton) return S.boton;
+  if (S.linea >= 0 || S.tapada || mano.f * mano.calma < .4) return null;
+  const x0 = mano.x, y0 = mano.y + mano.dy; let i = -1, d = (S.mira ? 44 : 32) ** 2; for (let q = 0; q < n; q++) { const e = (b.x[q] - x0) ** 2 + (b.y[q] - y0) ** 2; if (e < d) { d = e; i = q; } }
+  if (i < 0) return null; if (S.mira && PARAN[REC.indexOf(S.mira)].has(i)) return S.mira; if (mano.v > .4) return null;
+  return A.de.has(i) ? A.ruta : REC.find((_, q) => PARAN[q].has(i)) || null;
+}
+/* Devuelve si algo cambió. En reposo el cuadro se pide aparte: si avanza() dijera que la historia sigue, el motor botaría las parejas ya buscadas */
+function alumbra(dt, b) {
+  S.mira = miraLinea(b); let cambio = false, baja = 0;
+  for (const r of REC) {
+    const meta = r === S.mira ? 1 : 0; if (r.w !== meta) { r.w += (meta - r.w) * (1 - Math.exp(-dt / (meta ? .08 : .17))); if (Math.abs(meta - r.w) < .004 || quieto()) r.w = meta; cambio = true; }
+    const m = r.w * (viajando() ? mano.calma : 1); if (m !== r.mira) { r.mira = m; cambio = true; } baja = Math.max(baja, m);
+  }
+  S.baja = baja; return cambio;
+}
+addEventListener('pointermove', e => { S.tapada = !!e.target.closest?.('a,button,select,input,form,.tel,.texto,#barra,#lista'); }, { passive: true });
 function telefono() {
   document.querySelectorAll('.tel ul').forEach(ul => {
     const vivo = ul.closest('[data-vivo]'), hay = new Set(S.pide.map(p => String(p.id))); ul.querySelectorAll('li').forEach(li => { if (!hay.has(li.dataset.id)) li.remove(); });
     if (!S.pide.length) { ul.innerHTML = `<li class="vacio"><b>${t('voybus.tel.vacio')}</b><span>${t('voybus.tel.vacioNota')}</span></li>`; return; } ul.querySelector('.vacio')?.remove();
     [...S.pide].reverse().forEach(p => {
       let li = ul.querySelector(`[data-id="${p.id}"]`); if (!li) { li = document.createElement('li'); li.dataset.id = p.id; li.innerHTML = '<i></i><em></em><b></b><small></small>'; if (vivo) { const b = document.createElement('button'); b.type = 'button'; b.onclick = () => { const q = S.pide.find(q => q.id === p.id); q.e = q.e === 'pendiente' ? 'reconocida' : 'atendida'; telefono(); proxima(); M.pide(); }; li.append(b); } ul.prepend(li); }
-      li.dataset.e = p.e; ['#' + p.id, t(`voybus.tel.${p.e}`), NOMBRE[A.ids[p.j]], p.hora].forEach((x, i) => { li.children[i].textContent = x; });
+      if (li.dataset.e && li.dataset.e !== p.e) acusa(li.children[1]); li.dataset.e = p.e; ['#' + p.id, t(`voybus.tel.${p.e}`), NOMBRE[A.ids[p.j]], p.hora].forEach((x, i) => { li.children[i].textContent = x; });
       const b = li.querySelector('button'); if (b) { b.hidden = p.e === 'atendida'; b.textContent = t(p.e === 'pendiente' ? 'voybus.tel.reconocer' : 'voybus.tel.atender'); b.setAttribute('aria-label', `${b.textContent}: ${NOMBRE[A.ids[p.j]]}`); }
     });
   });
 }
+/* Al cambiar de estado, la etiqueta llega un poco más grande y se asienta, mientras su color cambia por CSS. Una vez, y nada más se mueve */
+const acusa = e => { if (!quieto()) e.animate?.([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.23, 1, .32, 1)' }); };
 /* Elegir una línea, o su ida o su vuelta, cambia todo a ese recorrido: la micro, el teléfono y los paraderos. Su micro aparece en el paradero suyo más cercano a lo que estás mirando. */
 const marca = () => [['linea', 'l'], ['sentido', 's']].forEach(([q, v]) => document.querySelectorAll(`[data-${q}]`).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset[q] === A[v]))));
-function cambia(l, s) { A = recorre(l, s); ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; marca(); }
+function cambia(l, s) { S.avisos = []; A = recorre(l, s); ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; marca(); }
 function elige(l, s = A.s) {
   if (l === A.l && s === A.s && S.linea === l) { S.linea = -1; dice('voybus.e.toca'); suelta(true); M.pide(); return; } // otra vez la misma: se ven todas las líneas de nuevo
   if (l !== A.l || s !== A.s) {
@@ -100,10 +137,12 @@ const tine = () => { if (colorClave !== M.color.fondo) { colorClave = M.color.fo
 const hasta = (r, m) => { const p = []; for (let j = 0; j < r.v.length; j++) { const [x, y, s] = r.v[j]; if (s > m && j) { const [ax, ay, a] = r.v[j - 1], q = (m - a) / (s - a || 1); p.push(...px(mete(ax, x, q), mete(ay, y, q))); break; } p.push(...px(x, y)); } if (p.length < 4) p.push(p[0], p[1]); return p; }; // el recorrido dibujado hasta el metro m, en px
 /* Cuánto se ve de cada recorrido: lo mismo para dibujarlo y para entregarlo a la pantalla siguiente */
 const asoma = r => suave(tramo(1 + r.l * .07, 2.1 + r.l * .07, S.tl));
-const trazoDe = r => ({ g: mete(M.celular ? 1.4 : 2, M.celular ? 3 : 3.5, k) * mete(1, 1.8, r.gordo || 0), a: mete(.16, r === A.ruta ? 1 : mete(1, mete(.66, .85, k), suave(tramo(3, 3.5, S.tl))), r.luz ?? 1) });
-const placa = () => { const [x, y] = px(...en(S.s)), e = S.tl > 3.1 ? sale(tramo(3.1, 3.5, S.tl)) * mete(.4, 1, sale(S.llega)) : 0, w = mete(M.celular ? 40 : 48, 64, k) * e, h = mete(M.celular ? 22 : 26, 34, k) * e; return { x, y, w, h, e }; };
+const trazoDe = r => ({ g: mete(M.celular ? 1.4 : 2, M.celular ? 3 : 3.5, k) * mete(1, 1.8, r.gordo || 0), a: mete(.16, r === A.ruta ? 1 : mete(1, mete(.66, .85, k), suave(tramo(3, 3.5, S.tl))), r.luz ?? 1) * (1 - .4 * S.baja * (1 - r.mira)) });
+const grueso = r => trazoDe(r).g * mete(1, 1.6, r.mira), miradas = () => S.baja > 0 ? REC.filter(r => r.mira > 0).sort((a, b) => (a === S.mira) - (b === S.mira)) : []; // la que se mira va por encima de todas
+const placa = () => { const [x, y] = px(...en(S.s)), e = S.tl > 3.1 ? sale(tramo(3.1, 3.5, S.tl)) * mete(.4, 1, sale(S.llega)) * (1 + S.acuse.v) : 0, w = mete(M.celular ? 40 : 48, 64, k) * e, h = mete(M.celular ? 22 : 26, 34, k) * e; return { x, y, w, h, e }; };
+const crece = (b, i, r, e, cuanto = 1.6) => { b.r[i] = Math.max(b.r[i], r * mete(1, cuanto, e)); };
 const escena = {
-  id: 'voybus', n, contada: false, nombre: () => t('voybus.nombre'),
+  id: 'voybus', reacciona: true, n, contada: false, nombre: () => t('voybus.nombre'),
   acomoda() { // el teléfono de la portada se muestra solo si cabe sin tapar el texto
     const s = document.querySelector('#voybus'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize); s.classList.remove('sin-tel');
     const c = s.querySelector('.vb-casa').getBoundingClientRect(), x = s.querySelector('.texto').getBoundingClientRect(), h = s.querySelector('h1').getBoundingClientRect();
@@ -119,19 +158,21 @@ const escena = {
   },
   preparaIntro() { S.puestos = true; },
   arranca(puestos = false) { // de cero, y si se corta a la mitad parte desde lo que se ve
-    cambia(0, 0); Object.assign(S, { llega: 1, puestos: !!puestos, tl: puestos ? 1 : S.tl > 3 ? 2.7 : 0, corre: true, s: 0, v: 0, para: 0, pide: [], casa: true, hasta: -1, linea: -1, anillo: 0 }); this.contada = true; telefono(); dice(puestos ? 'voybus.e.lineas' : S.tl ? 'voybus.e.parte' : 'voybus.e.paraderos', !puestos && S.tl ? { j: 0 } : null);
+    cambia(0, 0); S.avisos = []; Object.assign(S, { llega: 1, puestos: !!puestos, tl: puestos ? 1 : S.tl > 3 ? 2.7 : 0, corre: true, s: 0, v: 0, para: 0, pide: [], casa: true, hasta: -1, linea: -1, anillo: 0 }); this.contada = true; telefono(); dice(puestos ? 'voybus.e.lineas' : S.tl ? 'voybus.e.parte' : 'voybus.e.paraderos', !puestos && S.tl ? { j: 0 } : null);
   },
   final() { cambia(0, 0); Object.assign(S, { llega: 1, puestos: false, linea: -1, tl: 99, corre: false, s: A.metro[CASA], v: 0, para: 0, casa: false, hasta: -1, anillo: 0, pide: [{ j: CASA, e: 'atendida', id: ++S.num, t: 9, hora: ahora() }] }); apunta(); cam.x.fija(cam.x.meta); cam.y.fija(cam.y.meta); telefono(); dice('voybus.e.para', { j: CASA }); pasajero(); proxima(); },
   pausa() {},
   avanza(dt, kk) {
     k = kk; let vivo = false; if (!S.corre && S.tl < 90 && !this.contada) return false;
     const antes = S.tl; if (S.tl < 90) { S.tl += dt; vivo = S.tl < 4 || S.casa; if (S.tl > 4 && !S.casa) S.tl = 99; }
+    if (alumbra(dt, this.b)) { if (viajando()) vivo = true; else M.pide(); }
     const cruza = v => antes < v && S.tl >= v; if (S.corre) { if (cruza(1)) dice('voybus.e.lineas'); if (cruza(3)) dice('voybus.e.parte', { j: 0 }); }
     if (S.casa && !S.pide.length && S.tl > 3.4 && S.s > A.metro[CASA] * .34) pide(CASA);
     // la micro acelera y frena de verdad, así que una parada nueva a mitad de camino no la hace saltar
     const pp = primera(), p = S.hasta >= 0 && !(pp?.j <= S.hasta) ? { j: S.hasta, solo: true } : pp, meta = p ? A.metro[p.j] : S.casa ? A.metro[CASA] : null, lento = k > .5, vm = lento ? 760 : 4600, ac = lento ? 900 : 4200;
     if (S.para > 0) { S.para -= dt; vivo = true; if (S.para <= 0) pasajero(); }
     else if (meta !== null && S.tl > 3.4) { const d = meta - S.s, tope = Math.min(vm, Math.sqrt(2 * ac * Math.max(0, d)) + 12); S.v += limita(tope - S.v, -ac * 3 * dt, ac * dt); S.s = Math.min(meta, S.s + S.v * dt); vivo = true; if (meta - S.s < .8 && p) { S.v = 0; S.para = 1.1; S.anillo = p.solo ? 0 : 1; p.e = 'atendida'; S.casa = false; S.corre = false; S.hasta = -1; dice(p.solo ? 'voybus.e.quedo' : 'voybus.e.para', { j: p.j }); telefono(); proxima(); } }
+    if (viajaAviso(dt)) vivo = true;
     for (const q of S.pide) if (q.e === 'pendiente') { q.t += dt; vivo = true; if (q.t > 1.3 && !q.av) { q.av = true; dice('voybus.e.llega'); } if (q.t > (k > .5 ? 4 : 2.2)) { q.e = 'reconocida'; telefono(); } }
     if ((S.tprox += dt) > .28 && sigue() !== S.prox) { S.tprox = 0; proxima(); if (document.activeElement !== ui?.sel) pasajero(); } // el letrero cambia como mucho cuatro veces por segundo; la lista de paraderos no, mientras alguien la usa
     if (S.llega < 1) { S.llega = Math.min(1, S.llega + dt / .35); vivo = true; }
@@ -144,16 +185,20 @@ const escena = {
     camara(); if (S.mapa || nuevas > 2) vivo = true; return vivo;
   },
   puntos(b, fin) {
-    const tl = fin ? 99 : S.tl, r0 = mete(M.celular ? 1.7 : 2.5, M.celular ? 4 : 5, k), foco = suave(tramo(3, 3.5, tl)), pedidas = new Set(S.pide.filter(p => p.e !== 'atendida').map(p => A.ids[p.j])), sel = S.linea >= 0;
+    const tl = fin ? 99 : S.tl, r0 = mete(M.celular ? 1.7 : 2.5, M.celular ? 4 : 5, k), foco = suave(tramo(3, 3.5, tl)), pedidas = new Set(S.pide.filter(p => p.e !== 'atendida').map(p => A.ids[p.j])), sel = S.linea >= 0, hay = !fin && (mano.f * mano.calma > .004 || mano.ondas.length > 0), R = M.celular ? 64 : 78, mira = !fin && S.mira && PARAN[REC.indexOf(S.mira)];
     for (let i = 0; i < n; i++) {
       const [x, y] = px(wx(i), wy(i)), a = S.puestos || fin ? 1 : sale(tramo(APARECE[i], APARECE[i] + .35, tl)), suya = A.de.has(i); b.x[i] = x; b.y[i] = y;
       b.r[i] = r0 * a * (suya ? 1.15 : 1) * (pedidas.has(i) ? 1.9 : 1) * (i === S.donde ? 1.6 : 1); b.a[i] = suya ? 1 : mete(1, sel ? .4 : .72, foco); b.c[i] = pedidas.has(i) || i === S.donde ? 1 : 0;
+      if (hay) { const e = Math.min(1, cerca(x, y, R) + .7 * golpe(x, y)); if (e > 0) crece(b, i, r0 * a * (suya ? 1.15 : 1), e); } // los paraderos que la mano tiene cerca
+      if (mira && !suya && mira.has(i)) b.a[i] = mete(b.a[i], 1, S.mira.mira);
     }
+    if (!fin && S.avisos.length) for (let j = 0; j < A.ids.length; j++) { const e = encendido(A.metro[j]); if (e > .01) { const i = A.ids[j]; crece(b, i, r0 * 1.15, e, 1.8); if (e > .3) b.c[i] = 1; } }
   },
   /* Los materiales que pasan a la pantalla siguiente: los recorridos, el teléfono y la micro */
   lineas() {
     tine(); const l = ORDEN.filter(r => asoma(r) > 0).map(r => ({ p: hasta(r, r.L * asoma(r)), c: col[r.l], ...trazoDe(r) })), foco = suave(tramo(3, 3.5, S.tl));
-    if (foco > 0) l.push({ p: hasta(A.ruta, Math.max(1, S.s)), g: mete(M.celular ? 3 : 4.5, 8, k), c: tono(), a: foco });
+    if (foco > 0) l.push({ p: hasta(A.ruta, Math.max(1, S.s)), g: mete(M.celular ? 3 : 4.5, 8, k), c: tono(), a: foco * (A.ruta.mira ? 1 : 1 - .4 * S.baja) });
+    for (const r of miradas()) l.push({ p: hasta(r, r.L), g: grueso(r), c: col[r.l], a: r.mira, pieza: 0 }); // va pegada a la primera pieza y no se empareja: así mirar una línea no cambia el viaje de las demás
     return l.length ? l : ORDEN.map(r => ({ p: hasta(r, r.L), c: col[r.l], g: M.celular ? 1.4 : 2, a: 0 })); // si se baja antes de que se dibujen, salen de sus calles
   },
   piezas() {
@@ -173,7 +218,8 @@ const escena = {
       const q = asoma(r), z = trazoDe(r); if (q <= 0) continue;
       c.strokeStyle = col[r.l]; c.lineWidth = z.g / s; c.globalAlpha = a * z.a; c.setLineDash(q < 1 ? [r.L * q, r.L] : []); c.stroke(r.trazo);
     }
-    if (foco > 0) { c.strokeStyle = tono(); c.globalAlpha = a * foco; c.lineWidth = mete(M.celular ? 3 : 4.5, 8, k) / s; c.setLineDash([Math.max(1, S.s), A.ruta.L * 2]); c.stroke(A.ruta.trazo); } // lo que ya recorrió
+    if (foco > 0) { c.strokeStyle = tono(); c.globalAlpha = a * foco * (A.ruta.mira ? 1 : 1 - .4 * S.baja); c.lineWidth = mete(M.celular ? 3 : 4.5, 8, k) / s; c.setLineDash([Math.max(1, S.s), A.ruta.L * 2]); c.stroke(A.ruta.trazo); } // lo que ya recorrió
+    c.setLineDash([]); for (const r of miradas()) { c.strokeStyle = col[r.l]; c.globalAlpha = a * r.mira; c.lineWidth = grueso(r) / s; c.stroke(r.trazo); }
     c.restore();
   },
   encima(c, a, viaja) {
@@ -224,7 +270,9 @@ escena.monta = ({ ventana, hoja }) => {
   M.traduce(ventana); M.traduce(hoja); telefono(); proxima(); pasajero(); if (S.dice) dice(...S.dice);
   ventana.querySelector('form').onsubmit = e => { e.preventDefault(); if (sigue() < 0) { S.s = 0; S.v = 0; S.pide = []; S.hasta = -1; telefono(); proxima(); dice('voybus.e.toca'); pasajero(); } else pide(+ui.sel.value); suelta(true); M.pide(); };
   ventana.querySelector('button[data-avanzar]').onclick = () => { S.hasta = sigue(); suelta(true); proxima(); dice('voybus.e.avanza', { j: S.hasta }); M.pide(); };
-  ventana.querySelectorAll('[data-linea]').forEach(b => { b.onclick = () => { elige(+b.dataset.linea); const q = b.parentElement; q.scrollTo({ left: b.offsetLeft - (q.clientWidth - b.offsetWidth) / 2, behavior: quieto() ? 'instant' : 'smooth' }); }; });
+  ventana.querySelectorAll('[data-linea]').forEach(b => { b.onclick = () => { elige(+b.dataset.linea); const q = b.parentElement; q.scrollTo({ left: b.offsetLeft - (q.clientWidth - b.offsetWidth) / 2, behavior: quieto() ? 'instant' : 'smooth' }); };
+    const mira = si => { const r = REC.find(r => r.l === +b.dataset.linea && r.s === A.s); if (si) S.boton = r; else if (S.boton?.l === r.l) S.boton = null; M.pide(); }; // con el mouse encima o con el foco del teclado se ve por dónde anda esa micro, antes de elegirla
+    b.onpointerenter = e => { if (e.pointerType === 'mouse') mira(true); }; b.onpointerleave = () => mira(false); b.onfocus = () => { if (b.matches(':focus-visible')) mira(true); }; b.onblur = () => mira(false); });
   ventana.querySelectorAll('[data-sentido]').forEach(b => { b.onclick = () => { if (+b.dataset.sentido !== A.s) elige(A.l, +b.dataset.sentido); }; }); marca();
   const zoom = (d, x, y) => { const s = limita(Math.exp(cam.ls.meta) * d, M.celular ? .06 : .1, 1.4), z = zona(); if (x !== undefined) { const [a, b] = mundo(x, y), r = V.s / s, [ca, cb] = mundo(z.x, z.y); cam.x.meta = a + (ca - a) * r; cam.y.meta = b + (cb - b) * r; suelta(false); } cam.ls.meta = Math.log(s); M.pide(); };
   ventana.querySelectorAll('[data-zoom]').forEach(b => { b.onclick = () => zoom(+b.dataset.zoom > 0 ? 1.6 : 1 / 1.6); });
@@ -251,7 +299,7 @@ function arrastre(v, zoom) {
   v.addEventListener('wheel', e => { if (!e.ctrlKey || M.abierta !== 'voybus') return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .01), e.clientX, e.clientY); }, { passive: false });
 }
 escena.alAbrir = () => { S.donde = -1; if (S.tl > 3.4) apunta(); if (M.k.v < .02) { cam.x.fija(cam.x.meta); cam.y.fija(cam.y.meta); cam.ls.fija(Math.log(M.celular ? .27 : .4)); } suelta(true); };
-escena.alCerrar = () => { S.linea = -1; S.donde = -1; const c = document.querySelector('#voybus .vb-casa'); if (c) c.style.visibility = ''; };
+escena.alCerrar = () => { S.boton = null; S.linea = -1; S.donde = -1; const c = document.querySelector('#voybus .vb-casa'); if (c) c.style.visibility = ''; };
 /* El teléfono del conductor es el mismo en la portada y en el proyecto: viaja de un lugar al otro con la misma k */
 escena.abre = q => {
   if (!ui) return; const c = document.querySelector('#voybus .vb-casa'); if (c.style.transform) lleva(c); if (M.celular || getComputedStyle(c).display === 'none') { c.style.visibility = ''; ui.tel.style.transform = ''; ui.tel.style.opacity = tramo(.5, 1, q); return; }

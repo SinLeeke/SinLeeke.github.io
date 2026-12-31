@@ -1,6 +1,7 @@
 /* Velo: cada columna es una frecuencia y cada punto son 1,5 dB del ecualizador. Con una canción cargada, las columnas muestran lo que suena. */
 import { M, Resorte, quieto, limita, mete, tramo, suave } from '../motor.js';
 import { pintaLinea, punteo } from '../viaje.js';
+import { mano, golpe } from '../mano.js';
 import { BANDAS, TOPE, AJUSTES } from '../datos/velo.js';
 import { Sonido, respuesta } from './velo-sonido.js';
 import { ACEPTA } from './velo-archivo.js';
@@ -28,6 +29,25 @@ const sonido = new Sonido();
 const perillas = Array.from({ length: 10 }, () => new Resorte(0, .4, .94));
 const colRes = Array.from({ length: MAX_COL }, () => new Resorte(.5, .52, .94));
 const espectro = new Float32Array(MAX_COL), vivoBandas = new Float32Array(10);
+/* La mano empuja las columnas como si tocara el sonido: suben al instante y caen con peso, cada vez más rápido. El punto más alto queda arriba y baja más lento, como en un medidor.
+   Es solo lo que se ve: las bandas no cambian. sube y pico van en partes del alto; con la mano quieta vuelven a cero. */
+const sube = new Float32Array(MAX_COL), cae = new Float32Array(MAX_COL), pico = new Float32Array(MAX_COL), caePico = new Float32Array(MAX_COL);
+const EMPUJE = .22, PESO = 2.6, PESO_PICO = .75;
+function empuja(dt) { // devuelve si alguna columna sigue en el aire
+  const cj = caja(), dx = cj.w / G.col, y = mano.y + mano.dy, y0 = Math.max(cj.y, Math.min(cj.y + cj.h, y)), ancho = M.celular ? 52 : 84, dentro = limita(1 - Math.abs(y - y0) / 40);
+  const f = S.arrastra >= 0 || quieto() ? 0 : mano.f * mano.calma * dentro * limita(mano.v * 3 + mano.aprieta * .6) * (1 - S.modo.v), ondas = S.arrastra < 0 && mano.ondas.length ? 1 - S.modo.v : 0; let vivo = false; // con una canción sonando, las columnas solo dicen lo que suena
+  for (let c = 0; c < G.col; c++) {
+    const s0 = sube[c], p0 = pico[c], x = cj.x + (c + .5) * dx, d = limita(1 - Math.abs(x - mano.x) / ancho), m = EMPUJE * Math.max(f * d * d * (3 - 2 * d), ondas ? ondas * .8 * golpe(x, y0) : 0);
+    if (m > sube[c]) { sube[c] = m - sube[c] < .002 ? m : sube[c] + (m - sube[c]) * (1 - Math.exp(-dt / .05)); cae[c] = 0; } else if (sube[c]) { cae[c] += PESO * dt; sube[c] = Math.max(m, sube[c] - cae[c] * dt); }
+    if (sube[c] >= pico[c]) { pico[c] = sube[c]; caePico[c] = 0; } else { caePico[c] += PESO_PICO * dt; pico[c] = Math.max(sube[c], pico[c] - caePico[c] * dt); }
+    if (sube[c] !== s0 || pico[c] !== p0) vivo = true;
+  }
+  return vivo;
+}
+/* La curva es una cuerda sujeta en las perillas: al soltar una, vibra entre ellas y se apaga. En cada tramo que se aleja, la mitad */
+const cuerda = new Resorte(0, .17, .2), SENO = Array.from({ length: 17 }, (_, q) => Math.sin(Math.PI * q / 16)); let suelta = 0, tomada = 0;
+const vibra = i => cuerda.v ? cuerda.v * .5 ** (i < suelta ? suelta - 1 - i : i - suelta) : 0; // el tramo i va de la perilla i a la siguiente
+
 const S = {
   tl: 0, corre: false, fase: 0, metas: Array(10).fill(0), pre: 0, preRes: new Resorte(0, .4),
   modo: new Resorte(0, .35), ajuste: 'plano', arrastra: -1, sobre: -1, foco: -1,
@@ -194,8 +214,8 @@ function curva(pts, xIzq, xDer) {
   }
   const p = [xIzq, pts[0][1], pts[0][0], pts[0][1]];
   for (let i = 0; i < m - 1; i++) {
-    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], d = dx[i] / 3;
-    for (let q = 1; q <= 16; q++) { const e = q / 16, z = 1 - e; p.push(x0 + (x1 - x0) * e, z * z * z * y0 + 3 * z * z * e * (y0 + tg[i] * d) + 3 * z * e * e * (y1 - tg[i + 1] * d) + e * e * e * y1); }
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], d = dx[i] / 3, onda = vibra(i);
+    for (let q = 1; q <= 16; q++) { const e = q / 16, z = 1 - e; p.push(x0 + (x1 - x0) * e, SENO[q % 16] * onda + z * z * z * y0 + 3 * z * z * e * (y0 + tg[i] * d) + 3 * z * e * e * (y1 - tg[i + 1] * d) + e * e * e * y1); }
   }
   p.push(xDer, pts[m - 1][1]); return p;
 }
@@ -226,7 +246,7 @@ function enlazaArrastre(el, enAbierto) {
     g = { id: e.pointerId, i, x0: e.clientX, y0: e.clientY, offset: ky - py, activo: e.pointerType === 'mouse', raton: e.pointerType === 'mouse', hist: [[e.timeStamp, perillas[i].v]] };
     if (g.activo) {
       el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing';
-      S.arrastra = i; S.corre = false;
+      S.arrastra = i; tomada = perillas[i].v; S.corre = false;
       perillas.forEach((p, j) => { if (j !== i) p.meta = S.metas[j] = limita(p.v, -TOPE, TOPE); });
       diceBanda(i, perillas[i].v, true); M.pide();
     }
@@ -258,7 +278,7 @@ function enlazaArrastre(el, enAbierto) {
       if (Math.abs(dx) > Math.abs(dy) * 1.35) { g = null; return; }
       g.activo = true; el.setPointerCapture(e.pointerId);
       const pyNow = enAbierto ? e.clientY : e.clientY - seccionTop(), [, kyNow] = posPerilla(g.i);
-      g.offset = kyNow - pyNow; S.arrastra = g.i; S.corre = false;
+      g.offset = kyNow - pyNow; S.arrastra = g.i; tomada = perillas[g.i].v; S.corre = false;
       perillas.forEach((p, j) => { if (j !== g.i) p.meta = S.metas[j] = limita(p.v, -TOPE, TOPE); });
     }
     const py = (enAbierto ? e.clientY : e.clientY - seccionTop()) + g.offset, c = caja();
@@ -276,7 +296,8 @@ function enlazaArrastre(el, enAbierto) {
     const [t0, v0] = hist[0], [t1, v1] = hist[hist.length - 1], dt = (e.timeStamp - t0) / 1000;
     const reciente = e.timeStamp - t1 < 120 && dt > .01 && dt < .3 && !quieto();
     const vel = reciente ? limita((v1 - v0) / dt, -90, 90) : 0;
-    const destino = limita(perillas[i].v + vel * .11, -TOPE, TOPE);
+    const destino = limita(perillas[i].v + vel * .11, -TOPE, TOPE), corrida = perillas[i].v - tomada;
+    if (!quieto() && Math.abs(corrida) > .5) { suelta = i; cuerda.vel = -Math.sign(corrida) * cuerda.w * limita(Math.abs(corrida) / 5, .4, 1) * 6; } // sigue hacia donde iba la mano
     mueveBanda(i, destino, { velocidad: vel, anuncia: true });
   };
   el.addEventListener('pointerup', fin);
@@ -286,7 +307,7 @@ function enlazaArrastre(el, enAbierto) {
 
 /* ---------- escena ---------- */
 const escena = {
-  id: 'velo', n, contada: false, nombre: () => t('velo.nombre'),
+  id: 'velo', reacciona: true, n, contada: false, nombre: () => t('velo.nombre'),
   mide() {
     const m = this.marco, cel = M.celular, col = cel ? 32 : 40, fil = n / col;
     const px0 = cel ? 8 : 20, top0 = 28, bot0 = 6;
@@ -350,6 +371,8 @@ const escena = {
       vivoBandas[i] = limita(perillas[i].v, -TOPE, TOPE);
     }
     if (S.preRes.paso(dt, .002)) vivo = true;
+    if (quieto()) cuerda.fija(0); else if (cuerda.paso(dt, .05)) vivo = true;
+    if (G && empuja(dt)) M.pide(); // el cuadro se pide aparte: si dijera que la historia sigue, el motor botaría las parejas ya buscadas
 
     const sonando = sonido.suena && !!sonido.propia;
     S.modo.meta = sonando ? 1 : 0;
@@ -378,9 +401,9 @@ const escena = {
     const bandasFin = AJUSTES[3][2], m = fin ? 0 : S.modo.v, mitad = fil / 2;
     for (let j = 0; j < col; j++) {
       const u = fin ? limita(.5 + respuesta(fs[j], bandasFin) / (2 * TOPE)) : colRes[j].v;
-      const v = u * fil, cx = c.x + (j + .5) * dx;
+      const arriba = fin ? 0 : sube[j], alto = fin ? 0 : pico[j], v = limita(u + arriba) * fil, vp = limita(u + alto) * fil - 1, suelto = limita((alto - arriba) * fil), cx = c.x + (j + .5) * dx;
       for (let f = 0; f < fil; f++) {
-        const i = j * fil + f, lleno = limita(v - f);
+        const i = j * fil + f; let lleno = limita(v - f); if (suelto) lleno = Math.max(lleno, suelto * limita(1 - Math.abs(vp - f)));
         b.x[i] = cx; b.y[i] = c.y + (fil - f - .5) * dy;
         b.r[i] = mete(rOff, rOn, lleno);
         b.a[i] = mete(.08, 1, lleno);
