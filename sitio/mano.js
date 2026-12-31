@@ -26,8 +26,10 @@ export function onda(x, y, fuerza = 1) { if (quieta()) return; if (mano.ondas.le
 
 /* Para las figuras, en las mismas medidas que puntos(): qué tan cerca está la mano, de 0 (a r px o más) a 1 (justo debajo) */
 export function cerca(x, y, r) { const m = mano.f * mano.calma; if (m < .004) return 0; const dx = x - mano.x, dy = y - mano.dy - mano.y, d = (dx * dx + dy * dy) / (r * r); return d >= 1 ? 0 : m * (1 - d) * (1 - d); }
-/* Cuánto levanta a ese punto el anillo de un apretón: ancho del anillo y px por segundo a los que se abre */
-export function golpe(x, y, ancho = 60, rapidez = 620) { let s = 0; for (const o of mano.ondas) { const d = Math.hypot(x - o.x, y - mano.dy - o.y) - o.t * rapidez, w = 1 - Math.abs(d) / ancho; if (w > 0) s += w * w * (3 - 2 * w) * o.fuerza * (1 - limita(o.t / VIDA)) ** 2; } return Math.min(1, s) * mano.calma; }
+/* Cuánto levanta a ese punto el anillo de un apretón. Se abre a RAPIDEZ px por segundo en el fondo y en las figuras, así cruza la pantalla como una sola cosa.
+   forma: cómo se mide la distancia. Sin decirla es un círculo; UFC pasa su octágono */
+export const RAPIDEZ = 560;
+export function golpe(x, y, ancho = 60, forma = Math.hypot) { let s = 0; for (const o of mano.ondas) { const d = forma(x - o.x, y - mano.dy - o.y) - o.t * RAPIDEZ, w = 1 - Math.abs(d) / ancho; if (w > 0) s += w * w * (3 - 2 * w) * o.fuerza * (1 - limita(o.t / VIDA)) ** 2; } return Math.min(1, s) * mano.calma; }
 
 /* El mouse y el lápiz van por eventos de puntero; el dedo, por los táctiles, que siguen llegando aunque la página se esté deslizando */
 const CONTROL = 'a,button,select,input,textarea,label,[role=slider],[popover],[data-solido],#vi-hoja,#hoja', va = (x, y) => { mx = x; my = y; esta = true; avisa(); };

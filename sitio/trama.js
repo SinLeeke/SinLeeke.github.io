@@ -4,7 +4,7 @@
    La mano no pone nada encima: deforma ese mismo campo. Qué hace en cada pantalla está dicho junto a su campo.
    El color siempre se aleja del de la letra, así el texto nunca se lee peor que sin fondo. Bajo un texto, además, casi desaparece. */
 import { mezcla, luz } from './colores.js';
-import { mano, paso as pasoMano } from './mano.js';
+import { mano, paso as pasoMano, RAPIDEZ } from './mano.js';
 
 const raiz = document.documentElement, lienzo = document.querySelector('#trama'), ctx = lienzo.getContext('2d', { alpha: false });
 const TAU = 2 * Math.PI, sin = Math.sin, abs = Math.abs, max = Math.max, onda = v => .5 + .5 * sin(v), limita = v => v < 0 ? 0 : v > 1 ? 1 : v, suave = k => k * k * (3 - 2 * k);
@@ -28,14 +28,14 @@ const CAMPOS = {
   voybus: (x, y, t, m, z, da, q) => { // el mar entra desde el oeste, como en el mapa. La mano deja la estela de una lancha; un apretón es una gota
     const a = onda((x * .94 + y * .34 + 26 * sin(y / 150 + t * .22)) / (34 * z) - t * .8), b = onda((x * .5 - y * .86) / (58 * z) - t * .45); let v = a * a * (.72 + .28 * b); if (!hay) return v;
     if (rastro) v = v * (1 - .75 * surco[q]) + cresta[q] * (.8 + .3 * a);
-    for (const o of ondas) { const d = Math.hypot(x - o.x, y - da - o.y) + 34 * (a - .5) - o.t * 420; v += (aro(d, 46) + .6 * aro(d + 96, 40) - .5 * aro(d + 48, 40)) * queda(o) * .9; } // las olas adelantan o atrasan el anillo
+    for (const o of ondas) { const d = Math.hypot(x - o.x, y - da - o.y) + 34 * (a - .5) - o.t * RAPIDEZ; v += (aro(d, 46) + .6 * aro(d + 96, 40) - .5 * aro(d + 48, 40)) * queda(o) * .9; } // las olas adelantan o atrasan el anillo
     return v;
   },
   divine: (x, y, t, m, z, da) => { // la tela se mece, no avanza. La mano la aparta y los pliegues se juntan a los lados; un apretón es un tirón que baja
     let abre = 1; if (hay) {
       const w = y - da, u = (x - hx) / alcance, v = (w - hy) / (alcance * (w < hy ? 1.3 : 2.1)), k = hf * bulto(u * u) * bulto(v * v); // cuelga de arriba: se abre más hacia abajo
       x -= alcance * 1.15 * u * k; abre = 1 - .92 * hf * bulto(u * u * 7) * bulto(v * v);
-      for (const o of ondas) { const e = (x - o.x) / (alcance * 1.3), l = bulto(e * e); if (l) x += 95 * e * l * aro(w - o.y - o.t * 640, 150) * queda(o) * 1.6; }
+      for (const o of ondas) { const e = (x - o.x) / (alcance * 1.3), l = bulto(e * e); if (l) x += 95 * e * l * aro(w - o.y - o.t * RAPIDEZ, 150) * queda(o) * 1.6; }
     }
     const a = onda((x + 22 * sin(y / 260 + t * .5) + 12 * sin(x / 210 - t * .31)) / (19 * z)); return a * a * abre;
   },
@@ -43,13 +43,13 @@ const CAMPOS = {
     const px = m.x + m.w / 2, py = m.y + m.h / 2, d = octagono(abs(x - px), abs(y - py)), borde = limita((d - Math.min(m.w, m.h) / 2) / 50); let c = d, v = 0, g = 1; if (!borde) return 0;
     if (hay) {
       const k = hf * bulto(((x - hx) ** 2 + (y - da - hy) ** 2) / (alcance * alcance * 5)), l = Math.hypot(hx - px, hy + da - py) || 1, s = 62 * z * limita(l / 160) * k / l; c = octagono(abs(x - px - (hx - px) * s), abs(y - py - (hy + da - py) * s)); g = 1 + .7 * k;
-      for (const o of ondas) v += aro(octagono(abs(x - o.x), abs(y - da - o.y)) - o.t * 520, 48) * queda(o);
+      for (const o of ondas) v += aro(octagono(abs(x - o.x), abs(y - da - o.y)) - o.t * RAPIDEZ, 48) * queda(o);
     }
     const a = onda(c / (30 * z) - t * .9); return (a ** 3 * g + v) * borde;
   },
   velo: (x, y, t, m, z, da) => { // varias pistas, cada una a su ritmo. Suben de volumen donde está la mano; un apretón es un golpe de bombo que las cruza
     const alto = 150 * z, v = (y + alto * .3) % alto / alto * 2 - 1, f = Math.floor((y + alto * .3) / alto), w = x / z + t * (f & 1 ? -26 : 20) + f * 311; let e = .1 + .8 * onda(w / 61) * onda(w / 23) * (.5 + .5 * onda(w / 190));
-    if (hay) { const c = (f + .2) * alto - da; let s = hf * bulto(((x - hx) ** 2 + (c - hy) ** 2) / (alcance * alcance * 1.4)); for (const o of ondas) s += aro(Math.hypot(x - o.x, c - o.y) - o.t * 620, 80) * queda(o); e += (.95 - e) * limita(s) * (.45 + .55 * onda(w / 23)); } // la pista entera sube pareja: se mide desde su centro
+    if (hay) { const c = (f + .2) * alto - da; let s = hf * bulto(((x - hx) ** 2 + (c - hy) ** 2) / (alcance * alcance * 1.4)); for (const o of ondas) s += aro(Math.hypot(x - o.x, c - o.y) - o.t * RAPIDEZ, 80) * queda(o); e += (.95 - e) * limita(s) * (.45 + .55 * onda(w / 23)); } // la pista entera sube pareja: se mide desde su centro
     return limita((e - abs(v)) * 3 + .12);
   },
   rocas: (x, y, t, m, z, da) => { // capas de distinto grosor. Se pliegan sobre la mano, como en un corte de cerro; un apretón es una falla
@@ -63,14 +63,14 @@ const CAMPOS = {
   algo: (x, y, t, m, z, da) => { // crece desde el punto grande. Los anillos se corren hacia la mano; un apretón suelta otros, que se encuentran con ellos
     let cx = m.cx, cy = m.cy, otra = 0; if (hay) {
       const k = hf * bulto(((x - hx) ** 2 + (y - da - hy) ** 2) / (alcance * alcance * 5)), p = hx - cx, r = hy + da - cy, l = Math.hypot(p, r) || 1, s = 80 * z * limita(l / 160) * k / l; cx += p * s; cy += r * s;
-      for (const o of ondas) { const d = Math.hypot(x - o.x, y - da - o.y) - o.t * 460; otra += sin(d / (24 * z) + 1.57) * aro(d + 60, 170) * queda(o); }
+      for (const o of ondas) { const d = Math.hypot(x - o.x, y - da - o.y) - o.t * RAPIDEZ; otra += sin(d / (24 * z) + 1.57) * aro(d + 60, 170) * queda(o); }
     }
     const a = max(0, onda(Math.hypot(x - cx, y - cy) / (36 * z) - t * .7) + otra * .7); return a * a;
   },
   sobre: (x, y, t, m, z, da) => { // vueltas cuadradas, como el marco de las semanas. Se abren donde está la mano; un apretón suma una vuelta
     let d = cuadro(x, y, m), v = 0, abre = 1; if (hay) {
       const k = hf * bulto(((x - hx) ** 2 + (y - da - hy) ** 2) / (alcance * alcance * 1.7)), u = (d - cuadro(hx, hy + da, m)) / alcance; if (k) { d -= alcance * .95 * u * bulto(u * u) * k; abre = 1 - .9 * k * bulto(u * u * 9); }
-      const e = cuadro(x, y, m); for (const o of ondas) v += aro(e - max(cuadro(o.x, o.y + da, m), Math.min(m.w, m.h) / 2) - o.t * 420, 42) * queda(o);
+      const e = cuadro(x, y, m); for (const o of ondas) v += aro(e - max(cuadro(o.x, o.y + da, m), Math.min(m.w, m.h) / 2) - o.t * RAPIDEZ, 42) * queda(o);
     }
     const a = onda(d / (30 * z) - t * .55); return a ** 3 * abre + v;
   },
@@ -86,7 +86,7 @@ const CAMPOS = {
   },
 };
 
-let paso = 24, cols = 0, filas = 0, dpr = 1, W = 0, H = 0, S = [], fijo = null, reloj = 0, antes = 0, hecho = 0, visto = 0, M = null, puesto = [0, -1, 0, 0, null, null], id = 0, tonos = { clave: '' }, costo = 0, ritmo = 16;
+let paso = 24, cols = 0, filas = 0, dpr = 1, W = 0, H = 0, S = [], fijo = null, reloj = 0, antes = 0, hecho = 0, visto = 0, M = null, puesto = [0, -1, 0, 0, null, null], id = 0, tonos = { clave: '' }, costo = 0, ritmo = 16, dicho = '';
 
 /* Cuánto se ve la trama en cada punto de la rejilla: 1 lejos del texto y casi nada debajo de él */
 function tapa(rects, n, dy, figura, resta = 0) { // figura: donde los puntos ya dicen algo, la trama no se mete
@@ -115,7 +115,8 @@ const tono = (s, color) => { const { fondo, tinta } = color(s.id); return M.tema
 export function pinta(i, j, f, fondo, color, k = 0, da = null, db = null) {
   if (!S.length) return; puesto = [i, j, f, k, da, db]; const a = S[i], b = f > 0 && j >= 0 && j !== i ? S[j] : null, clave = [M.tema(), i, b ? j : -1, S.length].join();
   if (tonos.clave !== clave) tonos = { clave, a: tono(a, color), b: b && tono(b, color) }; tonos.fondo = fondo;
-  dibuja(); anda();
+  // con la mano sobre la figura el motor pasa por aquí en cada cuadro: si aquí nada cambió y el equipo va justo, el fondo sigue a su propio ritmo y no se dibuja de más
+  const igual = [clave, fondo, k, da, db].join(), justo = !b && !k && igual === dicho && ritmo > 20; dicho = igual; if (!justo || performance.now() - hecho > PASO - 4) dibuja(); anda();
 }
 
 /* La memoria de la mano: un paso de tiempo del rastro y de la barra del lector. Va con el tiempo real y no con los cuadros, así dura lo mismo en un celular lento */
@@ -154,12 +155,12 @@ function dibuja() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = tonos.fondo; ctx.fillRect(0, 0, W, H); if (raiz.dataset.contrast === 'high' || ver < .02) return; // con alto contraste el fondo es liso
   for (const s of b ? [a, b] : [a]) s.tapa ||= tapa(...s.cajas); // se mide todo junto, pero cada rejilla se calcula recién cuando su pantalla aparece
   const da = daFijo ?? max(0, M.y - a.tope), db = b ? (dbFijo ?? max(0, M.y - b.tope)) : 0, ja = da / paso, jb = db / paso, fa = Math.floor(ja), ga = ja - fa, fb = Math.floor(jb), gb = jb - fb, R = paso * .4 * ver;
-  recuerda(a.id, da); if (rastro) (HUELLA[a.id] || (b && HUELLA[b.id]))?.(); // ninguna pantalla con rastro es vecina de otra; en un salto directo entre las dos, manda la que se va
-  ctx.fillStyle = b ? mezcla(tonos.a, tonos.b, e) : tonos.a; ctx.beginPath();
+  recuerda(a.id, da); if (M.celular) rastro = false; /* en un celular la figura llena la pantalla y el dedo tapa su propio rastro: no se notaba y era lo más caro del fondo. Quedan la onda y lo que se deforma al pasar */ if (rastro) (HUELLA[a.id] || (b && HUELLA[b.id]))?.(); // ninguna pantalla con rastro es vecina de otra; en un salto directo entre las dos, manda la que se va
+  ctx.fillStyle = b ? mezcla(tonos.a, tonos.b, e) : tonos.a; ctx.beginPath(); let van = 0; // de a pocos: un solo trazo con miles de puntos es mucho más lento de pintar
   for (let j = 0; j < filas; j++) for (let c = 0; c < cols; c++) {
     const x = (c + (j & 1) * .5) * paso, /* la rejilla no se mueve con la página: lo que corre es el campo */ y = (j + .5) * paso, qa = (j + fa) * cols + c; let v = e < 1 ? a.campo(x, y + da, t, a.m, a.z, da, j * cols + c) : 0, m = (a.tapa[qa] ?? 1) * (1 - ga) + (a.tapa[qa + cols] ?? 1) * ga;
     if (b) { const qb = (j + fb) * cols + c; v += (b.campo(x, y + db, t, b.m, b.z, db, j * cols + c) - v) * e; m += ((b.tapa[qb] ?? 1) * (1 - gb) + (b.tapa[qb + cols] ?? 1) * gb - m) * e; }
-    const r = R * limita(v) * m * fijo[j * cols + c]; if (r > .45) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    const r = R * limita(v) * m * fijo[j * cols + c]; if (r > .45) { if (++van > 60) { ctx.fill(); ctx.beginPath(); van = 1; } ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
   }
   ctx.fill(); costo += (performance.now() - hecho - costo) * .15;
 }
@@ -171,7 +172,7 @@ function gira(ahora) {
   id = 0; if (parada()) return; id = requestAnimationFrame(gira);
   pasoMano(ahora); if (visto) ritmo += (Math.min(100, ahora - visto) - ritmo) * .15; visto = ahora;
   if (antes && ahora - antes < (mano.viva && costo < 7 && ritmo < 24 ? 12 : PASO) - 4) return; // sube a la par de la mano solo si al equipo le sobra: en un celular lento el fondo sigue a 30 y la figura manda
-  reloj += antes ? Math.min(.1, (ahora - antes) / 1000) : 0; antes = ahora; if (!M.pedido && performance.now() - hecho > 12) dibuja(); // si el motor la dibuja en este cuadro, basta con mover el reloj: si no, un celular lento la dibujaría dos veces
+  reloj += antes ? Math.min(.1, (ahora - antes) / 1000) : 0; antes = ahora; if (performance.now() - hecho > (M.pedido ? PASO : 12)) dibuja(); // si el motor la dibuja en este cuadro, basta con mover el reloj: si no, un celular lento la dibujaría dos veces
 }
 export const estado = () => ({ reloj, parada: parada(), hay, rastro, costo }); // para las pruebas
 export const congela = t => { reloj = t; dibuja(); }; // para las pruebas: el mismo instante dos veces tiene que dar el mismo dibujo

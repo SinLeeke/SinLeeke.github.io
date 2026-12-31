@@ -40,6 +40,7 @@ function figura(q) {
 function topes(q) {
   const f = figura(q), { w, h } = ROCAS[q], m = Math.max(w, h), e = 160 / m, W = Math.round(w * e), H = Math.round(h * e), c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(FOTO[q].img, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, lleno = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[4 * ((y | 0) * W + (x | 0)) + 3] > 200;
+  let s = 0, k = 0; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) { s += luz([d[i], d[i + 1], d[i + 2]]); k++; } f.clara = s / (k || 1) > .2; // si la roca es clara u oscura: sus muestras van al revés, para que se vean
   f.tope = Float32Array.from({ length: n }, (_, i) => { const x = f.x[i] * 160 + W / 2, y = f.y[i] * 160 + H / 2; for (let r = 0; r < 5; r += .5) for (let a = 0; a < 12; a++) if (!lleno(x + r * Math.cos(a / 12 * TAU), y + r * Math.sin(a / 12 * TAU))) return Math.max(0, r - .75) / 160; return 1; });
 }
 const trae = q => FOTO[q] ||= (() => {
@@ -187,10 +188,10 @@ const escena = {
     if (!viaja) { c.lineJoin = c.lineCap = 'round'; for (const l of this.lineas()) { c.globalAlpha = a * l.a; if (l.h) { c.strokeStyle = l.ch; c.lineWidth = l.h; traza(c, l.p); } c.strokeStyle = l.c; c.lineWidth = l.g; traza(c, l.p); } }
     const q = limita(S.fin.v) * (1 - tramo(0, .35, S.k)); if (q > .01) { const m = G.a.m, e = leyenda(G.a.w - 2 * m); c.globalAlpha = a * q; c.drawImage(e.e, v.x + m, v.y + v.h - G.a.pie / 2 - e.h / 2 - 4 + (1 - S.fin.v) * 10, e.w, e.h); } c.globalAlpha = 1;
   },
-  /* Cerca de la mano, encima de la foto aparecen los puntos que la app mira: más grandes donde la roca es más oscura. Van con el color más claro de los dos. */
+  /* Cerca de la mano, encima de la foto aparecen los puntos que la app mira: más grandes donde la roca es más oscura. En una roca oscura van claras y en una clara, oscuras. Con el tema claro lo más claro es la arenisca, que sobre el basalto se perdía: se aclara a la mitad, como la trama del fondo. */
   muestras(c, a, hasta) {
-    if (mano.f * mano.calma < .004) return; const { x, y, r } = this.b, { fondo, tinta } = M.color, R = LUPA(); c.globalAlpha = a; c.fillStyle = luz(fondo) > luz(tinta) ? fondo : tinta; c.beginPath();
-    for (let i = 0; i < n; i++) { if (y[i] > hasta) continue; const q = cerca(x[i], y[i], R); if (q < .02) continue; const s = r[i] * Math.min(1, q * 2.2); c.moveTo(x[i] + s, y[i]); c.arc(x[i], y[i], s, 0, TAU); } c.fill();
+    if (mano.f * mano.calma < .004) return; const { x, y, r } = this.b, { fondo, tinta } = M.color, R = LUPA(), tope = figura(S.cual).paso * vista().L * .4; /* que no se junten en una mancha */ c.globalAlpha = a; const claro = luz(fondo) > luz(tinta); c.fillStyle = figura(S.cual).clara ? claro ? tinta : fondo : claro ? mezcla(fondo, '#FFFFFF', .5) : tinta; c.beginPath();
+    for (let i = 0; i < n; i++) { if (y[i] > hasta) continue; const q = cerca(x[i], y[i], R); if (q < .02) continue; const s = Math.min(r[i], tope) * Math.min(1, q * 2.2); c.moveTo(x[i] + s, y[i]); c.arc(x[i], y[i], s, 0, TAU); } c.fill();
   },
   enRoca(x, y) { if (!G) return false; const v = vista(), dx = (x - v.cx) / v.L, dy = (y - v.cy) / v.L, j = Math.round((Math.atan2(dy, dx) + TAU) / TAU * BORDE) % BORDE; return Math.hypot(dx, dy) < figura(S.cual).R[j] + .02; },
   toca(x, y) { if (!this.enRoca(x, y)) return false; const q = (S.sigue === NADA ? S.cual : S.sigue) + 1; S.corre = true; if (!quieto()) S.aprieta.vel += 7; pon(q % ROCAS.length, true); trae((q + 1) % ROCAS.length); return true; },

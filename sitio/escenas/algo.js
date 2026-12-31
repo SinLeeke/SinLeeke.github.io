@@ -25,7 +25,7 @@ const escena = {
     const { x, y, r } = G, q = fin ? DURA : tl, R = r * .3, ancho = r * .2, g = r / (VUELTAS + .5) * .36;
     for (let i = 0; i < n; i++) {
       const [v, u, w] = PUNTOS[i], px = x + u * r, py = y + w * r, s = v > LLENAS ? 0 : v ? sale(tramo(v * .13, v * .13 + .5, q)) : 1; // se llena de adentro hacia afuera
-      const t = fin ? 0 : Math.max(Math.min(1, 1.7 * cerca(px, py, R)), Math.min(1, 1.25 * golpe(px, py, ancho, 620))), e = Math.max(s, t); // la mano llena los que tiene cerca y, al apretar, los de más afuera; después se vacían
+      const t = fin ? 0 : Math.max(Math.min(1, 1.7 * cerca(px, py, R)), Math.min(1, 1.25 * golpe(px, py, ancho))), e = Math.max(s, t); // la mano llena los que tiene cerca y, al apretar, los de más afuera; después se vacían
       b.x[i] = px; b.y[i] = py; b.r[i] = g * mete(.86, 1, e) * (1 + .14 * t); b.h[i] = .74 * (1 - e); b.a[i] = 1; b.c[i] = v > 2 ? 0 : 1; /* el centro va con el toque */
     }
   },

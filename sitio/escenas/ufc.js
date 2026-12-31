@@ -4,7 +4,7 @@ import { mezcla } from '../colores.js';
 import { EVENTOS, NOMBRES, P } from '../datos/ufc.js';
 import { hojaDe, dice, repite } from '../hoja.js';
 import { t, idioma } from '../textos.js';
-import { mano, cerca as pisa } from '../mano.js';
+import { mano, cerca as pisa, golpe } from '../mano.js';
 
 const n = P.length, REPO = 'https://github.com/SinLeeke/ufcpredictionmodel', MIN = 50;
 const SUMA = P.reduce((s, p) => (s.push(s.at(-1) + p[4]), s), [0]); // aciertos hasta cada pelea
@@ -114,10 +114,8 @@ function limpia() { // todo vuelve a como estaba en la portada
 
 /* ---------- la lona ----------
    Cede bajo la mano: las peleas cercanas se separan, menos la que está justo debajo, y en el borde casi nada porque ahí está tensada a la jaula.
-   Un apretón la cruza en forma de octágono, el de la jaula. golpe() de mano.js solo abre círculos, así que aquí se mide con los mismos apretones. */
-const octo = (x, y) => { const a = Math.abs(x), b = Math.abs(y); return Math.max(a, b, (a + b) * Math.SQRT1_2); }, ANILLO = .17, CRUZA = 1.7, VIDA = 1.1; // en radios de la jaula: ancho del anillo y cuánto avanza por segundo
-const pasos = []; // los apretones que cayeron dentro de la jaula
-function pisadas() { pasos.length = 0; if (mano.calma > 0) for (const o of mano.ondas) if (o.t < VIDA && enJaula(o.x, o.y + mano.dy)) pasos.push(o); return pasos.length; }
+   Un apretón la cruza en forma de octágono, el de la jaula, a la par del que se abre en el fondo. */
+const octo = (x, y) => { const a = Math.abs(x), b = Math.abs(y); return Math.max(a, b, (a + b) * Math.SQRT1_2); };
 
 /* ---------- la escena ---------- */
 const escena = {
@@ -151,15 +149,14 @@ const escena = {
     return vivo;
   },
   puntos(b, fin) {
-    const { x, y, r } = jaula(fin ? 0 : S.k), r0 = (fin ? GRUPO.paso * .36 : radio()) * r, hay = !fin && (pisadas() > 0 || mano.f * mano.calma > .004), paso = r0 / .36, cede = Math.min(8, paso * .3), ancho = Math.max(80, paso * 5), mx = mano.x, my = mano.y + mano.dy;
+    const { x, y, r } = jaula(fin ? 0 : S.k), r0 = (fin ? GRUPO.paso * .36 : radio()) * r, hay = !fin && mano.calma > 0 && (mano.ondas.length > 0 || mano.f > .004), paso = r0 / .36, cede = Math.min(8, paso * .3), ancho = Math.max(80, paso * 5), mx = mano.x, my = mano.y + mano.dy;
     for (let i = 0; i < n; i++) {
       if (fin) { b.x[i] = x + GRUPO.v[i][0] * r; b.y[i] = y + GRUPO.v[i][1] * r; b.r[i] = r0; b.a[i] = 1; b.c[i] = 0; b.h[i] = P[i][4] ? 0 : AGUJERO; continue; }
       const es = i === S.sel || i === S.sobre; b.x[i] = x + px[i] * r; b.y[i] = y + py[i] * r; b.c[i] = es || brillo[i] > .3 ? 1 : 0; b.h[i] = AGUJERO * hueco[i]; // las falladas: un aro
       b.r[i] = es ? r0 * 1.3 : r0 * mete(.84, 1, vista[i]) * (1 + .4 * brillo[i]) * mete(1, .5, chico[i]); b.a[i] = es ? 1 : Math.max(brillo[i], mete(.5, 1, vista[i])) * mete(1, .36, Math.max(chico[i], lejos[i]));
-      if (!hay) continue; const X = b.x[i], Y = b.y[i], c = pisa(X, Y, ancho), tensa = 1 - .75 * tramo(.55, .86, octo(px[i], py[i])); let dx = 0, dy = 0, alza = 0;
+      if (!hay) continue; const X = b.x[i], Y = b.y[i], c = pisa(X, Y, ancho), tensa = 1 - .75 * tramo(.55, .86, octo(px[i], py[i])); let dx = 0, dy = 0; const alza = mano.ondas.length ? golpe(X, Y, 64, octo) : 0;
       if (c) { const f = 3.5 * c * (.75 + .25 * mano.aprieta) * cede / ancho; dx = (X - mx) * f; dy = (Y - my) * f; }
-      for (const o of pasos) { const u = X - o.x, v = Y - o.y - mano.dy, d = octo(u, v), w = 1 - Math.abs(d / r - o.t * CRUZA) / ANILLO; if (w <= 0) continue; const s = w * w * (3 - 2 * w) * o.fuerza * (1 - o.t / VIDA) * mano.calma, l = Math.hypot(u, v) || 1; alza += s; dx += u / l * s * cede * .5; dy += v / l * s * cede * .5; }
-      const l = Math.hypot(dx, dy), tope = l > cede ? cede / l : 1; b.x[i] = X + dx * tope * tensa; b.y[i] = Y + dy * tope * tensa; b.r[i] *= 1 + .16 * Math.min(1, alza); // crece entero: lo lleno sigue lleno y lo vacío, igual de vacío
+      const l = Math.hypot(dx, dy), tope = l > cede ? cede / l : 1; b.x[i] = X + dx * tope * tensa; b.y[i] = Y + dy * tope * tensa; b.r[i] *= 1 + .24 * alza; // crece entero: lo lleno sigue lleno y lo vacío, igual de vacío
     }
   },
   /* La jaula: la baranda, la línea de adentro y un poste en cada esquina. Cuando se agrupan, también los bordes de la franja. */
@@ -192,7 +189,11 @@ const escena = {
       const es = i === S.sel || i === S.sobre; if (!es && !(S.quien >= 0 && (P[i][1] === S.quien || P[i][2] === S.quien))) continue; const q = b.r[i], arco = v => { c.beginPath(); c.arc(b.x[i], b.y[i], v, 0, 6.2832); };
       c.fillStyle = fondo; arco(q + 5); c.fill(); c.fillStyle = es ? toque : tinta; arco(q); c.fill(); if (hueco[i] > .02) { c.fillStyle = fondo; arco(q * AGUJERO * hueco[i]); c.fill(); } c.lineWidth = 2; arco(q + 4); c.stroke();
     }
-    const aire = Math.min(3, radio() * r * .43); c.strokeStyle = tinta; c.lineWidth = M.celular ? 1.25 : 1.5; for (let i = 0; i < n; i++) if (junto[i] > .02 && i !== S.sobre) { c.globalAlpha = a * junto[i]; c.beginPath(); c.arc(b.x[i], b.y[i], b.r[i] + aire * junto[i], 0, 6.2832); c.stroke(); } // las otras peleas de esos dos: un aro fino que cabe entre las vecinas
+    const aire = Math.min(4, radio() * r * .6), fino = M.celular ? 1.25 : 1.5; // las otras peleas de esos dos: el mismo aro del peleador buscado, más fino y con la pelea en su color
+    for (let i = 0; i < n; i++) if (junto[i] > .02 && i !== S.sobre && i !== S.sel) {
+      const q = b.r[i] * mete(1, .82, junto[i]), arco = v => { c.beginPath(); c.arc(b.x[i], b.y[i], v, 0, 6.2832); }; c.globalAlpha = a * junto[i];
+      c.fillStyle = fondo; arco(q + aire + fino); c.fill(); c.fillStyle = tinta; arco(q); c.fill(); if (hueco[i] > .02) { c.fillStyle = fondo; arco(q * AGUJERO * hueco[i]); c.fill(); } c.strokeStyle = toque; c.lineWidth = fino; arco(q + aire); c.stroke();
+    }
     const e = !viaja && etiqueta(); if (!e) return; c.globalAlpha = a * e.a; c.fillStyle = tinta; c.beginPath(); c.roundRect(e.x, e.y, e.w, e.h, 4); c.fill(); pega(c, e.q1, e.x + 40, e.y + 25); pega(c, e.q2, e.x + 40, e.y + 44);
     if (e.i >= S.rev - .5) { c.fillStyle = SELLO[M.tema() === 'claro' ? 'oscuro' : 'claro'][0]; c.beginPath(); c.arc(e.x + 21, e.y + 28, 6, 0, 6.2832); c.fill(); } else { c.strokeStyle = SELLO[M.tema() === 'claro' ? 'oscuro' : 'claro'][P[e.i][4]]; c.lineWidth = 3; marca(c, e.x + 21, e.y + 28, 8, P[e.i][4]); }
   },

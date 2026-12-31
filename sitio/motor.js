@@ -145,14 +145,15 @@ export function animaTema(desde) {
   M.color = null; mide(); M.pide();
 }
 
-/* ---------- dibujo de puntos: un trazo por color y nivel de opacidad ---------- */
-const TINTAS = ['tinta', 'toque', 'fondo']; // el color de un punto: 0, 1 o 2
+/* ---------- dibujo de puntos: un trazo por color y nivel de opacidad ----------
+   Un trazo con cientos de círculos regados por la pantalla cuesta mucho más que varios chicos. Los opacos van de a TANDA: se ven igual. Los que son algo transparentes van todos juntos, porque donde dos se tocan se oscurecerían. */
+const TANDA = 40, TINTAS = ['tinta', 'toque', 'fondo']; // el color de un punto: 0, 1 o 2
 const X = new Float32Array(N), Y = new Float32Array(N), R = new Float32Array(N), A = new Float32Array(N), H = new Float32Array(N), C = new Uint8Array(N), nivel = new Uint8Array(N);
 function pinta(x, y, r, a, c, n, dy = 0, alfa = 1, h) { // h: qué parte del radio va vacía
   const hay = new Set(); for (let i = 0; i < n; i++) { const v = r[i] < .15 ? 0 : Math.round(limita(a[i] * alfa) * 16); nivel[i] = v ? v * 3 + c[i] : 0; if (v) hay.add(nivel[i]); }
   for (const q of hay) {
     ctx.globalAlpha = (q / 3 | 0) / 16; ctx.fillStyle = M.color[TINTAS[q % 3]]; ctx.beginPath();
-    for (let i = 0; i < n; i++) if (nivel[i] === q) { ctx.moveTo(x[i] + r[i], y[i] + dy); ctx.arc(x[i], y[i] + dy, r[i], 0, 6.2832); const v = h[i] * r[i]; if (v > .1) { ctx.moveTo(x[i] + v, y[i] + dy); ctx.arc(x[i], y[i] + dy, v, 6.2832, 0, true); } }
+    let van = 0; const opaco = q / 3 >= 16; for (let i = 0; i < n; i++) if (nivel[i] === q) { if (opaco && ++van > TANDA) { ctx.fill(); ctx.beginPath(); van = 1; } ctx.moveTo(x[i] + r[i], y[i] + dy); ctx.arc(x[i], y[i] + dy, r[i], 0, 6.2832); const v = h[i] * r[i]; if (v > .1) { ctx.moveTo(x[i] + v, y[i] + dy); ctx.arc(x[i], y[i] + dy, v, 6.2832, 0, true); } }
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -327,7 +328,7 @@ function dibuja(ahora) { // devuelve si hace falta otro cuadro
   const cerca = Math.round(u), firme = !salto && Math.abs(M.u.meta - Math.round(M.u.meta)) < .02 && Math.abs(u - cerca) < .02, act = M.escenas[M.secciones[cerca].id];
   colores(i, i + 1, f); { const s = M.secciones[cerca]; raiz.classList.toggle('corrida', !M.abierta && s.alto > M.alto + 8 && M.y > s.tope + 8); raiz.classList.toggle('pasa-bajo', !M.abierta && s.alto > M.alto + 8); } // al leer una sección larga, el menú y la lista llevan fondo; donde el texto puede pasar bajo la lista, ella siempre
   if (intro.activa()) { if (M.u.meta > .02 || M.abierta) intro.corta(); vivo = intro.avanza(dt) || vivo; }
-  M.introMapa = intro.mapa(); pasa(u); mano.calma = 1 - tramo(.01, .1, Math.abs(u - cerca)); mano.dy = Math.max(0, M.y - M.secciones[cerca].tope); if (conMano && act?.reacciona && mano.calma > 0) vivo = true;
+  M.introMapa = intro.mapa(); pasa(u); { const c = 1 - tramo(.01, .1, Math.abs(u - cerca)); mano.calma = Math.min(c, mano.calma + dt / .15); if (mano.calma < c) vivo = true; } /* se va con la página y vuelve de a poco: al terminar un salto, la reacción no aparece de golpe */ mano.dy = Math.max(0, M.y - M.secciones[cerca].tope); if (conMano && act?.reacciona && mano.calma > 0) vivo = true;
   // la historia parte cuando la escena ya está en su lugar, y solo la primera vez
   if (M.activa !== act) { M.activa?.pausa?.(); M.activa = act; reposo = 0; if (!salto) marcaLista(M.secciones[cerca].id); }
   if (firme && act && !act.contada && !raiz.classList.contains('cargando') && !(intro.activa() && act.id === 'voybus')) { reposo += dt; if (reposo > .08 || quieto()) { act.contada = true; quieto() ? act.final() : act.arranca(); (window.requestIdleCallback || setTimeout)(() => { if (!M.abierta && caja.hidden) prepara(act.id); }, { timeout: 2000 }); } else vivo = true; }

@@ -158,7 +158,7 @@ function sigueMano(dt) {
 const enSala = (x, y) => K > .5 ? x < G.h.x + G.h.w / 2 && y > G.h.y - G.h.h / 2 && y < G.h.y + G.h.h / 2 : escena.dentro(x, y) && x <= M.ancho; // no sobre el panel ni sobre el texto
 /* La tela: cuánto corre la mano cada pedazo de pliegue, en px. La empuja hacia donde va, y un apretón la mece hacia afuera desde ese lugar */
 const suelta1 = () => 1 - tramo(.75, .97, cortina.v), mecida = () => mano.calma > 0 && cortina.v < .97 && (mano.f > .004 || mano.ondas.length > 0);
-function mece(x, y) { const c = roza(x, y, 170), g = golpe(x, y, 90, 520); if (!c && !g) return 0; const lado = limita((x - mano.x) / 60, -1, 1); return limita(c * (limita(mano.vx / 90, -7, 7) + lado * 4 * mano.aprieta) + g * 8 * lado, -8, 8); }
+function mece(x, y) { const c = roza(x, y, 170), g = golpe(x, y, 90); if (!c && !g) return 0; const lado = limita((x - mano.x) / 60, -1, 1); return limita(c * (limita(mano.vx / 90, -7, 7) + lado * 4 * mano.aprieta) + g * 8 * lado, -8, 8); }
 
 const escena = {
   id: 'divine', n, contada: false, reacciona: true, nombre: () => t('divine.nombre'),

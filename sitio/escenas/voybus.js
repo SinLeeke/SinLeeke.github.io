@@ -28,7 +28,7 @@ const Y0 = -15989, corto = s => s.replace('Juan José Latorre', 'Latorre').repla
 /* Qué recorridos paran en cada paradero, para saber por cuáles anda la mano */
 const PARAN = REC.map(r => new Set(D.paradas[r.l][r.s]));
 REC.forEach(r => { r.w = r.mira = 0; }); // w: cuánto se la está mirando, de 0 a 1. mira: lo mismo, ya apagado si la página va de viaje
-const S = { tl: 0, puestos: false, corre: false, s: 0, v: 0, para: 0, pide: [], casa: false, linea: -1, dice: null, anillo: 0, donde: -1, num: 0, prox: -1, tprox: 0, hasta: -1, llega: 1, avisos: [], acuse: new Resorte(0, .3), mira: null, boton: null, tapada: false, baja: 0 };
+const S = { tl: 0, puestos: false, corre: false, s: 0, v: 0, para: 0, pide: [], casa: false, linea: -1, dice: null, anillo: 0, donde: -1, num: 0, prox: -1, tprox: 0, hasta: -1, llega: 1, avisos: [], acuse: new Resorte(0, .3), mira: null, boton: null, tapada: false, baja: 0, duda: 0 };
 const cam = { ls: new Resorte(Math.log(.4), .4), x: new Resorte(0, .55), y: new Resorte(0, .55), sigue: true }, V = { s: 1, cx: 0, cy: 0, ox: 0, oy: 0, giro: true };
 let ORDEN = [...REC.filter(r => r !== A.ruta), A.ruta]; // la ruta que manda se dibuja al final, encima de las otras
 let casa = null, tel = null, ui = null, k = 0, colorClave = '', col = [], colTxt = [];
@@ -78,15 +78,18 @@ const viajando = () => M.saltando || Math.abs(M.u.meta - Math.round(M.u.meta)) >
 function miraLinea(b) {
   if (quieto() || S.tl < 3.5 || viajando()) return null; if (S.boton) return S.boton;
   if (S.linea >= 0 || S.tapada || mano.f * mano.calma < .4) return null;
+  if (S.donde >= 0) return A.ruta; // ahí se lee el nombre de un paradero suyo: que la línea sea la misma
   const x0 = mano.x, y0 = mano.y + mano.dy; let i = -1, d = (S.mira ? 44 : 32) ** 2; for (let q = 0; q < n; q++) { const e = (b.x[q] - x0) ** 2 + (b.y[q] - y0) ** 2; if (e < d) { d = e; i = q; } }
   if (i < 0) return null; if (S.mira && PARAN[REC.indexOf(S.mira)].has(i)) return S.mira; if (mano.v > .4) return null;
   return A.de.has(i) ? A.ruta : REC.find((_, q) => PARAN[q].has(i)) || null;
 }
 /* Devuelve si algo cambió. En reposo el cuadro se pide aparte: si avanza() dijera que la historia sigue, el motor botaría las parejas ya buscadas */
+const ESPERA = .14; // cuánto tiene que quedarse la mano en otra línea para cambiar: donde se juntan muchas, no parpadea
 function alumbra(dt, b) {
-  S.mira = miraLinea(b); let cambio = false, baja = 0;
+  const va = miraLinea(b); let cambio = false, baja = 0;
+  if (va === S.mira) S.duda = 0; else if (!S.mira || S.boton || viajando() || quieto() || (S.duda += dt) >= ESPERA) { S.mira = va; S.duda = 0; } else cambio = true;
   for (const r of REC) {
-    const meta = r === S.mira ? 1 : 0; if (r.w !== meta) { r.w += (meta - r.w) * (1 - Math.exp(-dt / (meta ? .08 : .17))); if (Math.abs(meta - r.w) < .004 || quieto()) r.w = meta; cambio = true; }
+    const meta = r === S.mira ? 1 : 0; if (r.w !== meta) { r.w += (meta - r.w) * (1 - Math.exp(-dt / (meta ? .08 : .26))); if (Math.abs(meta - r.w) < .004 || quieto()) r.w = meta; cambio = true; }
     const m = r.w * (viajando() ? mano.calma : 1); if (m !== r.mira) { r.mira = m; cambio = true; } baja = Math.max(baja, m);
   }
   S.baja = baja; return cambio;
@@ -140,12 +143,13 @@ const hasta = (r, m) => { const p = []; for (let j = 0; j < r.v.length; j++) { c
 /* Cuánto se ve de cada recorrido: lo mismo para dibujarlo y para entregarlo a la pantalla siguiente */
 const asoma = r => suave(tramo(1 + r.l * .07, 2.1 + r.l * .07, S.tl));
 const trazoDe = r => ({ g: mete(M.celular ? 1.4 : 2, M.celular ? 3 : 3.5, k) * mete(1, 1.8, r.gordo || 0), a: mete(.16, r === A.ruta ? 1 : mete(1, mete(.66, .85, k), suave(tramo(3, 3.5, S.tl))), r.luz ?? 1) * bajaDe(r) });
-const grueso = r => trazoDe(r).g * mete(1, 1.6, r.mira), miradas = () => S.baja > 0 ? REC.filter(r => r.mira > 0).sort((a, b) => (a === S.mira) - (b === S.mira)) : []; // la que se mira va por encima de todas
+const grueso = r => trazoDe(r).g * mete(1, 1.9, r.mira), miradas = () => S.baja > 0 ? REC.filter(r => r.mira > 0).sort((a, b) => (a === S.mira) - (b === S.mira)) : []; // la que se mira va por encima de todas
 const placa = () => { const [x, y] = px(...en(S.s)), e = S.tl > 3.1 ? sale(tramo(3.1, 3.5, S.tl)) * mete(.4, 1, sale(S.llega)) * (1 + S.acuse.v) : 0, w = mete(M.celular ? 40 : 48, 64, k) * e, h = mete(M.celular ? 22 : 26, 34, k) * e; return { x, y, w, h, e }; };
 /* Las líneas del mapa. Trazarlas todas es lo que más pesa, así que quietas se guardan en una copia: con la mano encima solo se dibuja de nuevo la que se mira */
 const enMundo = c => { const s = V.s; if (V.giro) c.transform(0, -s, s, 0, V.ox - V.cy * s, V.oy + V.cx * s); else c.transform(s, 0, 0, s, V.ox - V.cx * s, V.oy - V.cy * s); c.lineJoin = c.lineCap = 'round'; };
 const recorrido = (c, a) => { c.strokeStyle = tono(); c.globalAlpha = a; c.lineWidth = mete(M.celular ? 3 : 4.5, 8, k) / V.s; c.setLineDash([Math.max(1, S.s), A.ruta.L * 2]); c.stroke(A.ruta.trazo); }; // lo que ya recorrió la micro
-const bajaDe = r => S.linea >= 0 && r === A.ruta ? 1 : 1 - .4 * S.baja * (1 - r.mira); // cuánto se apaga una línea mientras se mira otra. La elegida no se apaga
+const APAGA = .72, HALO = 6; // las demás bajan bastante y la que se mira lleva un borde del color de la tierra: el azul de la 102 no la tapa
+const bajaDe = r => S.linea >= 0 && r === A.ruta ? 1 : 1 - APAGA * S.baja * (1 - r.mira); // cuánto se apaga una línea mientras se mira otra. La elegida no se apaga
 function trazaLineas(c, a, foco) {
   c.save(); enMundo(c);
   for (const r of ORDEN) { const q = asoma(r), z = trazoDe(r); if (q <= 0) continue; c.strokeStyle = col[r.l]; c.lineWidth = z.g / V.s; c.globalAlpha = a * z.a; c.setLineDash(q < 1 ? [r.L * q, r.L] : []); c.stroke(r.trazo); }
@@ -207,7 +211,7 @@ const escena = {
       const [x, y] = px(wx(i), wy(i)), a = S.puestos || fin ? 1 : sale(tramo(APARECE[i], APARECE[i] + .35, tl)), suya = A.de.has(i); b.x[i] = x; b.y[i] = y;
       b.r[i] = r0 * a * (suya ? 1.15 : 1) * (pedidas.has(i) ? 1.9 : 1) * (i === S.donde ? 1.6 : 1); b.a[i] = suya ? 1 : mete(1, sel ? .4 : .72, foco); b.c[i] = pedidas.has(i) || i === S.donde ? 1 : 0;
       if (hay) { const e = Math.min(1, cerca(x, y, R) + .7 * golpe(x, y)); if (e > 0) crece(b, i, r0 * a * (suya ? 1.15 : 1), e); } // los paraderos que la mano tiene cerca
-      if (mira && !suya && mira.has(i)) b.a[i] = mete(b.a[i], 1, S.mira.mira);
+      if (S.baja > 0 && !fin) b.a[i] = mira?.has(i) ? mete(b.a[i], 1, S.mira.mira) : b.a[i] * (1 - .5 * S.baja); // los de esa línea quedan y los demás bajan con sus líneas
     }
     if (!fin && S.avisos.length) for (let j = 0; j < A.ids.length; j++) { const e = encendido(A.metro[j]); if (e > .01) { const i = A.ids[j]; crece(b, i, r0 * 1.15, e, 1.8); if (e > .3) b.c[i] = 1; } }
   },
@@ -215,7 +219,7 @@ const escena = {
   lineas() {
     tine(); const l = ORDEN.filter(r => asoma(r) > 0).map(r => ({ p: hasta(r, r.L * asoma(r)), c: col[r.l], ...trazoDe(r) })), foco = suave(tramo(3, 3.5, S.tl));
     if (foco > 0) l.push({ p: hasta(A.ruta, Math.max(1, S.s)), g: mete(M.celular ? 3 : 4.5, 8, k), c: tono(), a: foco * bajaDe(A.ruta) });
-    for (const r of miradas()) l.push({ p: hasta(r, r.L), g: grueso(r), c: col[r.l], a: r.mira, pieza: 0 }); // va pegada a la primera pieza y no se empareja: así mirar una línea no cambia el viaje de las demás
+    for (const r of miradas()) l.push({ p: hasta(r, r.L), g: grueso(r), c: col[r.l], a: r.mira, pieza: 0, h: grueso(r) + HALO, ch: tonos().tierra }); // va pegada a la primera pieza y no se empareja: así mirar una línea no cambia el viaje de las demás
     return l.length ? l : ORDEN.map(r => ({ p: hasta(r, r.L), c: col[r.l], g: M.celular ? 1.4 : 2, a: 0 })); // si se baja antes de que se dibujen, salen de sus calles
   },
   piezas() {
@@ -229,9 +233,9 @@ const escena = {
     if (viaja) return; tine();
     S.mapa = mapa(c, a * (M.introMapa ?? 1), V, k < .0005);
     const s = V.s, foco = suave(tramo(3, 3.5, S.tl)), quietas = k < .0005 && S.tl >= 99 && S.linea < 0 && !REC.some(r => (r.luz ?? 1) < 1 || r.gordo) && copiaLineas();
-    if (quietas) { c.save(); c.globalAlpha = a * (1 - .4 * S.baja); c.drawImage(quietas, 0, 0, M.ancho, M.altoLienzo); c.restore(); } else trazaLineas(c, a, foco);
+    if (quietas) { c.save(); c.globalAlpha = a * (1 - APAGA * S.baja); c.drawImage(quietas, 0, 0, M.ancho, M.altoLienzo); c.restore(); } else trazaLineas(c, a, foco);
     const l = miradas(); if (!l.length) return; c.save(); enMundo(c);
-    for (const r of l) { c.strokeStyle = col[r.l]; c.globalAlpha = a * r.mira; c.lineWidth = grueso(r) / s; c.stroke(r.trazo); }
+    for (const r of l) { c.globalAlpha = a * r.mira; c.strokeStyle = tonos().tierra; c.lineWidth = (grueso(r) + HALO) / s; c.stroke(r.trazo); c.strokeStyle = col[r.l]; c.lineWidth = grueso(r) / s; c.stroke(r.trazo); }
     if (A.ruta.mira > 0) recorrido(c, a * foco * A.ruta.mira); c.restore();
   },
   encima(c, a, viaja) {
