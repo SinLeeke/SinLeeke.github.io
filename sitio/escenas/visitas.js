@@ -294,7 +294,7 @@ function repite(li, btn) {
   const termina = () => { cancelAnimationFrame(raf); raf = 0; li._anda = false; rep = copia = null; bajo.fija(1); dibujaFicha(cv, li._d); };
   const paso = ahora => {
     if (quieto() || !li.isConnected) { termina(); return; }
-    const dt = antes ? Math.min((ahora - antes) / 1000, .05) : 1 / 60, w = cv.width, h = cv.height, c = cv.getContext('2d'); antes = ahora;
+    const dt = antes ? Math.min((ahora - antes) / 1000, .12) : 1 / 60, w = cv.width, h = cv.height, c = cv.getContext('2d'); antes = ahora;
     va = Math.min(1, va + dt / dura); bajo.paso(dt, .004); if (va >= 1 || bajo.meta === 1 && bajo.v === 1) { termina(); return; }
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = PAPEL; c.fillRect(0, 0, w, h); c.globalAlpha = limita(bajo.v); c.drawImage(copia, 0, 0, w, h); c.globalAlpha = 1;
     c.setTransform(w / ANCHO, 0, 0, h / ALTO, 0, 0); pintaHasta(c, rep, va * rep.total);

@@ -49,13 +49,15 @@ export default {
   tapa() { if (foto) { const k = !this.contada && !corre ? 0 : sale(tramo(1.1, 1.9, tl)); foto.style.opacity = k * llega; } }, // la foto aparece cuando el marco ya está armado, sin nada encima
   avanza(dt) { if (corre) { tl += dt; this.tapa(); if (tl > 2.2) { corre = false; tl = 9; } } return corre; },
   puntos(b, fin) {
-    const q = fin ? 9 : tl, k = quieto() ? Math.round(baja()) : baja(), { x, y, l, paso, r, cal, rc, tope } = G, ano = fin ? -9 : anoBajoLaMano(k), viva = !fin && mano.calma > 0 && (mano.f > 0 || mano.ondas.length > 0); const alcance = mete(90, cal.fil * 1.5, k); /* a cuántos px de la mano empieza a crecer una semana; en el calendario, menos, para no encender los años de al lado */ let hay = 0;
+    const q = fin ? 9 : tl, k = quieto() ? Math.round(baja()) : baja(), { x, y, l, paso, r, cal, rc, tope } = G, ano = fin ? -9 : anoBajoLaMano(k), viva = !fin && mano.calma > 0 && (mano.f > 0 || mano.ondas.length > 0);
+    const alcance = mete(90, cal.fil * 1.5, k); // a cuántos px de la mano empieza a crecer una semana; en el calendario, menos, para no encender los años de al lado
+    const baje = document.documentElement.dataset.contrast === 'high' ? 0 : .5; let hay = 0; // con alto contraste los demás años no se aclaran
     for (let i = 0; i < ANOS; i++) hay += PESO[i] = (1 - suave(tramo(.35, .65, Math.abs(ano - i)))) * mano.f * mano.calma;
     for (let i = 0; i < n; i++) {
       const w = SEMANAS[i], v = l / 2 + paso * (w.a + .9), [bx, by] = borde(w.u), e = sale(tramo(i / n * 1.1, i / n * 1.1 + .4, q)); // aparecen en el orden en que pasaron
       const tarda = w.u * .35, j = suave(limita((k - tarda) / .65)); b.x[i] = mete(x + bx * v, cal.x + w.u * 52 * cal.col, j); b.y[i] = mete(y + by * v, cal.y + (w.a + .5) * cal.fil, j); b.r[i] = mete(r, rc, j) * e * (w.ayuda ? 1.3 : 1); b.a[i] = w.ayuda ? 1 : .72; b.c[i] = w.ayuda ? 1 : 0;
       if (viva && b.r[i]) { // la mano levanta las semanas que tiene cerca y el año entero por el que pasa; los demás años se aquietan
-        const s = PESO[w.a], sube = Math.max(cerca(b.x[i], b.y[i], alcance), golpe(b.x[i], b.y[i], 50) * .6); b.r[i] = Math.max(b.r[i], Math.min(b.r[i] * (1 + .24 * s + .36 * sube), mete(tope[0], tope[1], j))); b.a[i] = mete(b.a[i], 1, Math.max(s, sube)) * (1 - .5 * Math.max(0, hay - s) * (1 - sube));
+        const s = PESO[w.a], sube = Math.max(cerca(b.x[i], b.y[i], alcance), golpe(b.x[i], b.y[i], 50) * .6); b.r[i] = Math.max(b.r[i], Math.min(b.r[i] * (1 + .24 * s + .36 * sube), mete(tope[0], tope[1], j))); b.a[i] = mete(b.a[i], 1, Math.max(s, sube)) * (1 - baje * Math.max(0, hay - s) * (1 - sube));
       }
     }
   },
