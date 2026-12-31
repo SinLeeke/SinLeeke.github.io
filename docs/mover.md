@@ -88,7 +88,6 @@ Usa siempre las variables de espacio (`--lado`, `--barra`, `--cab`, `--pie`, `--
 | A mitad de camino los puntos eran ruido | partían en desorden y se cruzaban | deja que el motor los empareje; no agregues azar |
 | La pantalla se trababa al bajar | se leía una medida después de cambiar un color, y eso recalcula la página entera | en una escena usa `M.y`; no leas medidas del DOM en cada cuadro |
 | El correo del panel de contacto se partía en dos líneas | el botón «Copiar» empezó a reservar el ancho de «Copiado» | el visto va en el margen, no entre el correo y el botón. Mira la fila a 390 px |
-| Muchos puntos en un solo trazo del canvas pesaban | el trazo abarcaba la pantalla entera | en `pinta()` y en la trama los puntos van de a grupos chicos |
 | El foco del teclado quedaba escondido | el menú fijo tapa el enlace | revisa con Tab hasta el final de la página |
 
 ## Revisión antes de darlo por bueno

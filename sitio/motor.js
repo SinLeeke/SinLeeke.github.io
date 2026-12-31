@@ -145,15 +145,14 @@ export function animaTema(desde) {
   M.color = null; mide(); M.pide();
 }
 
-/* ---------- dibujo de puntos: un trazo por color y nivel de opacidad ----------
-   Un trazo con cientos de círculos regados por la pantalla cuesta mucho más que varios chicos. Los opacos van de a TANDA: se ven igual. Los que son algo transparentes van todos juntos, porque donde dos se tocan se oscurecerían. */
-const TANDA = 40, TINTAS = ['tinta', 'toque', 'fondo']; // el color de un punto: 0, 1 o 2
+/* ---------- dibujo de puntos: un trazo por color y nivel de opacidad ---------- */
+const TINTAS = ['tinta', 'toque', 'fondo']; // el color de un punto: 0, 1 o 2
 const X = new Float32Array(N), Y = new Float32Array(N), R = new Float32Array(N), A = new Float32Array(N), H = new Float32Array(N), C = new Uint8Array(N), nivel = new Uint8Array(N);
 function pinta(x, y, r, a, c, n, dy = 0, alfa = 1, h) { // h: qué parte del radio va vacía
   const hay = new Set(); for (let i = 0; i < n; i++) { const v = r[i] < .15 ? 0 : Math.round(limita(a[i] * alfa) * 16); nivel[i] = v ? v * 3 + c[i] : 0; if (v) hay.add(nivel[i]); }
   for (const q of hay) {
     ctx.globalAlpha = (q / 3 | 0) / 16; ctx.fillStyle = M.color[TINTAS[q % 3]]; ctx.beginPath();
-    let van = 0; const opaco = q / 3 >= 16; for (let i = 0; i < n; i++) if (nivel[i] === q) { if (opaco && ++van > TANDA) { ctx.fill(); ctx.beginPath(); van = 1; } ctx.moveTo(x[i] + r[i], y[i] + dy); ctx.arc(x[i], y[i] + dy, r[i], 0, 6.2832); const v = h[i] * r[i]; if (v > .1) { ctx.moveTo(x[i] + v, y[i] + dy); ctx.arc(x[i], y[i] + dy, v, 6.2832, 0, true); } }
+    for (let i = 0; i < n; i++) if (nivel[i] === q) { ctx.moveTo(x[i] + r[i], y[i] + dy); ctx.arc(x[i], y[i] + dy, r[i], 0, 6.2832); const v = h[i] * r[i]; if (v > .1) { ctx.moveTo(x[i] + v, y[i] + dy); ctx.arc(x[i], y[i] + dy, v, 6.2832, 0, true); } }
     ctx.fill();
   }
   ctx.globalAlpha = 1;

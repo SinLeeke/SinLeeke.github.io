@@ -156,11 +156,11 @@ function dibuja() {
   for (const s of b ? [a, b] : [a]) s.tapa ||= tapa(...s.cajas); // se mide todo junto, pero cada rejilla se calcula recién cuando su pantalla aparece
   const da = daFijo ?? max(0, M.y - a.tope), db = b ? (dbFijo ?? max(0, M.y - b.tope)) : 0, ja = da / paso, jb = db / paso, fa = Math.floor(ja), ga = ja - fa, fb = Math.floor(jb), gb = jb - fb, R = paso * .4 * ver;
   recuerda(a.id, da); if (M.celular) rastro = false; /* en un celular la figura llena la pantalla y el dedo tapa su propio rastro: no se notaba y era lo más caro del fondo. Quedan la onda y lo que se deforma al pasar */ if (rastro) (HUELLA[a.id] || (b && HUELLA[b.id]))?.(); // ninguna pantalla con rastro es vecina de otra; en un salto directo entre las dos, manda la que se va
-  ctx.fillStyle = b ? mezcla(tonos.a, tonos.b, e) : tonos.a; ctx.beginPath(); let van = 0; // de a pocos: un solo trazo con miles de puntos es mucho más lento de pintar
+  ctx.fillStyle = b ? mezcla(tonos.a, tonos.b, e) : tonos.a; ctx.beginPath();
   for (let j = 0; j < filas; j++) for (let c = 0; c < cols; c++) {
     const x = (c + (j & 1) * .5) * paso, /* la rejilla no se mueve con la página: lo que corre es el campo */ y = (j + .5) * paso, qa = (j + fa) * cols + c; let v = e < 1 ? a.campo(x, y + da, t, a.m, a.z, da, j * cols + c) : 0, m = (a.tapa[qa] ?? 1) * (1 - ga) + (a.tapa[qa + cols] ?? 1) * ga;
     if (b) { const qb = (j + fb) * cols + c; v += (b.campo(x, y + db, t, b.m, b.z, db, j * cols + c) - v) * e; m += ((b.tapa[qb] ?? 1) * (1 - gb) + (b.tapa[qb + cols] ?? 1) * gb - m) * e; }
-    const r = R * limita(v) * m * fijo[j * cols + c]; if (r > .45) { if (++van > 60) { ctx.fill(); ctx.beginPath(); van = 1; } ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    const r = R * limita(v) * m * fijo[j * cols + c]; if (r > .45) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
   }
   ctx.fill(); costo += (performance.now() - hecho - costo) * .15;
 }
@@ -172,7 +172,7 @@ function gira(ahora) {
   id = 0; if (parada()) return; id = requestAnimationFrame(gira);
   pasoMano(ahora); if (visto) ritmo += (Math.min(100, ahora - visto) - ritmo) * .15; visto = ahora;
   if (antes && ahora - antes < (mano.viva && costo < 7 && ritmo < 24 ? 12 : PASO) - 4) return; // sube a la par de la mano solo si al equipo le sobra: en un celular lento el fondo sigue a 30 y la figura manda
-  reloj += antes ? Math.min(.1, (ahora - antes) / 1000) : 0; antes = ahora; if (performance.now() - hecho > (M.pedido ? PASO : 12)) dibuja(); // si el motor la dibuja en este cuadro, basta con mover el reloj: si no, un celular lento la dibujaría dos veces
+  reloj += antes ? Math.min(.1, (ahora - antes) / 1000) : 0; antes = ahora; if (!M.pedido && performance.now() - hecho > 12) dibuja(); // si el motor la dibuja en este cuadro, basta con mover el reloj: si no, un celular lento la dibujaría dos veces
 }
 export const estado = () => ({ reloj, parada: parada(), hay, rastro, costo }); // para las pruebas
 export const congela = t => { reloj = t; dibuja(); }; // para las pruebas: el mismo instante dos veces tiene que dar el mismo dibujo
