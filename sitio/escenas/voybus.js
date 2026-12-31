@@ -63,8 +63,8 @@ function pide(j) {
 }
 /* El aviso viaja por la línea desde donde se pidió hasta la micro. Son dos resortes: la punta sale primero y la cola la sigue, y entre las dos los paraderos están encendidos.
    Las dos van hacia donde está la micro en ese momento, así que no importa que ella ande. Cada pedido tiene el suyo. */
-const BORDE = 26, avisa = m => { if (quieto()) return; if (S.avisos.length > 2) S.avisos.shift(); S.avisos.push({ punta: new Resorte(m, .85), cola: new Resorte(m, 1.35), llego: false }); };
-const encendido = m => { let e = 0; const b = BORDE / V.s; for (const { punta: { v: p }, cola: { v: c } } of S.avisos) if (m > p - b && m < c + b) e = Math.max(e, tramo(p - b, p + b, m) * (1 - tramo(c - b, c + b, m)) * limita((c - p) / b)); return e; };
+const BORDE = 26, avisa = m => { if (quieto()) return; if (S.avisos.length > 2) S.avisos.shift(); const m0 = m + 2 * BORDE / V.s; S.avisos.push({ de: m, punta: new Resorte(m0, .85), cola: new Resorte(m0, 1.35), llego: false }); }; // parte un poco antes, para que el paradero de al lado también se encienda
+const encendido = m => { let e = 0; const b = BORDE / V.s; for (const { de, punta: { v: p }, cola: { v: c } } of S.avisos) if (m < de && m > p - b && m < c + b) e = Math.max(e, tramo(p - b, p + b, m) * (1 - tramo(c - b, c + b, m)) * limita((c - p) / b)); return e; };
 function viajaAviso(dt) { // devuelve si alguno sigue en camino
   for (const a of S.avisos) {
     a.punta.meta = a.cola.meta = S.s; const fino = 1 / V.s; a.punta.paso(dt, fino); a.sigue = a.cola.paso(dt, fino);
