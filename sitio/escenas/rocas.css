@@ -22,8 +22,8 @@
 .rc-rocas button:active { transform: scale(.96); }
 .rc-foto { display: grid; justify-items: center; align-content: center; gap: 8px; min-width: 80px; font-size: .875rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; white-space: nowrap; }
 .rc-foto i { display: block; width: 64px; height: 64px; padding: 5px; border: 3px solid var(--toque); border-radius: 50%; }
-.rc-foto i::before { content: ''; display: block; height: 100%; border-radius: 50%; background: var(--toque); transition: transform .16s var(--sale); }
-.rc-foto:active i::before { transform: scale(.84); }
+.rc-foto i::before { content: ''; display: block; height: 100%; border-radius: 50%; background: var(--toque); transition: transform .24s var(--sale); }
+.rc-foto:active i::before { transform: scale(.8); transition-duration: .06s; } /* como un obturador: baja seco y vuelve solo */
 
 .rc-nombre { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; border-bottom: 1px solid var(--raya); }
 .rc-nombre h2 { font: 700 var(--t2)/1.15 Georgia, ui-serif, serif; letter-spacing: -.01em; }
