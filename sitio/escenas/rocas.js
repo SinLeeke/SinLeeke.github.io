@@ -123,7 +123,7 @@ function reconoce() {
   const q = S.cual; di('fin', q); S.corre = false; if (S.abierto) suma(q); muestraUI();
 }
 function quietas() { // movimiento reducido: todo cambia en su lugar, sin desplazarse
-  if (S.sigue !== NADA) { S.cual = S.sigue; S.sigue = NADA; } const f = figura(S.cual); calza(); S.tFoco = 0; S.foco.fija(0); S.esq.fija(1); S.aprieta.fija(0); S.toque.fija(0); S.bw.fija(f.w / 2); S.bh.fija(f.h / 2); S.linea.fija(0);
+  if (S.sigue !== NADA) { S.cual = S.sigue; S.sigue = NADA; } const f = figura(S.cual); calza(); S.tFoco = 0; S.foco.fija(0); S.esq.fija(1); S.aprieta.fija(0); S.toque.fija(0); S.duda = 0; S.bw.fija(f.w / 2); S.bh.fija(f.h / 2); S.linea.fija(0);
   if (S.foto && lista(S.cual)) reconoce(); S.rev.fija(S.muestra ? 1 : 0); S.fin.fija(S.muestra ? 1 : 0);
 }
 
@@ -183,7 +183,7 @@ const escena = {
   debajo(c, a, viaja) { if (viaja || !G) return; for (const p of this.piezas()) { c.globalAlpha = a * p.a; c.fillStyle = p.f; c.strokeStyle = p.b; c.lineWidth = p.g; c.beginPath(); c.roundRect(p.x, p.y, p.w, p.h, p.r); c.fill(); c.stroke(); } },
   encima(c, a, viaja) { // en camino, la foto se recoge hacia arriba y deja los puntos, como el escáner al revés
     if (!G) return; const v = vista(), llega = viaja ? suave(a) : 1, dx = viaja ? viaja[0].x + viaja[0].w / 2 - v.x - v.w / 2 : 0, dy = viaja ? viaja[0].y + viaja[0].h / 2 - v.y - v.h / 2 : 0, f = figura(S.cual), o = FOTO[S.cual];
-    if (S.rev.v > .001 && o?.lista && !S.pasa) { const w = f.w * v.L, h = f.h * v.L, m = S.bh.v * v.L + 10, y = mete(v.cy - m, corte(v), llega); c.save(); c.translate(dx, dy); c.globalAlpha = viaja ? 1 : a; if (S.rev.v < 1 || llega < 1) { c.beginPath(); c.rect(v.x, v.y, v.w, Math.max(0, y - v.y)); c.clip(); } c.drawImage(o.img, v.cx - w / 2, v.cy - h / 2, w, h); c.restore(); if (!viaja) this.muestras(c, a, y); }
+    if (S.rev.v > .001 && o?.lista && !S.pasa) { const w = f.w * v.L, h = f.h * v.L, m = S.bh.v * v.L + 10, y = mete(v.cy - m, corte(v), llega); c.save(); c.translate(dx, dy); c.globalAlpha = viaja ? 1 : a; if (S.rev.v < 1 || llega < 1) { c.beginPath(); c.rect(v.x, v.y, v.w, Math.max(0, y - v.y)); c.clip(); } c.drawImage(o.img, v.cx - w / 2, v.cy - h / 2, w, h); this.muestras(c, viaja ? 1 : a, y); c.restore(); }
     if (!viaja) { c.lineJoin = c.lineCap = 'round'; for (const l of this.lineas()) { c.globalAlpha = a * l.a; if (l.h) { c.strokeStyle = l.ch; c.lineWidth = l.h; traza(c, l.p); } c.strokeStyle = l.c; c.lineWidth = l.g; traza(c, l.p); } }
     const q = limita(S.fin.v) * (1 - tramo(0, .35, S.k)); if (q > .01) { const m = G.a.m, e = leyenda(G.a.w - 2 * m); c.globalAlpha = a * q; c.drawImage(e.e, v.x + m, v.y + v.h - G.a.pie / 2 - e.h / 2 - 4 + (1 - S.fin.v) * 10, e.w, e.h); } c.globalAlpha = 1;
   },
