@@ -126,6 +126,15 @@ for (const id of ['ufc', 'sobre', 'visitas']) prueba(`girar el teléfono deja la
   await espera(() => document.querySelector('#visitas .vi-controles') && !/cargando|intro/.test(document.documentElement.className)); await p.waitForTimeout(400); const corrida = () => p.evaluate(id => Math.round(scrollY - document.getElementById(id).offsetTop), id);
   for (const [q, width, height] of [['acostado', 844, 390], ['parado de nuevo', 390, 844]]) { await p.setViewportSize({ width, height }); await p.waitForTimeout(500); const d = await corrida(); ok(q, Math.abs(d) <= 2, `corrida ${d} px`); }
 });
+/* Mientras se arrastra el borde de la ventana llegan varios avisos de tamaño. Quien avanza en ese momento no puede volver al inicio de la sección */
+for (const [como, mueve] of [['AvPág', p => p.keyboard.press('PageDown')], ['la rueda', p => p.mouse.wheel(0, 500)]]) prueba(`cambiar el tamaño de la ventana no devuelve a quien avanza con ${como}`, { ...PC, hash: '#ufc' }, async (p, ok) => {
+  await escenas(p); await p.waitForTimeout(900); await p.evaluate(() => { window.tirones = []; const s = window.scrollTo.bind(window); for (const t of ['wheel', 'keydown']) addEventListener(t, () => { window.va = true; }, { capture: true }); window.scrollTo = (...a) => { const y = scrollY; s(...a); if (/\bmide\b/.test(Error().stack) && window.va && y - scrollY > 2) window.tirones.push(Math.round(y - scrollY)); }; });
+  for (let vez = 1; vez <= 4; vez++) { // depende de en qué momento cae el gesto: se prueba en cuatro
+    await p.evaluate(() => { scrollTo({ top: document.querySelector('#ufc').offsetTop, behavior: 'instant' }); window.tirones = []; }); await p.setViewportSize(PC.viewport); await p.waitForTimeout(700); await p.evaluate(() => { scrollTo({ top: document.querySelector('#ufc').offsetTop, behavior: 'instant' }); window.tirones = []; window.va = false; }); await p.waitForTimeout(500);
+    for (let i = 0; i < 10; i++) { await p.setViewportSize({ width: 1422 - i * 18, height: 888 - i * 12 }); if (i === 2) { await p.waitForTimeout(vez * 10); await mueve(p); } await p.waitForTimeout(20); } await p.waitForTimeout(900);
+    const [t, d] = await p.evaluate(() => [window.tirones, Math.round(scrollY - document.querySelector('#ufc').offsetTop)]); ok(`vez ${vez}: nadie la tira hacia atrás`, !t.length, `${t.join(', ')} px`); if (como === 'AvPág') ok(`vez ${vez}: avanza`, d > 300, `quedó a ${d} px del inicio`);
+  }
+});
 prueba('flechas: se llega de la primera pantalla a la última y de vuelta', { ...PC, reducedMotion: 'reduce' }, async (p, ok) => {
   await p.waitForTimeout(700); const donde = () => p.evaluate(async () => { const { M } = await import('/sitio/motor.js'); return M.secciones[Math.round(M.u.meta)].id; }), total = await p.locator('section[data-escena]').count();
   for (let i = 1; i < total; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150); } ok('derecha llega al final', await donde() === 'contacto', await donde());

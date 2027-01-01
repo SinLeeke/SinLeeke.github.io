@@ -71,7 +71,9 @@ function rumbo(ea, eb, a, b, da, mira) { // da: cuánto está corrida la que se 
   const r = { i, j, t, fa: copiaDe(a, ea.n), fb: copiaDe(b, eb.n) }; rumbos.set(clave, r); return r;
 }
 /* Si se está justo al inicio de una sección, cuál es, según la última medida. Se anota al girar el teléfono, porque el navegador mueve la página antes de que se alcance a medir de nuevo */
-let alGirar = null; const alInicio = y => M.secciones.find(s => Math.abs(s.tope - y) <= 2)?.el;
+let alGirar = null, gesto = -1e9; const alInicio = y => M.secciones.find(s => Math.abs(s.tope - y) <= 2)?.el;
+/* Quien acaba de mover la rueda, el dedo o una tecla ya se está yendo, aunque la página todavía no se haya movido: no se lo devuelve al inicio. Con Ctrl es zoom, y ahí sí se queda en su sección */
+const mueve = e => { if (e.ctrlKey || e.metaKey || e.type === 'keydown' && !/^(Arrow|Page|Home|End|Tab| )/.test(e.key)) return; gesto = performance.now(); alGirar = null; }, sinGesto = () => performance.now() - gesto > 400;
 export function mide() {
   M.antesDeMedir?.();
   const enIntro = raiz.classList.contains('intro'); if (enIntro) raiz.classList.add('intro-mide');
@@ -79,7 +81,7 @@ export function mide() {
   for (const e of enCamino) e.sigue?.(0, null, 0); enCamino = []; // lo que va en camino vuelve a su lugar, para medirlo ahí
   // lo de arriba se encogió y el navegador recortó el scroll: donde se estaba ya no existe (Contacto, al llegar los dibujos de Visitas). Según llegue antes la medida o el cuadro, ese lugar está en M.y o en M.yAntes. El largo es el de la página y no scrollHeight: al leer, el lienzo va puesto más abajo y lo estira, así que parecía que nada se había encogido
   const largo = Math.round(document.body.getBoundingClientRect().height), fondo = largo - innerHeight, era = M.y > fondo + 1 ? M.y : M.yAntes, recortado = era > fondo + 1 && scrollY >= fondo - 1;
-  const puesta = !M.abierta && !salto && (alGirar || Math.abs(scrollY - M.y) <= 1 && alInicio(M.y) || [...document.querySelectorAll('section[data-escena]')].find(el => Math.abs(el.offsetTop - scrollY) <= 2) // si se está justo al inicio de una sección, ahí se queda aunque cambie lo de arriba
+  const puesta = !M.abierta && !salto && (alGirar || sinGesto() && Math.abs(scrollY - M.y) <= 1 && alInicio(M.y) || [...document.querySelectorAll('section[data-escena]')].find(el => Math.abs(el.offsetTop - scrollY) <= 2) // si se está justo al inicio de una sección, ahí se queda aunque cambie lo de arriba
     || recortado && alInicio(era)); alGirar = null;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   M.ancho = raiz.clientWidth - (raiz.classList.contains('abierto') ? parseFloat(raiz.style.getPropertyValue('--sb')) || 0 : 0); M.alto = innerHeight; M.celular = M.ancho < 768 * corte;
@@ -462,11 +464,11 @@ export function listaCarga(nombre, ya) {
 export function enciende() {
   mide(); let w = innerWidth, h = innerHeight, id = 0;
   addEventListener('scroll', M.pide, { passive: true });
-  addEventListener('wheel', cortaSaltoPorUsuario, { passive: true });
+  addEventListener('wheel', cortaSaltoPorUsuario, { passive: true }); ['wheel', 'touchmove', 'keydown'].forEach(t => addEventListener(t, mueve, { passive: true, capture: true }));
   addEventListener('touchstart', () => { tocando = true; cortaSaltoPorUsuario(); }, { passive: true });
   addEventListener('touchend', () => { tocando = false; M.pide(); }, { passive: true });
   addEventListener('touchcancel', () => { tocando = false; M.pide(); }, { passive: true });
-  addEventListener('resize', () => { if (M.celular && innerWidth === w && Math.abs(innerHeight - h) < 140) return; w = innerWidth; h = innerHeight; alGirar ||= alInicio(M.y); clearTimeout(id); id = setTimeout(mide, 60); }); // la barra del navegador del celular no cuenta
+  addEventListener('resize', () => { if (M.celular && innerWidth === w && Math.abs(innerHeight - h) < 140) return; w = innerWidth; h = innerHeight; if (sinGesto()) alGirar ||= alInicio(M.y); clearTimeout(id); id = setTimeout(mide, 60); }); // la barra del navegador del celular no cuenta
   document.fonts.load('600 15px "Hanken Grotesk"').then(M.pide); let largo = portada.offsetHeight; new ResizeObserver(() => { if (Math.abs(portada.offsetHeight - largo) > 1) { largo = portada.offsetHeight; mide(); } }).observe(portada); // al llegar la letra o cambiar un texto
   new MutationObserver(l => { if (saltoObsTema && l.every(m => m.attributeName === 'data-theme')) { saltoObsTema = false; return; } saltoObsTema = false; M.color = null; if (l.some(m => m.attributeName === 'data-motion') && quieto()) { intro.terminaYa(); if (salto) { const b = salto.b; finSalto(); scrollTo({ top: M.secciones[b].tope, behavior: 'instant' }); M.u.fija(b); } /* a medio salto se llega igual */ Object.values(M.escenas).forEach(e => { if (e.contada) e.final(); }); } requestAnimationFrame(mide); }).observe(raiz, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-motion', 'data-lang', 'data-spacing', 'data-size'] });
   const id0 = (location.hash.match(/^#abrir-(.+)/) || [])[1]; if (id0 && M.escenas[id0]) { M.escenas[id0].contada = true; M.escenas[id0].final(); abrir(id0, { historia: false }); M.k.fija(1); M.u.fija(posicion()); /* parte ahí mismo: si no, el color del fondo pasa por el de las pantallas de arriba mientras se escribe el nombre */ }
