@@ -45,6 +45,8 @@ Las nueve pantallas con `#` y las cinco con `#abrir-`, con letra normal y al 150
 
 Los cuatro casos que había aquí eran `#contacto` con la letra al 150 %, `#sobre`, `#ufc` y `#divine` al girar. `2bc69fb` los arregló, salvo los 12 px de `#sobre`. La tabla al día está arriba.
 
+**Segunda revisión, sobre `f11e466`:** no pude repetir los 12 px de `#sobre` en 120 giros, con la letra normal y al 150 %, con y sin CPU 4x, girando entre 0 y 1,5 s después de la entrada. No cambié el motor por eso. Las catorce direcciones, dos veces cada una con CPU 4x, quedan en su lugar al llegar y al girar: 56 medidas de 56. `sitio` pasa 50 de 50 e `intro` 35 de 35, las dos a la vez.
+
 ## Lo que no pude comprobar
 
 - Safari, Firefox y un teléfono de verdad. El giro lo simulé cambiando el tamaño de la ventana: un teléfono puede dejar la página en otro lugar.
