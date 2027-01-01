@@ -122,6 +122,10 @@ prueba('girar el teléfono con un proyecto abierto', { ...CEL, hash: '#abrir-voy
   await p.evaluate(async () => { const m = await import('/sitio/motor.js'); m.cerrar(); await m.M.trae('rocas'); m.abrir('rocas', { desde: null }); }); await p.waitForTimeout(1200); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(900);
   ok('la página de atrás sigue en su sección', await p.evaluate(() => Math.abs(scrollY - document.querySelector('#rocas').offsetTop) < 2));
 });
+for (const id of ['ufc', 'sobre', 'visitas']) prueba(`girar el teléfono deja la página en ${id}`, { ...CEL, hash: `#${id}` }, async (p, ok, { espera }) => {
+  await espera(() => document.querySelector('#visitas .vi-controles') && !/cargando|intro/.test(document.documentElement.className)); await p.waitForTimeout(400); const corrida = () => p.evaluate(id => Math.round(scrollY - document.getElementById(id).offsetTop), id);
+  for (const [q, width, height] of [['acostado', 844, 390], ['parado de nuevo', 390, 844]]) { await p.setViewportSize({ width, height }); await p.waitForTimeout(500); const d = await corrida(); ok(q, Math.abs(d) <= 2, `corrida ${d} px`); }
+});
 prueba('flechas: se llega de la primera pantalla a la última y de vuelta', { ...PC, reducedMotion: 'reduce' }, async (p, ok) => {
   await p.waitForTimeout(700); const donde = () => p.evaluate(async () => { const { M } = await import('/sitio/motor.js'); return M.secciones[Math.round(M.u.meta)].id; }), total = await p.locator('section[data-escena]').count();
   for (let i = 1; i < total; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150); } ok('derecha llega al final', await donde() === 'contacto', await donde());
