@@ -1,56 +1,49 @@
 # Pruebas finales de la entrada
 
-`af0e252` no rompió nada y arregla lo que decía: con `#contacto` en un celular lento, la página quedaba corrida 155 px en `7432ce4` y ahora queda en 0. No toqué `sitio/` ni las pruebas.
+## Después de `2bc69fb`
 
-Encontré dos casos en que la página queda corrida. Los dos ya estaban en `7432ce4`, así que no los arreglé. Están en «Lo que sigue corrido».
+`2bc69fb` arregla lo que decía, pero rompió una cosa: si cambiabas el tamaño de la ventana mientras avanzabas, la página te devolvía al inicio de la sección. Ya está arreglado en `sitio/motor.js`, con una prueba nueva en `sitio.mjs`.
 
-Todo se midió en Linux, con Chromium y sin tarjeta gráfica.
+**Qué pasaba:** con AvPág mientras se arrastra el borde de la ventana, la página se quedaba en UFC 3 de 3 veces. En `af0e252` llegaba a Velo las 3. Con el dedo también tiraba hacia atrás, y con la rueda hasta 840 px.
 
-## Pruebas
+**El arreglo:** si hubo rueda, dedo o una tecla de moverse en los últimos 400 ms, no se usa la sección recordada. Con Ctrl no cuenta, porque es zoom. La prueba nueva cambia el tamaño en cuatro momentos, con AvPág y con la rueda: pasa 3 de 3 con el arreglo y en `af0e252`, y falla 3 de 3 en `2bc69fb`.
 
-La primera vuelta fue de a dos pruebas a la vez, y `fluidez.mjs` sola. Lo que falló lo repetí aquí y en `7432ce4`.
+### Pruebas, con el arreglo puesto
 
-| Prueba | Resultado | En `7432ce4` |
+`sitio` fue entera y sola. Las demás, de a dos.
+
+| Prueba | Resultado | Antes |
 |---|---|---|
-| `intro` | bien, 34 de 34 | no la corrí |
-| `visitas`, `plano-dedo`, `lectura`, `filos`, `archivo` | bien | no las corrí |
-| `contraste`, `textos`, `reglas`, `seguridad`, `accesibilidad` | bien | no las corrí |
+| `sitio` | bien, 50 de 50 | en `2bc69fb`, sin la prueba nueva, bien 48 de 48 |
+| `viaje` | **falla 1 de 17**: cuadro brusco de UFC a Velo. Sola, falla 2 de 2 | ya fallaba: 2 de 2 en `af0e252` y 2 de 2 en `2bc69fb` |
+| `intro`, `lectura`, `plano-dedo`, `filos`, `accesibilidad`, `visitas` | bien | no las corrí |
 | `escena` ufc, velo y rocas | bien | no las corrí |
-| las siete `reactivo-*` | bien | no las corrí |
-| `sitio` | **falló 1, una vez**: «abrir, cerrar y abrir rápido». Esa prueba sola, bien 2 de 2 | sola, bien 2 de 2 |
-| `viaje` | **falla 1 casi siempre**: cuadro brusco de UFC a Velo. Sola, falló 7 de 8 | falla la misma: 6 de 8 |
-| `escena divine` | **falla 1**: avisos de WebGL por dibujar sin tarjeta gráfica | falla la misma, 2 de 2 |
-| `teatro` | **fallan 3** | fallan las mismas 3, 2 de 2 |
-| `fluidez`, computador | **falla a veces**: «cerrar», 1 de 3 | falla a veces: 1 de 3, en «cerrar» y «pasar a contacto» |
-| `fluidez`, celular con CPU 4x | **falla**: 6 a 18 cuadros por segundo | falla: 6 a 18 |
+| `reglas`, `textos`, `seguridad` | bien | no las corrí |
 
-- **`sitio`:** falló con otra prueba pesada corriendo a la vez. No volví a correrla entera, y no comprobé si en `7432ce4` falla igual con la máquina ocupada.
-- **`sitio`, `viaje` y `escena divine`:** en las repeticiones corrí solo la prueba que había fallado.
-- **`teatro`:** cada repetición fue con las dos versiones a la vez, no sola.
+### Moverse justo cuando la página se mide de nuevo
 
-## La medida nueva
+Usé una sonda que hace el gesto en varios momentos y anota cada vez que `mide()` mueve la página hacia atrás después del gesto. Con el arreglo fueron 167 casos.
 
-Comparé el largo que usa `mide()` con el real, sin los lienzos, en 54 combinaciones: celular parado y acostado, computador y zoom del navegador al 67, 110 y 150 %, con la letra normal, al 125 % y al 150 %, en Contacto, con el panel de ajustes abierto y con un proyecto abierto. Coincide en todas. El zoom lo simulé cambiando el tamaño de la ventana y la densidad de la pantalla.
+| Cuándo | Con qué | Resultado |
+|---|---|---|
+| al armarse las demás pantallas, entre 60 ms antes y 50 ms después; celular y computador | rueda abajo y arriba, dedo, AvPág, flecha | bien, con la salvedad de Contacto de más abajo |
+| justo después de girar, también con CPU 4x y con movimiento reducido | rueda, dedo, flecha | bien |
+| un solo cambio de tamaño de la ventana | rueda, AvPág, flecha | bien |
+| varios cambios seguidos, como al arrastrar el borde | rueda, dedo, AvPág, flecha | `2bc69fb` tiraba atrás en 10 casos; con el arreglo, en 0. Con la rueda o el dedo puede terminar en UFC igual que en `af0e252`: ahí la devuelve el imán del navegador |
+| girar a mitad de un viaje, entre vecinas y lejano, también con CPU 6x | nada, o rueda enseguida | llega a su destino; con la rueda sigue de largo |
+| girar con UFC o Rocas abierto | nada | la página de atrás sigue en su sección |
+| mostrar y esconder la barra del navegador, 54 px | nada, rueda, dedo | bien; a mitad de Sobre mí tampoco se mueve |
+| girar a mitad de Sobre mí, 900 px más abajo del inicio | nada, rueda, dedo | no vuelve al inicio, pero queda en otra parte: ver la tabla de abajo |
 
-Con CPU 4x, `#contacto` también queda en su lugar con la letra al 125 %, con el teléfono acostado, con el panel abierto y con la página ampliada con los dedos.
+**Salvedad de Contacto:** si bajas con la rueda justo cuando Visitas se acorta, la página a veces vuelve 155 px al inicio de Contacto y la misma rueda la baja de nuevo. Termina en el mismo lugar que los demás casos. Viene de la corrección del recorte, que ya estaba en `af0e252`, así que no la toqué. Pero ahí no la vi ocurrir.
 
-## Cada dirección, en 390×844 con CPU 4x
+### Cada dirección, al llegar y al girar
 
-Las nueve pantallas con `#` y las cinco con `#abrir-`, tres veces cada una:
+Las nueve pantallas con `#` y las cinco con `#abrir-`, con letra normal y al 150 %, con y sin CPU 4x: 56 cargas en 390×844, giradas a 844×390 y de vuelta. Quedan en su lugar 55 de 56. En `af0e252` eran 36 de 56. La que falla es `#sobre`, al girar.
 
-- **Al llegar:** las 42 cargas quedan al inicio de su sección, con menos de 2 px de diferencia.
-- **Al girar el teléfono después:** 33 de 42 bien. Las otras 9 son tres direcciones que fallan siempre.
+### Lo que sigue corrido
 
-## Lo que sigue corrido
-
-| Cuándo | Cuánto | Qué se ve | En `7432ce4` |
-|---|---|---|---|
-| `#contacto` en celular con la letra al 150 %, también sin CPU lenta | 336 px | el código QR queda cortado arriba; el título y los datos sí se ven | igual |
-| `#sobre`, al girar el teléfono | 2095 px | aparece en la lista de herramientas y no al inicio | igual |
-| `#ufc`, al girar el teléfono | 53 px | el título y la parte de arriba del dibujo quedan cortados | igual |
-| `#divine`, al girar el teléfono | 8 px | casi no se nota | igual |
-
-En el primero, Visitas se acorta 336 px cuando llega. Con esa letra Contacto es más larga que la pantalla, así que el navegador no recorta el scroll, y `mide()` solo corrige cuando hay recorte.
+Los cuatro casos que había aquí eran `#contacto` con la letra al 150 %, `#sobre`, `#ufc` y `#divine` al girar. `2bc69fb` los arregló, salvo los 12 px de `#sobre`. La tabla al día está arriba.
 
 ## Lo que no pude comprobar
 
