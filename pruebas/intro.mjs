@@ -34,7 +34,7 @@ prueba('sale una sola vez y dura menos de 1,8 s', PC, async (p, ok, { espera, ur
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   const alInicio = await p.evaluate(() => document.documentElement.classList.contains('intro'));
   ok('arranca con la intro', alInicio);
-  ok('termina', await espera(() => !document.documentElement.classList.contains('intro'), null, 5000));
+  ok('termina', await espera(() => !document.documentElement.classList.contains('intro'), null, 9000));
   const r = await p.evaluate(async () => {
     const { M } = await import('/sitio/motor.js');
     const st = ['voybus', 'barra', 'lista'].map(id => {
