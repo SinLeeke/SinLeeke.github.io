@@ -75,13 +75,13 @@ export function mide() {
   const enIntro = raiz.classList.contains('intro'); if (enIntro) raiz.classList.add('intro-mide');
   const cual = [raiz.dataset.size, innerHeight > 500, document.styleSheets.length].join(); if (cual !== cualCorte) { cualCorte = cual; corte = window.cortes?.() || 1; } // va antes de medir nada: con la letra grande cambia el diseño entero. Recorre todo el CSS, así que solo si algo cambió
   for (const e of enCamino) e.sigue?.(0, null, 0); enCamino = []; // lo que va en camino vuelve a su lugar, para medirlo ahí
-  // lo de arriba se encogió y el navegador recortó el scroll: donde se estaba ya no existe (Contacto, al llegar los dibujos de Visitas). Según llegue antes la medida o el cuadro, ese lugar está en M.y o en M.yAntes
-  const fondo = raiz.scrollHeight - innerHeight, era = M.y > fondo + 1 ? M.y : M.yAntes, recortado = era > fondo + 1 && scrollY >= fondo - 1;
+  // lo de arriba se encogió y el navegador recortó el scroll: donde se estaba ya no existe (Contacto, al llegar los dibujos de Visitas). Según llegue antes la medida o el cuadro, ese lugar está en M.y o en M.yAntes. El largo es el de la página y no scrollHeight: al leer, el lienzo va puesto más abajo y lo estira, así que parecía que nada se había encogido
+  const largo = Math.round(document.body.getBoundingClientRect().height), fondo = largo - innerHeight, era = M.y > fondo + 1 ? M.y : M.yAntes, recortado = era > fondo + 1 && scrollY >= fondo - 1;
   const puesta = !M.abierta && !salto && ([...document.querySelectorAll('section[data-escena]')].find(el => Math.abs(el.offsetTop - scrollY) <= 2) // si se está justo al inicio de una sección, ahí se queda aunque cambie lo de arriba
     || recortado && M.secciones.find(s => Math.abs(s.tope - era) <= 2)?.el);
   const dpr = Math.min(devicePixelRatio || 1, 2);
   M.ancho = raiz.clientWidth - (raiz.classList.contains('abierto') ? parseFloat(raiz.style.getPropertyValue('--sb')) || 0 : 0); M.alto = innerHeight; M.celular = M.ancho < 768 * corte;
-  const alto = lienzo.clientHeight; const lw = Math.round(M.ancho * dpr), lh = Math.round(alto * dpr); lienzo.style.width = `${M.ancho}px`; if (lienzo.width !== lw || lienzo.height !== lh) { lienzo.width = lw; lienzo.height = lh; } M.dpr = dpr; M.altoLienzo = alto; M.fondo = Math.max(0, raiz.scrollHeight - alto);
+  const alto = lienzo.clientHeight; const lw = Math.round(M.ancho * dpr), lh = Math.round(alto * dpr); lienzo.style.width = `${M.ancho}px`; if (lienzo.width !== lw || lienzo.height !== lh) { lienzo.width = lw; lienzo.height = lh; } M.dpr = dpr; M.altoLienzo = alto; M.fondo = Math.max(0, document.body.offsetHeight - alto);
   raiz.style.setProperty('--cab', `${$('#barra').offsetHeight}px`); Object.values(M.escenas).forEach(e => e.acomoda?.(M));
   if (puesta && Math.abs(puesta.offsetTop - scrollY) > 2) scrollTo({ top: puesta.offsetTop, behavior: 'instant' });
   M.secciones = [...document.querySelectorAll('section[data-escena]')].map(el => ({ el, id: el.dataset.escena, tope: el.offsetTop, alto: el.offsetHeight, texto: [...el.querySelectorAll('[data-texto]')], marco: el.querySelector('.marco') }));

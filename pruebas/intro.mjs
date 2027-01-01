@@ -89,6 +89,13 @@ for (const [hash, op] of [['#abrir-rocas', PC], ['#contacto', CEL]]) prueba(`con
   await p.goto(url, { waitUntil: 'domcontentloaded' }); ok('termina', await espera(() => !/cargando|intro/.test(document.documentElement.className), null, 8000)); const c = await p.evaluate(() => [...__c].filter(Boolean)); ok('un solo color', c.length === 1, c.join(' '));
 });
 
+/* Al terminar la entrada se arma Visitas, que mide menos que sin código. La página se acorta y Contacto, que va debajo, tiene que seguir arriba. En un teléfono lento quedaba corrida 155 px */
+prueba('con #contacto en un celular lento la página no queda corrida', { ...CEL, hash: '#contacto' }, async (p, ok, { espera, url }) => {
+  const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await p.goto(url, { waitUntil: 'domcontentloaded' }); const alto = await p.evaluate(() => document.querySelector('#visitas').offsetHeight);
+  ok('llega Visitas', await espera(a => !/cargando|intro/.test(document.documentElement.className) && document.querySelector('#visitas').offsetHeight < a - 50, alto, 12000)); await p.waitForTimeout(500);
+  const d = await p.evaluate(() => Math.round(scrollY - document.querySelector('#contacto').offsetTop)); ok('Contacto sigue arriba', Math.abs(d) <= 2, `corrida ${d} px`);
+});
+
 /* Si se corta yéndose a otra pantalla, al volver los paraderos siguen puestos: la historia parte de las líneas */
 prueba('al volver a VoyBus los paraderos no se borran', PC, async (p, ok, { espera, url }) => {
   await p.goto(url, { waitUntil: 'domcontentloaded' }); ok('entra', await espera(() => performance.getEntriesByName('intro').length > 0)); await p.waitForTimeout(300); await p.keyboard.press('ArrowDown'); ok('baja', await espera(() => scrollY > innerHeight - 3, null, 3000)); await p.waitForTimeout(700); await p.keyboard.press('ArrowUp');
